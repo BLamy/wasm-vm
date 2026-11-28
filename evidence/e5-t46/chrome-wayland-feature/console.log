@@ -1,0 +1,135 @@
+wasm-vm: booting kernel=24208896 bytes @ 0x80200000 (footprint_end=0x8199e000), initrd=0 bytes @ none, dtb=2962 bytes @ 0xbfffb468, 1024 MiB RAM
+[    0.000000] Linux version 6.6.63 (wasmvm@wasmvm) (riscv64-linux-gnu-gcc (Debian 12.2.0-13) 12.2.0, GNU ld (GNU Binutils for Debian) 2.40) #1 SMP Thu Nov 14 2024
+[    0.000000] Machine model: riscv-virtio,qemu
+[    0.000000] SBI specification v2.0 detected
+[    0.000000] SBI implementation ID=0x574d Version=0x100
+[    0.000000] SBI TIME extension detected
+[    0.000000] SBI IPI extension detected
+[    0.000000] SBI RFENCE extension detected
+[    0.000000] SBI SRST extension detected
+[    0.000000] earlycon: sbi0 at I/O port 0x0 (options '')
+[    0.000000] printk: bootconsole [sbi0] enabled
+[    0.578775] syscon-poweroff poweroff: pm_power_off already claimed for sbi_srst_power_off
+Starting systemd-udevd version 255.4-1ubuntu8.19
+
+
+BusyBox v1.36.1 (Ubuntu 1:1.36.1-6ubuntu3.1) built-in shell (ash)
+Enter 'help' for a list of built-in commands.
+
+root@replay-desktop# [6nREPLAY_DESKTOP_MONITOR start uptime=0.88
+REPLAY_CHROMIUM_LAUNCH uptime=1.49
+REPLAY_SWAY_IPC uptime=1.94
+REPLAY_TERMINAL_MAPPED uptime=1.98
+REPLAY_CHROMIUM_TARGETS {"id":6,"result":{"targetInfos":[{"targetId":"6A2CA45A62E90EC36060A8757C05174C","type":"page","title":"Replay RISC-V PASS #1","url":"file:///opt/replay-chromium/smoke.html","attached":false,"canAccessOpener":false,"browserContextId":"58DEE1C0EC673AD438D64E7E6EA8A15A"}]}} uptime=4.59
+REPLAY_CHROMIUM_PAGE {"id":900002,"result":{"result":{"type":"string","value":"pass {\n  \"pass\": true,\n  \"runs\": 1,\n  \"javascript\": 42,\n  \"webassembly\": 42,\n  \"pixel\": [\n    42,\n    128,\n    64,\n    255\n  ],\n  \"browser\": \"Chrome/108.0.0.0\"\n}"}},"sessionId":"1D8B766BF7E393DC5A403B7226AD3F36"} uptime=4.95
+REPLAY_RENDERER_SANDBOX pid=/proc/187 NoNewPrivs=1 Seccomp=2 NSpid=	187	9	1 uptime=5.05
+REPLAY_CHROMIUM_READY renderers=1 sandboxed=1 uptime=5.11
+REPLAY_CHROME_MAPPED uptime=5.29 "app_id": "chromium-browser (\/home\/desktop\/.config\/replay-chromium)"
+REPLAY_DESKTOP_READY uptime=5.30 mem_hwm_kib=163436
+
+root@replay-desktop# printf '%s%s\n' 'WVM_BEGIN_' '1'; cd /tmp; export PATH=/usr
+/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin; printf '%s%s\n' 'WVM_DONE_' '1'
+WVM_BEGIN_1
+WVM_DONE_1
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '2'; kill $(pidof sway); sleep
+ 3; kill $(pidof chrome) 2>/dev/null; sleep 1; rm -rf /run/user/1000/replay-chro
+mium; (env WAYLAND_DEBUG=client su -s /bin/sh desktop -c /usr/local/bin/replay-d
+esktop-session </dev/null >/dev/null 2>&1 &); sleep 1; printf '%s%s\n' 'WVM_DONE
+_' '2'
+WVM_BEGIN_2
+WVM_DONE_2
+root@replay-desktop# REPLAY_CHROMIUM_LAUNCH uptime=12.82
+REPLAY_CHROMIUM_TARGETS {"id":6,"result":{"targetInfos":[{"targetId":"0945E43D1DA86E5A6101477585D52A12","type":"page","title":"Replay RISC-V PASS #1","url":"file:///opt/replay-chromium/smoke.html","attached":false,"canAccessOpener":false,"browserContextId":"19DAB969349AAACBB472D6CC2A2B0289"}]}} uptime=15.37
+REPLAY_CHROMIUM_PAGE {"id":900002,"result":{"result":{"type":"string","value":"pass {\n  \"pass\": true,\n  \"runs\": 1,\n  \"javascript\": 42,\n  \"webassembly\": 42,\n  \"pixel\": [\n    42,\n    128,\n    64,\n    255\n  ],\n  \"browser\": \"Chrome/108.0.0.0\"\n}"}},"sessionId":"F835862EA38903F62A0DB56833212EDD"} uptime=15.72
+REPLAY_RENDERER_SANDBOX pid=/proc/326 NoNewPrivs=1 Seccomp=2 NSpid=	326	10	1 uptime=15.88
+REPLAY_CHROMIUM_READY renderers=1 sandboxed=1 uptime=15.91
+printf '%s%s\n' 'WVM_BEGIN_' '3'; sleep 10; printf '%s%s\n'
+ 'WVM_DONE_' '3'
+WVM_BEGIN_3
+WVM_DONE_3
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '4'; wc -l < /home/desktop/.lo
+cal/state/replay-chromium/browser.log; printf '%s%s\n' 'WVM_DONE_' '4'
+WVM_BEGIN_4
+330
+WVM_DONE_4
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '5'; grep -o 'set_opaque_regio
+n[^)]*)\|wl_region@[0-9]*\.add([^)]*)' /home/desktop/.local/state/replay-chromiu
+m/browser.log | head -20; printf '%s%s\n' 'WVM_DONE_' '5'
+WVM_BEGIN_5
+wl_region@36.add(0, 0, 821, 815)
+set_opaque_region(wl_region@36)
+wl_region@45.add(6, 0, 809, 793)
+wl_region@46.add(24, 10, 773, 8)
+wl_region@46.add(16, 18, 789, 765)
+set_opaque_region(wl_region@46)
+wl_region@47.add(8, 0, 805, 8)
+wl_region@47.add(0, 8, 821, 807)
+set_opaque_region(wl_region@47)
+WVM_DONE_5
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '6'; grep -o 'create_buffer([^
+)]*)' /home/desktop/.local/state/replay-chromium/browser.log | head -8; printf '
+%s%s\n' 'WVM_DONE_' '6'
+WVM_BEGIN_6
+create_buffer(new id wl_buffer@38, 0, 25, 25, 100, 0)
+create_buffer(new id wl_buffer@36, 0, 821, 815, 3284, 0)
+create_buffer(new id wl_buffer@46, 0, 821, 815, 3284, 0)
+create_buffer(new id wl_buffer@43, 0, 25, 25, 100, 0)
+create_buffer(new id wl_buffer@48, 4032, 10, 16, 40, 0)
+create_buffer(new id wl_buffer@49, 0, 821, 815, 3284, 0)
+WVM_DONE_6
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '7'; grep -o 'damage_buffer([^
+)]*)\|damage([^)]*)' /home/desktop/.local/state/replay-chromium/browser.log | so
+rt | uniq -c | sort -rn | head -20; printf '%s%s\n' 'WVM_DONE_' '7'
+WVM_BEGIN_7
+      3 damage_buffer(4, 13, 813, 798)
+      2 damage_buffer(4, 76, 813, 735)
+      2 damage_buffer(0, 0, 821, 815)
+      2 damage_buffer(0, 0, 821, 811)
+      2 damage(0, 0, 10, 16)
+      1 damage_buffer(4, 0, 817, 811)
+      1 damage_buffer(0, 0, 817, 811)
+      1 damage(0, 0, 25, 25)
+WVM_DONE_7
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '8'; grep -c 'wl_surface@[0-9]
+*\.commit()' /home/desktop/.local/state/replay-chromium/browser.log; printf '%s%
+s\n' 'WVM_DONE_' '8'
+WVM_BEGIN_8
+16
+WVM_DONE_8
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '9'; grep -o 'xdg_toplevel@[0-
+9]*\.configure([^)]*)\|set_window_geometry([^)]*)\|zxdg_toplevel_decoration[^ ]*
+ [^)]*)' /home/desktop/.local/state/replay-chromium/browser.log | head -10; prin
+tf '%s%s\n' 'WVM_DONE_' '9'
+WVM_BEGIN_9
+zxdg_toplevel_decoration_v1@42, xdg_toplevel@41)
+xdg_toplevel@41.configure(0, 0, array[0])
+set_window_geometry(16, 10, 789, 773)
+set_window_geometry(16, 10, 789, 773)
+xdg_toplevel@41.configure(789, 773, array[20])
+set_window_geometry(16, 10, 789, 773)
+WVM_DONE_9
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '10'; grep -i 'decoration' /ho
+me/desktop/.local/state/replay-chromium/browser.log | head -12; printf '%s%s\n' 
+'WVM_DONE_' '10'
+WVM_BEGIN_10
+[4205356.690] wl_registry@2.global(12, "org_kde_kwin_server_decoration_manager", 1)
+[4205356.716] wl_registry@2.global(13, "zxdg_decoration_manager_v1", 1)
+[4205356.740]  -> wl_registry@2.bind(13, "zxdg_decoration_manager_v1", 1, new id [unknown]@11)
+[4206214.164]  -> zxdg_decoration_manager_v1@11.get_toplevel_decoration(new id zxdg_toplevel_decoration_v1@42, xdg_toplevel@41)
+[4206215.855]  -> zxdg_toplevel_decoration_v1@42.set_mode(1)
+[4206297.120] zxdg_toplevel_decoration_v1@42.configure(2)
+WVM_DONE_10
+root@replay-desktop# printf '%s%s\n' 'WVM_BEGIN_' '11'; head -c 400 /home/deskto
+p/.config/replay-chromium/Default/Preferences; echo; grep -o 'custom_chrome_fram
+e[^,}]*' /home/desktop/.config/replay-chromium/Default/Preferences; printf '%s%s
+\n' 'WVM_DONE_' '11'
+WVM_BEGIN_11
+{"account_tracker_service_last_update":"13440362535645373","alternate_error_pages":{"backup":true},"autocomplete":{"retention_policy_last_version":108},"autofill":{"orphan_rows_removed":true},"browser":{"has_seen_welcome_page":false,"window_placement":{"bottom":815,"left":0,"maximized":false,"right":821,"top":0,"work_area_bottom":800,"work_area_left":0,"work_area_right":1280,"work_area_top":0}},"c
+WVM_DONE_11
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '12'; grep -in 'decoration\|bo
+rder\|titlebar\|csd' /etc/replay-desktop/sway.conf; printf '%s%s\n' 'WVM_DONE_' 
+'12'
+WVM_BEGIN_12
+5:default_border normal 2
+WVM_DONE_12
+root@replay-desktop# [6n

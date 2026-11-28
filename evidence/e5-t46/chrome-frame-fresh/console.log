@@ -1,0 +1,134 @@
+wasm-vm: booting kernel=24208896 bytes @ 0x80200000 (footprint_end=0x8199e000), initrd=0 bytes @ none, dtb=2962 bytes @ 0xbfffb468, 1024 MiB RAM
+[    0.000000] Linux version 6.6.63 (wasmvm@wasmvm) (riscv64-linux-gnu-gcc (Debian 12.2.0-13) 12.2.0, GNU ld (GNU Binutils for Debian) 2.40) #1 SMP Thu Nov 14 2024
+[    0.000000] Machine model: riscv-virtio,qemu
+[    0.000000] SBI specification v2.0 detected
+[    0.000000] SBI implementation ID=0x574d Version=0x100
+[    0.000000] SBI TIME extension detected
+[    0.000000] SBI IPI extension detected
+[    0.000000] SBI RFENCE extension detected
+[    0.000000] SBI SRST extension detected
+[    0.000000] earlycon: sbi0 at I/O port 0x0 (options '')
+[    0.000000] printk: bootconsole [sbi0] enabled
+[    0.578775] syscon-poweroff poweroff: pm_power_off already claimed for sbi_srst_power_off
+Starting systemd-udevd version 255.4-1ubuntu8.19
+
+
+BusyBox v1.36.1 (Ubuntu 1:1.36.1-6ubuntu3.1) built-in shell (ash)
+Enter 'help' for a list of built-in commands.
+
+root@replay-desktop# [6nREPLAY_DESKTOP_MONITOR start uptime=0.88
+REPLAY_CHROMIUM_LAUNCH uptime=1.49
+REPLAY_SWAY_IPC uptime=1.94
+REPLAY_TERMINAL_MAPPED uptime=1.98
+REPLAY_CHROMIUM_TARGETS {"id":7,"result":{"targetInfos":[{"targetId":"05E5463FCCBA1B851E88E37F803ACDDA","type":"page","title":"Replay RISC-V PASS #1","url":"file:///opt/replay-chromium/smoke.html","attached":false,"canAccessOpener":false,"browserContextId":"584A2128F2299E1FD3E4FC5E25ABF1DD"}]}} uptime=4.68
+REPLAY_CHROMIUM_PAGE {"id":900002,"result":{"result":{"type":"string","value":"pass {\n  \"pass\": true,\n  \"runs\": 1,\n  \"javascript\": 42,\n  \"webassembly\": 42,\n  \"pixel\": [\n    42,\n    128,\n    64,\n    255\n  ],\n  \"browser\": \"Chrome/108.0.0.0\"\n}"}},"sessionId":"F96B0F03A94159684F24DFDCF485FD4F"} uptime=4.99
+REPLAY_RENDERER_SANDBOX pid=/proc/187 NoNewPrivs=1 Seccomp=2 NSpid=	187	9	1 uptime=5.11
+REPLAY_CHROMIUM_READY renderers=1 sandboxed=1 uptime=5.19
+REPLAY_CHROME_MAPPED uptime=5.29 "app_id": "chromium-browser (\/home\/desktop\/.config\/replay-chromium)"
+REPLAY_DESKTOP_READY uptime=5.30 mem_hwm_kib=164688
+
+root@replay-desktop# printf '%s%s\n' 'WVM_BEGIN_' '1'; cd /tmp; export PATH=/usr
+/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin; printf '%s%s\n' 'WVM_DONE_' '1'
+WVM_BEGIN_1
+WVM_DONE_1
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '2'; kill $(pidof chrome) 2>/d
+ev/null; sleep 4; rm -rf /tmp/udA; mkdir -p /tmp/udA/Default; printf '%s\n' '{"b
+rowser":{"custom_chrome_frame":false}}' > /tmp/udA/Default/Preferences; : chown 
+-R desktop /tmp/udA; printf '%s%s\n' 'WVM_DONE_' '2'
+WVM_BEGIN_2
+WVM_DONE_2
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '3'; ls /run/user/1000/ | grep
+ '^wayland-[0-9]*$' | head -1; printf '%s%s\n' 'WVM_DONE_' '3'
+WVM_BEGIN_3
+wayland-1
+WVM_DONE_3
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '4'; su -s /bin/sh desktop -c 
+'cd /home/desktop; XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-1 WAYL
+AND_DEBUG=client RECORD_REPLAY_DONT_RECORD=1 /opt/replay-chromium/chrome --ozone
+-platform=wayland --disable-gpu --no-first-run --no-default-browser-check --disa
+ble-background-networking --disable-component-update --disable-sync --password-s
+tore=basic --lang=en-US --num-raster-threads=1 --renderer-process-limit=1 --user
+-data-dir=/tmp/udA file:///opt/replay-chromium/smoke.html > /tmp/freshA.log 2>&1
+ &'; sleep 40; printf '%s%s\n' 'WVM_DONE_' '4'
+WVM_BEGIN_4
+WVM_DONE_4
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '5'; grep -o 'create_buffer([^
+)]*)' /tmp/freshA.log | sort | uniq -c | head -6; printf '%s%s\n' 'WVM_DONE_' '5
+'
+WVM_BEGIN_5
+WVM_DONE_5
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '6'; grep -o 'set_mode([0-9])\
+|decoration_v1@[0-9]*\.configure([0-9])' /tmp/freshA.log | head -4; printf '%s%s
+\n' 'WVM_DONE_' '6'
+WVM_BEGIN_6
+WVM_DONE_6
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '7'; grep -o 'set_window_geome
+try([^)]*)' /tmp/freshA.log | tail -1; printf '%s%s\n' 'WVM_DONE_' '7'
+WVM_BEGIN_7
+WVM_DONE_7
+root@replay-desktop# printf '%s%s\n' 'WVM_BEGIN_' '8'; grep -o 'custom_chrome_fr
+ame[^,}]*' /home/desktop/.config/replay-chromium/Default/Preferences 2>/dev/null
+; printf '%s%s\n' 'WVM_DONE_' '8'
+WVM_BEGIN_8
+WVM_DONE_8
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '9'; grep -o 'custom_chrome_fr
+ame[^,}]*' /tmp/udA/Default/Preferences; printf '%s%s\n' 'WVM_DONE_' '9'
+WVM_BEGIN_9
+custom_chrome_frame":false
+WVM_DONE_9
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '10'; kill $(pidof chrome) 2>/
+dev/null; sleep 4; rm -rf /tmp/udB; mkdir -p /tmp/udB/Default; printf '%s\n' '{"
+browser":{"custom_chrome_frame":false}}' > /tmp/udB/Default/Preferences; printf 
+'{}\n' > /tmp/udB/'Local State'; chown -R desktop /tmp/udB; printf '%s%s\n' 'WVM
+_DONE_' '10'
+WVM_BEGIN_10
+WVM_DONE_10
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '11'; ls /run/user/1000/ | gre
+p '^wayland-[0-9]*$' | head -1; printf '%s%s\n' 'WVM_DONE_' '11'
+WVM_BEGIN_11
+wayland-1
+WVM_DONE_11
+root@replay-desktop# printf '%s%s\n' 'WVM_BEGIN_' '12'; su -s /bin/sh desktop -c
+ 'cd /home/desktop; XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-1 WAY
+LAND_DEBUG=client RECORD_REPLAY_DONT_RECORD=1 /opt/replay-chromium/chrome --ozon
+e-platform=wayland --disable-gpu --no-first-run --no-default-browser-check --dis
+able-background-networking --disable-component-update --disable-sync --password-
+store=basic --lang=en-US --num-raster-threads=1 --renderer-process-limit=1 --use
+r-data-dir=/tmp/udB file:///opt/replay-chromium/smoke.html > /tmp/freshB.log 2>&
+1 &'; sleep 40; printf '%s%s\n' 'WVM_DONE_' '12'
+WVM_BEGIN_12
+WVM_DONE_12
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '13'; grep -o 'create_buffer([
+^)]*)' /tmp/freshB.log | sort | uniq -c | head -6; printf '%s%s\n' 'WVM_DONE_' '
+13'
+WVM_BEGIN_13
+      1 create_buffer(new id wl_buffer@36, 0, 1050, 780, 4200, 0)
+      1 create_buffer(new id wl_buffer@37, 0, 1050, 780, 4200, 0)
+      1 create_buffer(new id wl_buffer@37, 0, 25, 25, 100, 0)
+      1 create_buffer(new id wl_buffer@38, 0, 25, 25, 100, 0)
+      1 create_buffer(new id wl_buffer@47, 0, 789, 773, 3156, 0)
+      1 create_buffer(new id wl_buffer@48, 4032, 10, 16, 40, 0)
+WVM_DONE_13
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '14'; grep -o 'set_mode([0-9])
+\|decoration_v1@[0-9]*\.configure([0-9])' /tmp/freshB.log | head -4; printf '%s%
+s\n' 'WVM_DONE_' '14'
+WVM_BEGIN_14
+set_mode(2)
+decoration_v1@42.configure(2)
+WVM_DONE_14
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '15'; grep -o 'set_window_geom
+etry([^)]*)' /tmp/freshB.log | tail -1; printf '%s%s\n' 'WVM_DONE_' '15'
+WVM_BEGIN_15
+set_window_geometry(0, 0, 789, 773)
+WVM_DONE_15
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '16'; grep -o 'custom_chrome_f
+rame[^,}]*' /home/desktop/.config/replay-chromium/Default/Preferences 2>/dev/nul
+l; printf '%s%s\n' 'WVM_DONE_' '16'
+WVM_BEGIN_16
+WVM_DONE_16
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '17'; grep -o 'custom_chrome_f
+rame[^,}]*' /tmp/udB/Default/Preferences; printf '%s%s\n' 'WVM_DONE_' '17'
+WVM_BEGIN_17
+custom_chrome_frame":false
+WVM_DONE_17
+root@replay-desktop# [6n

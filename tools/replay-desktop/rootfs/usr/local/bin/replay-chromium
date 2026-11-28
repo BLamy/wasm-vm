@@ -13,6 +13,16 @@ test -d "$XDG_RUNTIME_DIR" -a -O "$XDG_RUNTIME_DIR"
 control="$XDG_RUNTIME_DIR/replay-chromium"
 mkdir "$control"
 mkdir -p "$HOME/.local/state/replay-chromium"
+# E5-T46: Chrome's "use system title bar and borders" (no custom frame), seeded into a fresh profile. Chrome
+# then asks sway for server-side decorations, its buffer is exactly the window (no client-side shadow
+# margins) and opaque, and sway copies it instead of filling and alpha-blending every repaint — that was
+# most of a click's work (E4-T40c1). Chrome keeps the key only when the profile also has a Local State.
+profile="$HOME/.config/replay-chromium"
+if [ ! -e "$profile/Local State" ]; then
+  mkdir -p "$profile/Default"
+  printf '%s\n' '{"browser":{"custom_chrome_frame":false}}' > "$profile/Default/Preferences"
+  printf '{}\n' > "$profile/Local State"
+fi
 mkfifo "$control/in" "$control/out"
 exec 3<>"$control/in" 4<>"$control/out"
 export RECORD_REPLAY_DONT_RECORD=1
