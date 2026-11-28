@@ -3,7 +3,7 @@ id: E4-T40c2
 epic: 4
 title: Page-unit compiler — one wasm function per hot guest code page, differential-tested natively
 priority: 0.387691
-status: implemented
+status: verified
 depends_on: [E4-T40c1]
 estimate: S
 risk: high
@@ -243,3 +243,50 @@ and the non-stub `turbo_jit.rs` hooks are unchanged, so P1–P10 and the round-2
 - Normal build at the head: `cargo fmt --all --check`; clippy `-D warnings` clean for core `--lib`, wasm
   `--lib`, cli `--bins`, jit-translate `--all-targets`; page_unit 11 passed; wasm32 build of wasm-vm-wasm.
   Stub clippy of core shows only the baseline session_clock/session_devices dead-code errors.
+
+### 2026-11-28 — verifier (round 3) — VERDICT: verified
+
+Fresh session, incremental re-verification of `f180fff1c..e08f639f7` (web/dist ignored) at head `56da977f2`.
+Evidence: `evidence/e4-t40c2/verifier-r3/`.
+
+- V1 F3 fixed — HELD. Predicted all four named stub commands exit 0. Observed (`stub-builds.log`, `test-riscv.log`):
+  `cargo check -p wasm-vm-cli --features zicsr-stub` 0; `cargo check -p wasm-vm-jit-translate --tests --features
+  wasm-vm-core/zicsr-stub` 0; `cargo check -p wasm-vm-wasm --features zicsr-stub` 0; `make test-riscv` 0
+  (`rv64ui_p_suite_passes_on_wasm32 ... ok`). Feature hunt: only `crates/cli` and `crates/wasm` forward
+  `wasm-vm-core/zicsr-stub` (the other `zicsr-stub` Cargo.toml hits are scratch crates under `evidence/`, outside the
+  workspace). Also exit 0: `cargo check -p wasm-vm-cli --all-targets --features zicsr-stub`, `cargo check -p
+  wasm-vm-jit-runtime --features wasm-vm-core/zicsr-stub` (`jit-runtime-lib-stub.log`). `cargo check -p
+  wasm-vm-jit-runtime --all-targets --features wasm-vm-core/zicsr-stub` fails only in test `e9_deterministic_replay` on
+  `session_profile`/`install_full_software_session`. Those are gated `cfg(not(zicsr-stub))` in core lib.rs:60-61, and
+  this task never touched them (`git diff a12330f40..HEAD -- crates/jit-runtime` is empty). That failure predates the
+  task, so it is not a finding.
+- V2 non-stub unchanged — HELD. `git diff 270d3dc6c..e08f639f7 -- crates/jit-translate/src/page_unit.rs` is empty.
+  In `crates/core/src/turbo_jit.rs` the diff only adds `#[cfg(not(feature = "zicsr-stub"))]` on `rebase` and on the
+  real `impl Machine`, the `COMPILED_TIER` const, and a new `#[cfg(feature = "zicsr-stub")]` impl block. No line of
+  the real impl changed. The stub block cannot be selected in a normal build: it is gated on the feature, and the two
+  impls are mutually exclusive or the method names would collide. The hooks have no production caller: a grep for
+  `turbo_unit_|turbo_layout|decoded_blocks_in_frame|COMPILED_TIER|page_unit::` outside turbo_jit.rs and the page_unit
+  source and test finds only the `turbo_unit_exit` field. COMPILED_TIER is true in a normal build: `cargo test -p
+  wasm-vm-jit-translate --test page_unit --release -- --nocapture` gives `11 passed`, with tallies `generated: calls
+  1453, retired 234861`, `compiled C: calls 433, retired 739120`, `verifier M corners: calls 21, retired 20931`
+  (`page-unit-normal.log`). So the early return did not fire. Under core's stub the same suite gives 11 passed in
+  0.00s (`stub-builds.log`), which is the intended skip.
+- V3 normal gates — HELD (`clippy-wasm32.log`, `fmt.log`). `cargo fmt --all --check` 0. `cargo clippy --release -- -D
+  warnings` exits 0 for core `--lib`, wasm `--lib`, cli `--bins` and jit-translate `--all-targets`. The wasm32
+  release build of wasm-vm-wasm exits 0. Core's stub clippy exits 101 with exactly the 5 baseline dead-code sites
+  (session_clock.rs:209/523, sources.rs:357/789, session_devices.rs:270). The `-->` list is identical to round 2's
+  `stub-clippy-base-a12330f40.log`, and there is no turbo_jit lint.
+- V4 novel attack: signature parity and no_std — HELD. I predicted a stub hook could drift from the real signature,
+  or that the now always-compiled module could break core's `no_std` builds. The sorted `pub fn` signatures of the
+  two impl blocks differ only by the stub's `{}` bodies. `cargo check -p wasm-vm-core --no-default-features --lib`
+  exits 0 with and without `--features zicsr-stub`. The only warnings are the 5 baseline dead-code sites. No
+  unused-import or unused-fn warning comes from turbo_jit.rs (`core-nostd-stub.log`).
+
+Carried forward HELD (code and boundary unchanged per V2): P1–P10, round-2 R1–R6, F1, F2.
+
+SUITE: no new tests promoted. The round-3 early-return guards are covered by the tally output above, and the five
+round-1 `verifier_*` tests remain and pass.
+
+Commands: `git diff f180fff1c..e08f639f7`; `git diff 270d3dc6c..e08f639f7 -- crates/core/src/turbo_jit.rs
+crates/jit-translate/src/page_unit.rs`; the cargo/make commands listed above, each logged under
+`evidence/e4-t40c2/verifier-r3/`.
