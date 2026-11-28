@@ -1,0 +1,83 @@
+[desktop-latency 20:05:17.619] open http://127.0.0.1:8125/app.html?guest=replay-desktop&desktop=1&net=0#ide
+[desktop-latency 20:05:21.269] desktop ready after 3.6 s
+[desktop-latency 20:05:21.284] scenario click
+[desktop-latency 20:05:26.850] click #1: result 288.3 ms, pressed-state frame 105 ms, 26.7M instr @ 82.2 MIPS
+[desktop-latency 20:05:29.855] click #2: result 198.6 ms, pressed-state frame 98.3 ms, 21.2M instr @ 95.1 MIPS
+[desktop-latency 20:05:32.863] click #3: result 191.6 ms, pressed-state frame 92.9 ms, 20.1M instr @ 89.8 MIPS
+[desktop-latency 20:05:35.859] click #4: result 192.6 ms, pressed-state frame 109.3 ms, 20.3M instr @ 92.3 MIPS
+[desktop-latency 20:05:38.859] click #5: result 193.9 ms, pressed-state frame 110.9 ms, 20M instr @ 90 MIPS
+[desktop-latency 20:05:41.854] click #6: result 194.6 ms, pressed-state frame 111.2 ms, 20.9M instr @ 95.8 MIPS
+[desktop-latency 20:05:44.858] click #7: result 192 ms, pressed-state frame 107.6 ms, 20.8M instr @ 94.9 MIPS
+[desktop-latency 20:05:47.855] click #8: result 194.9 ms, pressed-state frame 77.1 ms, 20.6M instr @ 94.2 MIPS
+[desktop-latency 20:05:50.636] scenario type
+[desktop-latency 20:05:57.324] type #1: echo 53.7 ms
+[desktop-latency 20:05:58.889] type #2: echo 36 ms
+[desktop-latency 20:06:00.452] type #3: echo 39.8 ms
+[desktop-latency 20:06:02.066] type #4: echo 43.8 ms
+[desktop-latency 20:06:03.681] type #5: echo 45.4 ms
+[desktop-latency 20:06:05.294] type #6: echo 49.1 ms
+[desktop-latency 20:06:06.854] type #7: echo 38.3 ms
+[desktop-latency 20:06:08.465] type #8: echo 44.8 ms
+[desktop-latency 20:06:12.790] {"echoMs":{"n":8,"missing":0,"min":36,"median":44.8,"max":53.7}}
+[desktop-latency 20:06:12.790] scenario node
+[desktop-latency 20:06:27.782] node #1: prompt back 1310.6 ms after Enter, 192.6M instr @ 144.9 MIPS
+[desktop-latency 20:06:42.692] node #2: prompt back 1302.7 ms after Enter, 195.2M instr @ 146.5 MIPS
+[desktop-latency 20:06:57.583] node #3: prompt back 1292.2 ms after Enter, 193.9M instr @ 145.8 MIPS
+[desktop-latency 20:07:00.108] {"promptMs":{"n":3,"missing":0,"min":1292.2,"median":1302.7,"max":1310.6}}
+[desktop-latency 20:07:00.109] scenario idle
+[desktop-latency 20:07:32.644] {"wallMs":30004,"instructionsM":19.2,"mips":0.6,"inSlicePct":1,"guestSecondsPerSecond":1,"idleSleeps":641,"idleSleepMs":29203,"idleWakes":120,"clockMode":"paced-icount","framesReceived":0,"drawnPresents":0}
+[desktop-latency 20:07:32.649] SUMMARY {
+ "click": {
+  "resultMs": {
+   "n": 8,
+   "missing": 0,
+   "min": 191.6,
+   "median": 194.6,
+   "max": 288.3
+  },
+  "pointerArrivedMs": 117.8,
+  "pressedFrame": {
+   "seen": 8,
+   "none": 0,
+   "ms": {
+    "n": 8,
+    "missing": 0,
+    "min": 77.1,
+    "median": 107.6,
+    "max": 111.2
+   }
+  }
+ },
+ "type": {
+  "echoMs": {
+   "n": 8,
+   "missing": 0,
+   "min": 36,
+   "median": 44.8,
+   "max": 53.7
+  }
+ },
+ "node": {
+  "promptMs": {
+   "n": 3,
+   "missing": 0,
+   "min": 1292.2,
+   "median": 1302.7,
+   "max": 1310.6
+  }
+ },
+ "idle": {
+  "wallMs": 30004,
+  "instructionsM": 19.2,
+  "mips": 0.6,
+  "inSlicePct": 1,
+  "guestSecondsPerSecond": 1,
+  "idleSleeps": 641,
+  "idleSleepMs": 29203,
+  "idleWakes": 120,
+  "clockMode": "paced-icount",
+  "framesReceived": 0,
+  "drawnPresents": 0
+ }
+}
+[desktop-latency 20:07:32.830] wrote evidence/e5-t46/browser-sway2/gen5-2.json

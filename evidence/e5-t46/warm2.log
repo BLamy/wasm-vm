@@ -1,0 +1,8 @@
+[e5-t34e 2026-11-28T20:11:54.012Z] open http://127.0.0.1:8125/app.html?guest=replay-desktop&desktop=1#ide
+[e5-t34e 2026-11-28T20:11:55.899Z] downloads finished {"wholeImageFinishedMs":1890,"snapshotStartedMs":879,"snapshotFinishedMs":1339,"wholeImageStartedMs":894,"downloadsFinishedMs":1890}
+[e5-t34e 2026-11-28T20:11:57.682Z] desktop visible 3673 ms; 1783 ms after the downloads finished
+[e5-t34e 2026-11-28T20:11:57.823Z] Chrome runs before click 1
+[e5-t34e 2026-11-28T20:12:02.923Z] Chrome runs after click 2 (5100 ms)
+[e5-t34e 2026-11-28T20:12:21.295Z] typed node -e "console.log('E5T34E_7D2374E4', process.version)" | tee -a /run/replay-desktop/events
+[e5-t34e 2026-11-28T20:12:25.300Z] node answered 19324 ms after typing began
+[e5-t34e 2026-11-28T20:12:30.361Z] warm PASS {"times":{"wholeImageFinishedMs":1890,"snapshotStartedMs":879,"snapshotFinishedMs":1339,"wholeImageStartedMs":894,"downloadsFinishedMs":1890,"desktopVisibleMs":3673,"downloadEndToDesktopMs":1783,"runAgainAnsweredMs":5100,"nodeAnswerAfterTypingMs":19324},"counts":{"total":178,"wholeImage":1,"snapshot":1,"chunkOrRange":0,"diskRelated":2,"chunkManifest":1,"bootDiskRelated":2}}

@@ -3,7 +3,7 @@ id: E5-T46
 epic: 5
 title: Replay desktop — sway's pixman compositing is most of a click; cut the blended and filled area
 priority: 0.3876638
-status: in-progress
+status: implemented
 depends_on: [E4-T40c1]
 estimate: S
 risk: medium
@@ -182,3 +182,20 @@ Commands: `docker exec wasm-vm-sway-build …` (rebuild); `node tools/perf/deskt
 `node tools/perf/code-page-concentration.mjs` on 8125 and 8136; `node evidence/e5-t46/shots.mjs http://127.0.0.1:8125
 evidence/e5-t46/verifier/shots-gen5`; `SCENES=… node evidence/e5-t46/verifier/visual-attack.mjs
 target/e5-t46/image-sway/replay-desktop.ext4 evidence/e5-t46/verifier/visual{,2,3,4}`; `python3 pngdiff.py`.
+
+### 2026-11-28 — worker — round 2 claim (head `31979c7ad`)
+
+Response to the round-1 refutation (cull read the requested layout while sway draws the applied one): the background
+cull now runs only when no sway transaction is queued or pending (`server.queued_transaction == NULL &&
+server.pending_transaction == NULL`), the verifier's own demand. Commits: `84c89e607` (patch, binary pin
+`7c9a3bac…`), `31979c7ad` (image `0f83b665daea…` built at `84c89e607`, `evidence/e5-t46/image-build-2.json`; snapshot
+`87508a394556…` 135,100,903 bytes, `capture2/`; manifest; the unused `55a9f307dfcf` chunk manifest removed).
+
+- The verifier's attack, rerun unchanged on the new image (`node evidence/e5-t46/verifier/visual-attack.mjs
+  target/e5-t46/image-sway2/replay-desktop.ext4 evidence/e5-t46/round2-hazard`; `round2-hazard/diff.txt` with the
+  verifier's `pngdiff.py`): patched vs stock sway, `9-hazard-during` 0 differing pixels (was 813,492); every other scene
+  0, except `0-rest` (336 px) and `3-stacked-chrome` (625 px) at Chrome's tab spinner, as in round 1.
+- Browser, committed bundle vs generation 4's manifest on the same bundle (`browser-sway2/`): click 196.2, 194.6 vs 233.5,
+  235.4 ms; instructions per click 20.6, 20.8 M vs 26.0, 26.2 M; key echo 43.7, 44.8 vs 47.1, 38.6 ms; node -e 1323, 1303
+  vs 1284, 1308 ms; idle 1.1, 1.0 vs 1.0, 1.0 %.
+- E5-T43f online/off/relay-down/sw PASS (`online2.log`); warm resume PASS (`warm2.log`); deployed (`deploy2.log`).
