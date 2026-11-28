@@ -1,4 +1,3 @@
-#![cfg(not(feature = "zicsr-stub"))]
 //! E4-T40c2 — compiled page units against the interpreter.
 //!
 //! Two identical machines run one guest program. At a block boundary in the program's code page,
@@ -874,6 +873,9 @@ fn plain() -> Features {
 
 #[test]
 fn generated_pages_match_the_interpreter_in_every_mode() {
+    if !wasm_vm_core::turbo_jit::COMPILED_TIER {
+        return; // core built as zicsr-stub: no turbo loop to compile for
+    }
     let mut total = Tally::default();
     for seed in 1..=60 {
         for mode in [Mode::Machine, Mode::Supervisor, Mode::SupervisorAlias] {
@@ -897,6 +899,9 @@ fn generated_pages_match_the_interpreter_in_every_mode() {
 
 #[test]
 fn bails_on_ops_it_does_not_compile_and_on_misaligned_accesses() {
+    if !wasm_vm_core::turbo_jit::COMPILED_TIER {
+        return; // core built as zicsr-stub: no turbo loop to compile for
+    }
     let mut bails = 0;
     for seed in 100..160 {
         let t = scenario(
@@ -917,6 +922,9 @@ fn bails_on_ops_it_does_not_compile_and_on_misaligned_accesses() {
 
 #[test]
 fn self_modifying_stores_leave_with_the_code_write_and_invalidate() {
+    if !wasm_vm_core::turbo_jit::COMPILED_TIER {
+        return; // core built as zicsr-stub: no turbo loop to compile for
+    }
     let mut writes = 0;
     let mut flushes = 0;
     for seed in 200..280 {
@@ -942,6 +950,9 @@ fn self_modifying_stores_leave_with_the_code_write_and_invalidate() {
 
 #[test]
 fn a_tlb_flush_between_entries_sends_accesses_back_to_the_interpreter() {
+    if !wasm_vm_core::turbo_jit::COMPILED_TIER {
+        return; // core built as zicsr-stub: no turbo loop to compile for
+    }
     let mut bails = 0;
     for seed in 300..360 {
         let t = scenario(
@@ -962,6 +973,9 @@ fn a_tlb_flush_between_entries_sends_accesses_back_to_the_interpreter() {
 
 #[test]
 fn small_budgets_and_horizons_stop_at_block_boundaries() {
+    if !wasm_vm_core::turbo_jit::COMPILED_TIER {
+        return; // core built as zicsr-stub: no turbo loop to compile for
+    }
     let mut boundary = 0;
     for seed in 400..460 {
         let t = scenario(
@@ -992,6 +1006,9 @@ const WORK_OUT: u64 = CODE + 0x5000;
 
 #[test]
 fn compiled_c_matches_the_interpreter() {
+    if !wasm_vm_core::turbo_jit::COMPILED_TIER {
+        return; // core built as zicsr-stub: no turbo loop to compile for
+    }
     let entry = u64::from_str_radix(WORK_ENTRY.trim(), 16).unwrap();
     assert!(CODE + WORK.len() as u64 <= WORK_OUT && entry == CODE);
     let mut total = Tally::default();
@@ -1157,6 +1174,9 @@ fn m_reference(a: u64, b: u64) -> [u64; 13] {
 
 #[test]
 fn verifier_m_extension_corner_pairs_and_x0_destinations() {
+    if !wasm_vm_core::turbo_jit::COMPILED_TIER {
+        return; // core built as zicsr-stub: no turbo loop to compile for
+    }
     // head: ld x1, 0(x20); ld x2, 8(x20); 13 M ops into x3..x15; four ops into x0;
     // sd x3..x15 -> 0..96(x21); x20 += 16; x21 += 104; loop; jalr x0, 0(x16) (out of the page).
     let mut a = Asm::default();
@@ -1257,6 +1277,9 @@ fn cap_program() -> Vec<u8> {
 
 #[test]
 fn verifier_op_cap_falls_through_inside_the_unit() {
+    if !wasm_vm_core::turbo_jit::COMPILED_TIER {
+        return; // core built as zicsr-stub: no turbo loop to compile for
+    }
     for (seed, mode) in [
         (21, Mode::Machine),
         (22, Mode::Supervisor),
@@ -1280,6 +1303,9 @@ fn verifier_op_cap_falls_through_inside_the_unit() {
 
 #[test]
 fn verifier_without_a_fast_fetch_entry_a_unit_never_enters_a_second_block() {
+    if !wasm_vm_core::turbo_jit::COMPILED_TIER {
+        return; // core built as zicsr-stub: no turbo loop to compile for
+    }
     // Fast path off from the start (the page's fetch entry tag never matches) and off after a
     // warm-up (the tag matches, the stamp is stale): every call stops after its entry block.
     for warm in [false, true] {
@@ -1314,6 +1340,9 @@ fn verifier_without_a_fast_fetch_entry_a_unit_never_enters_a_second_block() {
 
 #[test]
 fn verifier_blocks_ending_at_the_page_edge() {
+    if !wasm_vm_core::turbo_jit::COMPILED_TIER {
+        return; // core built as zicsr-stub: no turbo loop to compile for
+    }
     // 0x000: j 0xF00. 0xF00: 63 addi; 0xFFC, 0xFFE: c.addi (the block ends at the edge, no
     // terminator). 0x1000 (next page): addi counter; bne back to 0xF00; j CODE + 0x5000.
     let mut a = Asm::default();
@@ -1357,6 +1386,9 @@ fn verifier_blocks_ending_at_the_page_edge() {
 
 #[test]
 fn verifier_jalr_link_order_odd_immediate_and_page_exit() {
+    if !wasm_vm_core::turbo_jit::COMPILED_TIER {
+        return; // core built as zicsr-stub: no turbo loop to compile for
+    }
     // 0x00: auipc x5; addi x5, x5, 0x30; jalr x5, 0(x5)        -- rd == rs1: jumps via the old x5
     // 0x0C: add x6, x6, x5                                     -- the link it left
     // 0x10: auipc x8; addi x8, x8, 0x0C; jalr x9, 1(x8)        -- odd immediate: target 0x1C

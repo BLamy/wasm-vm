@@ -26,9 +26,6 @@ wasm-vm-wasm-emit = { path = "../wasm-emit" }
 # the lockstep/fuzz rig can catch a JIT bug. OFF by default — the shipped translator never carries a
 # mutation (every hook predicate folds to `false` and is optimized away).
 mutation-testing = []
-# Built against core's quarantined zicsr-stub (E0-T19), which compiles out the turbo loop and its
-# compiled tier: the page-unit compiler (`page_unit`) is left out with it.
-zicsr-stub = ["wasm-vm-core/zicsr-stub"]
 
 [dev-dependencies]
 # Executes every generated module natively and compares against the interpreter oracle (the whole

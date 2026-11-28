@@ -71,7 +71,6 @@ mod turbo;
 pub use turbo::TurboStats;
 #[cfg(all(test, not(feature = "zicsr-stub")))]
 mod turbo_equivalence_tests;
-#[cfg(not(feature = "zicsr-stub"))]
 pub mod turbo_jit;
 #[cfg(feature = "zicsr-stub")]
 pub mod zicsr_stub;

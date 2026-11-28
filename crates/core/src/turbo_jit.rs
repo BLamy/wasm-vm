@@ -134,10 +134,17 @@ pub struct TurboInputs {
     pub fetch_ctx: u64,
 }
 
+#[cfg(not(feature = "zicsr-stub"))]
 fn rebase(addr: usize, base: usize) -> Option<u32> {
     u32::try_from(addr.checked_sub(base)?).ok()
 }
 
+/// Whether this build has the compiled tier's machine side. Core's quarantined `zicsr-stub` build
+/// compiles the turbo loop out; there the hooks below exist but report nothing to run (no layout,
+/// no inputs, no cached blocks), and tests of compiled units skip.
+pub const COMPILED_TIER: bool = cfg!(not(feature = "zicsr-stub"));
+
+#[cfg(not(feature = "zicsr-stub"))]
 impl Machine {
     /// This machine's [`TurboLayout`] relative to `base`, or `None` if some piece of the state a
     /// unit touches does not lie within 4 GiB above `base`.
@@ -245,5 +252,34 @@ impl Machine {
     /// The live decoded blocks whose entry lies in physical page `frame`.
     pub fn decoded_blocks_in_frame(&self, frame: u64) -> Vec<Rc<DecodedBlock>> {
         self.block_cache.live_blocks_in_frame(frame)
+    }
+}
+
+/// The `zicsr-stub` build: no turbo loop, so nothing a unit could run on (see [`COMPILED_TIER`]).
+#[cfg(feature = "zicsr-stub")]
+#[allow(clippy::unused_self, unused_variables)]
+impl Machine {
+    pub fn turbo_layout(&self, base: usize) -> Option<TurboLayout> {
+        None
+    }
+    pub fn turbo_unit_inputs(&self) -> Option<TurboInputs> {
+        None
+    }
+    pub fn turbo_unit_entry(&mut self) -> Result<Option<u64>, crate::hart::Trap> {
+        Ok(None)
+    }
+    pub fn turbo_unit_code_write(&mut self, frame: u64) -> bool {
+        false
+    }
+    pub fn turbo_unit_resume(&mut self, block: &Rc<DecodedBlock>, idx: usize) {}
+    pub fn turbo_unit_boundary(&self) -> bool {
+        true
+    }
+    pub fn turbo_unit_exit_frame(&self) -> u64 {
+        0
+    }
+    pub fn turbo_unit_wrote_registers(&mut self) {}
+    pub fn decoded_blocks_in_frame(&self, frame: u64) -> Vec<Rc<DecodedBlock>> {
+        Vec::new()
     }
 }
