@@ -3,7 +3,7 @@ id: E4-T40c2
 epic: 4
 title: Page-unit compiler — one wasm function per hot guest code page, differential-tested natively
 priority: 0.387691
-status: implemented
+status: in-progress
 depends_on: [E4-T40c1]
 estimate: S
 risk: high
@@ -68,3 +68,94 @@ code-filter test, and returning 0 for a divide by zero each fail the suite (the 
 the per-call epoch was added; it was missed before).
 
 Not in scope here: the turbo loop does not call units yet (c3); no browser change (c4).
+
+### 2026-11-28 — verifier — VERDICT: refuted
+
+Fresh session. Diff `a12330f40..71a338003` (web/dist ignored). Host rr waived (2026-09-01 policy). The
+semantic claim held under every attack; the refutation is a build regression the diff introduces into
+the `make ci` gauntlet, which a fix in `crates/core` must clear (implementation code: not mine to edit).
+
+Findings (blocking):
+- F1 zicsr-stub build — FAILED. Predicted the diff leaves `--features zicsr-stub` compiling (it gates
+  `pub mod turbo_jit` on `not(zicsr-stub)`). Observed `error[E0433]: cannot find turbo_jit in crate` at
+  `crates/core/src/tlb.rs:541-542`: `Tlb::turbo_jit_geometry` (this diff, tlb.rs hunk @@ -533) is not
+  gated but names `crate::turbo_jit::FastTlbGeometry`. Baseline `a12330f40`: `cargo test --release -p
+  wasm-vm-core --features zicsr-stub --test riscv_tests` → `ok. 3 passed`; head `71a338003`: does not
+  compile. Breaks `make test-riscv` (E0-T19 rv64ui-p gate, in `make ci`) and the wasm-pack zicsr-stub
+  run. Evidence: `evidence/e4-t40c2/verifier/zicsr-stub-build-regression.log`. Demand: gate the hook
+  (and the other `turbo_jit_addrs`/`code_filter_addrs`/`parts`/`note_external_write`/`turbo_unit_exit`
+  additions as needed) on `not(feature = "zicsr-stub")`; rerun `make test-riscv`.
+- F2 misplaced insertion — FAILED. `crates/core/src/dispatch.rs:465-475`: `is_live` was inserted between
+  `op_deferrable`'s doc comment / `#[cfg_attr(feature = "zicsr-stub", allow(dead_code))]` /
+  `#[inline(always)]` and its `fn`, so those now apply to `is_live`; the turbo loop's per-op
+  `op_deferrable` lost `#[inline(always)]` and its zicsr-stub dead-code allow (under zicsr-stub `mod turbo`
+  is compiled out, so it becomes a new dead-code lint for the `make clippy` stub line). Demand: move
+  `is_live` (with its own doc) after `op_deferrable`, restoring the original attributes.
+
+Predictions (all HELD; carry forward unchanged unless page_unit.rs / turbo_jit.rs semantics change):
+- P1 register writeback on every exit — HELD. Read: `writeback()` precedes every `ret`/`br` out of a
+  block (bail_if, after_store CODE_WRITE, block-end bail, branch, jal, jalr, fall-through); prologue exits
+  precede any write. Run: registers compared after every call (worker suite + verifier tests).
+- P2 dispatch depths — HELD. Block k's code sits inside n-1-k labels + exit block + loop: `depth(false)
+  = n-1-k (+1 in branch arms)`, loop = +1, `goto_dynamic` +1 inside its `if`. Every module validated by
+  wasmparser; in-page loops over cap fall-through, branch, jal and jalr all exercised (below).
+- P3 fetch re-validation + hit accounting at in-page entries — HELD. Same tag/stamp/pmp test and
+  `hits += (stamp & mask) < ARCH_SLOTS` as `Tlb::fast_lookup` via `fetch_xlate`; hits compared after each
+  call in S-mode. COVERAGE GAP found and closed: removing the whole in-unit fetch check (sabotage S1)
+  passed all 6 worker tests; the promoted test `verifier_without_a_fast_fetch_entry_a_unit_never_enters_a_second_block`
+  (fast path disabled fresh → tag mismatch; disabled after warm-up → stamp mismatch) fails under S1.
+- P4 budget/horizon — HELD. `ret + n > budget` before every block, `ret >= horizon` before every
+  non-first block — the turbo loop's `tally.retired >= horizon` test; a block that would cross the budget
+  is left to the interpreter at its boundary (same end state). Worker test budgets 1..40, horizons 0..29.
+- P5 M-extension corners — HELD. Promoted test runs all 196 pairs of 14 corner operands (0, ±1, ±2,
+  i64::MIN/MAX, i32::MIN/MAX, 0xFFFFFFFF, 0x80000000, 2^32, …) through MUL/MULH/MULHSU/MULHU/DIV/DIVU/
+  REM/REMU and the five W forms in M, S and aliased-S mode and checks B's stored results against an
+  independent i128 reference (not only against A). Sabotage S2 (MULHSU as unsigned) fails it and 5
+  worker tests.
+- P6 jalr target before rd — HELD. Promoted `verifier_jalr_link_order_odd_immediate_and_page_exit`
+  (`jalr x5, 0(x5)`, `jalr x9, 1(x8)` odd immediate masked, in-page return via `jalr x0, 1(x5)`, exit
+  out of the page through a register). Sabotage S3 (rd written before rs1 read) passed all 6 worker
+  tests and fails only this test.
+- P7 compressed offsets / page edge / 128-op cap — HELD. Promoted `verifier_blocks_ending_at_the_page_edge`
+  (block ending in two c.addi at 0xFFC/0xFFE, no terminator, `goto_static(4096)` → boundary; both pages
+  ran units) and `verifier_op_cap_falls_through_inside_the_unit` (128-op block falling through to its
+  in-page successor; a call retired ≥ 404).
+- P8 x0 destinations — HELD. `mulh x0`, `div x0, x1, x0`, `lw x0` (access + hit still happen), `addi x0`
+  in the M test; x0 never written (`set` skips rd 0; the load probe still runs, matching turbo_step).
+- P9 harness not vacuous — HELD. The unit's wasm memory is the arena machine B lives in (asserted
+  `data_ptr == arena_base`); A and B are separate machines; RAM/regs/PC/hits/dirty compared after every
+  call; the M test checks B against a Rust reference; S1–S3 show the comparisons can fail.
+- P10 recorded fixture — HELD. `fixtures/page_unit_c/build.sh` rebuilt in `wasm-vm-sway-build` from a
+  scratch copy: `work.bin` byte-identical, entry `0000000080010000`.
+
+Coverage: executed — all page_unit.rs emit paths for the compiled op set, every turbo_jit.rs hook
+(code-write invalidation: SMC test flushes > 0), dispatch/regs/ram/tlb/turbo address hooks. Waived —
+prologue PMP-revision and frame-mismatch checks and the probe's RAM range bail (defensive mirrors of
+`fast_lookup`/slice check, unreachable within one call: nothing in a unit changes TLB/PMP, and a fast
+entry only covers RAM); `dirty == None` / `code_filter == None` layouts (compile-time omission);
+`turbo_unit_inputs` → None on a live reservation (guard for c3's caller; no LR/SC here); `page_visits`
+counter + boot.rs line (diagnostics, not machine state). Dead (minor, non-blocking) — `UnitExit::pack`
+has no caller; use it in c3 or delete.
+
+Observation for c3 (not a finding here): the packed return adds `ret` into a 32-bit field, so a call
+must be given `budget < 2^32` or `retired` overflows into `status`.
+
+Cold clone: `git worktree add --detach … 71a338003`, `env -i` (no RUSTFLAGS/CARGO_*/RUST_LOG), separate
+CARGO_TARGET_DIR → `6 passed`, tallies identical to the worker's log
+(`evidence/e4-t40c2/verifier/cold-worktree-71a338003.log`).
+
+SUITE: promoted five tests into `crates/jit-translate/tests/page_unit.rs` (`verifier_*`; `drive` now
+borrows the machines so a test can inspect B afterwards). Full suite with them: 11 passed
+(`evidence/e4-t40c2/verifier/page-unit-with-attacks.log`); sabotage matrix in
+`evidence/e4-t40c2/verifier/sabotage.log`.
+
+Re-verification after F1/F2 are fixed: if page_unit.rs and turbo_jit.rs semantics are unchanged, carry
+P1–P10 forward; rerun `make test-riscv`, the zicsr-stub clippy line, and the page_unit suite at the new head.
+
+Commands: `cargo test -p wasm-vm-jit-translate --test page_unit --release -- --nocapture --test-threads 1`
+(head, cold worktree, and with promoted tests); `SAB={0,1,2,3} cargo test … --test page_unit` against
+temporary env-gated mutations of page_unit.rs (reverted; `git diff 71a338003 -- crates/jit-translate/src
+crates/core` empty); `cargo clippy -p wasm-vm-core --no-default-features --features std,trace,zicsr-stub
+--lib`; `cargo test --release -p wasm-vm-core --features zicsr-stub --test riscv_tests` (baseline and
+head); `cargo clippy -p wasm-vm-jit-translate --all-targets --release -- -D warnings`; `cargo fmt --all
+--check`; fixture rebuild via build.sh in a scratch copy.

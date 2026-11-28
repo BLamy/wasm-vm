@@ -661,8 +661,8 @@ fn scenario(
     let mut rng = Rng(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
     let prog = gen_program(&mut rng, &features);
     let iterations = 20 + rng.below(40);
-    let a = build(&prog, mode, seed, iterations);
-    let b = build(&prog, mode, seed, iterations);
+    let mut a = build(&prog, mode, seed, iterations);
+    let mut b = build(&prog, mode, seed, iterations);
     let delta = if mode == Mode::SupervisorAlias {
         ALIAS_DELTA.wrapping_sub(DRAM)
     } else {
@@ -670,8 +670,8 @@ fn scenario(
     };
     let out = OUT.wrapping_add(delta);
     drive(
-        a,
-        b,
+        &mut a,
+        &mut b,
         out,
         &format!("seed {seed} {mode:?}"),
         &mut rng,
@@ -683,8 +683,8 @@ fn scenario(
 /// Run machines A (interpreter) and B (units) to `out` (or the trap handler), calling a unit at
 /// every block boundary B reaches and interpreting one instruction on both otherwise.
 fn drive(
-    mut a: Box<Machine>,
-    mut b: Box<Machine>,
+    a: &mut Machine,
+    b: &mut Machine,
     out: u64,
     label: &str,
     rng: &mut Rng,
@@ -692,7 +692,7 @@ fn drive(
     horizon: impl Fn(&mut Rng) -> u64,
 ) -> Tally {
     let seed = label;
-    let _ = assert_same(&mut a, &mut b, "after setup");
+    let _ = assert_same(a, b, "after setup");
     let base = arena_base();
     let mut tally = Tally::default();
     let mut guard = 0u64;
@@ -754,11 +754,7 @@ fn drive(
                 .find(|blk| blk.phys_start == phys_a)
                 .unwrap();
             a.turbo_unit_resume(&block_a, 0);
-            let _ = assert_same(
-                &mut a,
-                &mut b,
-                &format!("{seed}: uncompiled entry at {pc:#x}"),
-            );
+            let _ = assert_same(a, b, &format!("{seed}: uncompiled entry at {pc:#x}"));
             continue;
         };
         let mut u = instantiate(unit);
@@ -823,7 +819,7 @@ fn drive(
             let block = &blocks[u.unit.sources[usize::from(exit.block)]];
             b.turbo_unit_resume(block, usize::from(exit.op));
         } else if exit.retired == 0 {
-            let block = block_at(&b, phys);
+            let block = block_at(b, phys);
             b.turbo_unit_resume(&block, 0);
         }
         // A: the same instructions through the interpreter (or, if the unit retired nothing,
@@ -838,16 +834,16 @@ fn drive(
                 .turbo_unit_entry()
                 .expect("entry")
                 .expect("a cached block");
-            let block = block_at(&a, phys);
+            let block = block_at(a, phys);
             a.turbo_unit_resume(&block, 0);
         }
         let at = format!(
             "{seed} call {} at {pc:#x} (exit {exit:?}, budget {bud}, horizon {hor})",
             tally.calls
         );
-        tally.dirty_pages += assert_same(&mut a, &mut b, &at) as u64;
+        tally.dirty_pages += assert_same(a, b, &at) as u64;
     }
-    let _ = assert_same(&mut a, &mut b, &format!("{seed}: at the end"));
+    let _ = assert_same(a, b, &format!("{seed}: at the end"));
     // The dirty sets.
     a.bus_mut().ram_mut().begin_dirty_epoch().unwrap();
     b.bus_mut().ram_mut().begin_dirty_epoch().unwrap();
@@ -1020,8 +1016,8 @@ fn compiled_c_matches_the_interpreter() {
         };
         let mut rng = Rng(seed * 7919 + 1);
         let t = drive(
-            make(),
-            make(),
+            &mut make(),
+            &mut make(),
             WORK_OUT,
             &format!("work.bin {mode:?}"),
             &mut rng,
@@ -1044,4 +1040,371 @@ fn compiled_c_matches_the_interpreter() {
         total.calls > 50 && total.retired > 100_000 && total.dirty_pages > 10,
         "{total:?}"
     );
+}
+
+// ── verifier attacks (E4-T40c2 verification, 2026-11-28) ─────────────────────────────────────
+//
+// Hand-assembled programs aimed at the paths the generated programs reach only by chance (or not
+// at all): every M-extension corner operand pair checked against an independent i128 reference,
+// x0 destinations, a block cut at the 128-op cap falling through to an in-page block, a block
+// ending at the page edge (compressed ops last), `jalr` with rd == rs1, an odd immediate and a
+// target out of the page, and the in-unit fetch re-validation failing because no fast fetch
+// entry can exist (fast path disabled: tag mismatch; disabled after warm-up: stamp mismatch).
+
+fn addi(rd: u32, rs1: u32, imm: i32) -> u32 {
+    i_type(imm, rs1, 0, rd, 0x13)
+}
+fn jalr(rd: u32, rs1: u32, imm: i32) -> u32 {
+    i_type(imm, rs1, 0, rd, 0x67)
+}
+fn auipc(rd: u32) -> u32 {
+    (rd << 7) | 0x17
+}
+fn c_addi(rd: u16, imm: u16) -> u16 {
+    ((imm >> 5) << 12) | (rd << 7) | ((imm & 0x1F) << 2) | 0b01
+}
+
+/// Machines A and B for `code` at `CODE` (entry at its first byte), with `setup` applied to both.
+fn pair(
+    code: Vec<u8>,
+    mode: Mode,
+    seed: u64,
+    iterations: u64,
+    setup: impl Fn(&mut Machine),
+) -> (Box<Machine>, Box<Machine>) {
+    let prog = Program { code, head: 0 };
+    let make = || {
+        let mut m = build(&prog, mode, seed, iterations);
+        setup(&mut m);
+        m
+    };
+    (make(), make())
+}
+
+fn delta_of(mode: Mode) -> u64 {
+    if mode == Mode::SupervisorAlias {
+        ALIAS_DELTA.wrapping_sub(DRAM)
+    } else {
+        0
+    }
+}
+
+const M_RESULTS: u64 = DATA + 0x8000;
+const M_VALUES: [u64; 14] = [
+    0,
+    1,
+    u64::MAX,
+    2,
+    u64::MAX - 1,
+    i64::MIN as u64,
+    i64::MAX as u64,
+    i32::MIN as i64 as u64,
+    i32::MAX as u64,
+    0xFFFF_FFFF,
+    0x8000_0000,
+    0x1_0000_0000,
+    0xFFFF_FFFF_0000_0001,
+    0x8000_0000_0000_0001,
+];
+
+/// The architectural results of the 13 M ops for (a, b), computed independently of the emulator.
+fn m_reference(a: u64, b: u64) -> [u64; 13] {
+    let sx = |v: u32| v as i32 as i64 as u64;
+    let (sa, sb) = (a as i64, b as i64);
+    let (wa, wb) = (a as u32, b as u32);
+    let (swa, swb) = (wa as i32, wb as i32);
+    [
+        a.wrapping_mul(b),
+        ((sa as i128 * sb as i128) >> 64) as u64,
+        ((sa as i128 * b as i128) >> 64) as u64,
+        ((a as u128 * b as u128) >> 64) as u64,
+        if b == 0 {
+            u64::MAX
+        } else if sa == i64::MIN && sb == -1 {
+            a
+        } else {
+            (sa / sb) as u64
+        },
+        a.checked_div(b).unwrap_or(u64::MAX),
+        if b == 0 {
+            a
+        } else if sa == i64::MIN && sb == -1 {
+            0
+        } else {
+            (sa % sb) as u64
+        },
+        if b == 0 { a } else { a % b },
+        sx(wa.wrapping_mul(wb)),
+        if wb == 0 {
+            u64::MAX
+        } else if swa == i32::MIN && swb == -1 {
+            sx(wa)
+        } else {
+            sx((swa / swb) as u32)
+        },
+        wa.checked_div(wb).map_or(u64::MAX, sx),
+        if wb == 0 {
+            sx(wa)
+        } else if swa == i32::MIN && swb == -1 {
+            0
+        } else {
+            sx((swa % swb) as u32)
+        },
+        if wb == 0 { sx(wa) } else { sx(wa % wb) },
+    ]
+}
+
+#[test]
+fn verifier_m_extension_corner_pairs_and_x0_destinations() {
+    // head: ld x1, 0(x20); ld x2, 8(x20); 13 M ops into x3..x15; four ops into x0;
+    // sd x3..x15 -> 0..96(x21); x20 += 16; x21 += 104; loop; jalr x0, 0(x16) (out of the page).
+    let mut a = Asm::default();
+    a.w(i_type(0, 20, 3, 1, 0x03));
+    a.w(i_type(8, 20, 3, 2, 0x03));
+    for (k, f3) in (0..8).enumerate() {
+        a.w(r_type(1, 2, 1, f3, 3 + k as u32, 0x33));
+    }
+    for (k, f3) in [0, 4, 5, 6, 7].into_iter().enumerate() {
+        a.w(r_type(1, 2, 1, f3, 11 + k as u32, 0x3B));
+    }
+    a.w(r_type(1, 2, 1, 1, 0, 0x33)); // mulh x0
+    a.w(r_type(1, 0, 1, 4, 0, 0x33)); // div x0, x1, x0
+    a.w(i_type(0, 20, 2, 0, 0x03)); // lw x0, 0(x20): the access still happens (a hit)
+    a.w(addi(0, 1, 5));
+    for k in 0..13 {
+        a.w(s_type(8 * k, 3 + k as u32, 21, 3));
+    }
+    a.w(addi(20, 20, 16));
+    a.w(addi(21, 21, 104));
+    a.w(addi(COUNTER, COUNTER, -1));
+    let back = -a.here();
+    a.w(b_type(back, 0, COUNTER, 1));
+    a.w(jalr(0, 16, 0));
+    let mut pairs = Vec::new();
+    for &x in &M_VALUES {
+        for &y in &M_VALUES {
+            pairs.extend_from_slice(&x.to_le_bytes());
+            pairs.extend_from_slice(&y.to_le_bytes());
+        }
+    }
+    let n = (M_VALUES.len() * M_VALUES.len()) as u64;
+    let mut total = Tally::default();
+    for (seed, mode) in [
+        (11, Mode::Machine),
+        (12, Mode::Supervisor),
+        (13, Mode::SupervisorAlias),
+    ] {
+        let delta = delta_of(mode);
+        let (mut ma, mut mb) = pair(a.bytes.clone(), mode, seed, n, |m| {
+            m.load_blob(DATA, &pairs).unwrap();
+            let r = &mut m.hart_mut().regs;
+            r.write(20, DATA.wrapping_add(delta));
+            r.write(21, M_RESULTS.wrapping_add(delta));
+            r.write(16, OUT.wrapping_add(delta));
+        });
+        let mut rng = Rng(seed);
+        let t = drive(
+            &mut ma,
+            &mut mb,
+            OUT.wrapping_add(delta),
+            &format!("M corners {mode:?}"),
+            &mut rng,
+            plenty,
+            plenty,
+        );
+        // B (the units) against the independent reference, not only against A.
+        let ram_b = mb.bus_mut().ram().as_bytes().to_vec();
+        for (i, chunk) in pairs.chunks(16).enumerate() {
+            let x = u64::from_le_bytes(chunk[..8].try_into().unwrap());
+            let y = u64::from_le_bytes(chunk[8..].try_into().unwrap());
+            let at = (M_RESULTS - DRAM) as usize + 104 * i;
+            let got: Vec<u64> = (0..13)
+                .map(|k| u64::from_le_bytes(ram_b[at + 8 * k..at + 8 * k + 8].try_into().unwrap()))
+                .collect();
+            assert_eq!(
+                got,
+                m_reference(x, y),
+                "{mode:?}: M results for ({x:#x}, {y:#x})"
+            );
+        }
+        total.calls += t.calls;
+        total.retired += t.retired;
+        total.max_retired = total.max_retired.max(t.max_retired);
+    }
+    eprintln!("verifier M corners: {total:?}");
+    // The units, not the interpreter, retired the bulk of the M ops.
+    assert!(total.retired > 3 * n * 20, "{total:?}");
+}
+
+/// 200 straight-line ALU ops (a 128-op block, then a 72-op one), the loop branch, and an exit.
+fn cap_program() -> Vec<u8> {
+    let mut a = Asm::default();
+    for i in 0..200u32 {
+        a.w(addi(
+            1 + i % 15,
+            1 + (i * 7) % 15,
+            (i as i32 * 37) % 2000 - 1000,
+        ));
+    }
+    a.w(addi(COUNTER, COUNTER, -1));
+    let back = -a.here();
+    a.w(b_type(back, 0, COUNTER, 1));
+    let out = (OUT - CODE) as i32 - a.here();
+    a.w(j_type(out, 0));
+    a.bytes
+}
+
+#[test]
+fn verifier_op_cap_falls_through_inside_the_unit() {
+    for (seed, mode) in [
+        (21, Mode::Machine),
+        (22, Mode::Supervisor),
+        (23, Mode::SupervisorAlias),
+    ] {
+        let (mut a, mut b) = pair(cap_program(), mode, seed, 25, |_| {});
+        let mut rng = Rng(seed);
+        let t = drive(
+            &mut a,
+            &mut b,
+            OUT.wrapping_add(delta_of(mode)),
+            &format!("cap {mode:?}"),
+            &mut rng,
+            plenty,
+            plenty,
+        );
+        // A call ran past the capped block into its in-page successor and around the loop.
+        assert!(t.max_retired >= 2 * 202, "{mode:?}: {t:?}");
+    }
+}
+
+#[test]
+fn verifier_without_a_fast_fetch_entry_a_unit_never_enters_a_second_block() {
+    // Fast path off from the start (the page's fetch entry tag never matches) and off after a
+    // warm-up (the tag matches, the stamp is stale): every call stops after its entry block.
+    for warm in [false, true] {
+        for (seed, mode) in [(31, Mode::Machine), (32, Mode::Supervisor)] {
+            let (mut a, mut b) = pair(cap_program(), mode, seed, 12, |m| {
+                if warm {
+                    m.run(700);
+                }
+                m.hart_mut().tlb.disable_fast_path();
+            });
+            let mut rng = Rng(seed);
+            let t = drive(
+                &mut a,
+                &mut b,
+                OUT.wrapping_add(delta_of(mode)),
+                &format!("no fast fetch warm={warm} {mode:?}"),
+                &mut rng,
+                plenty,
+                plenty,
+            );
+            assert!(
+                t.calls > 10 && t.retired > 1000,
+                "{mode:?} warm={warm}: {t:?}"
+            );
+            assert!(
+                t.max_retired <= 128,
+                "{mode:?} warm={warm}: entered a second block: {t:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn verifier_blocks_ending_at_the_page_edge() {
+    // 0x000: j 0xF00. 0xF00: 63 addi; 0xFFC, 0xFFE: c.addi (the block ends at the edge, no
+    // terminator). 0x1000 (next page): addi counter; bne back to 0xF00; j CODE + 0x5000.
+    let mut a = Asm::default();
+    a.w(j_type(0xF00, 0));
+    a.bytes.resize(0xF00, 0);
+    for i in 0..63u32 {
+        a.w(addi(1 + i % 15, 1 + (i * 5) % 15, i as i32 * 11 - 300));
+    }
+    a.h(c_addi(1, 1));
+    a.h(c_addi(2, 0x3F)); // imm -1
+    assert_eq!(a.here(), 0x1000);
+    a.w(addi(COUNTER, COUNTER, -1));
+    let back = 0xF00 - a.here();
+    a.w(b_type(back, 0, COUNTER, 1));
+    let out = 0x5000 - a.here();
+    a.w(j_type(out, 0));
+    for (seed, mode) in [
+        (41, Mode::Machine),
+        (42, Mode::Supervisor),
+        (43, Mode::SupervisorAlias),
+    ] {
+        let delta = delta_of(mode);
+        let (mut ma, mut mb) = pair(a.bytes.clone(), mode, seed, 20, |m| {
+            m.load_blob(CODE + 0x5000, &j_type(0, 0).to_le_bytes())
+                .unwrap();
+        });
+        let mut rng = Rng(seed);
+        let t = drive(
+            &mut ma,
+            &mut mb,
+            (CODE + 0x5000).wrapping_add(delta),
+            &format!("page edge {mode:?}"),
+            &mut rng,
+            plenty,
+            plenty,
+        );
+        assert_eq!(t.pages_seen & 3, 3, "{mode:?}: {t:?}");
+        assert!(t.max_retired >= 65, "{mode:?}: {t:?}");
+    }
+}
+
+#[test]
+fn verifier_jalr_link_order_odd_immediate_and_page_exit() {
+    // 0x00: auipc x5; addi x5, x5, 0x30; jalr x5, 0(x5)        -- rd == rs1: jumps via the old x5
+    // 0x0C: add x6, x6, x5                                     -- the link it left
+    // 0x10: auipc x8; addi x8, x8, 0x0C; jalr x9, 1(x8)        -- odd immediate: target 0x1C
+    // 0x1C: addi x7, x7, 3; add x6, x6, x9; addi counter; bne 0x00; jalr x0, 0(x10) (out)
+    // 0x30: addi x7, x7, 1; jalr x0, 1(x5)                     -- return to 0x0C
+    let mut a = Asm::default();
+    a.w(auipc(5));
+    a.w(addi(5, 5, 0x30));
+    a.w(jalr(5, 5, 0));
+    a.w(r_type(0, 5, 6, 0, 6, 0x33));
+    a.w(auipc(8));
+    a.w(addi(8, 8, 0x0C));
+    a.w(jalr(9, 8, 1));
+    assert_eq!(a.here(), 0x1C);
+    a.w(addi(7, 7, 3));
+    a.w(r_type(0, 9, 6, 0, 6, 0x33));
+    a.w(addi(COUNTER, COUNTER, -1));
+    let back = -a.here();
+    a.w(b_type(back, 0, COUNTER, 1));
+    a.w(jalr(0, 10, 0));
+    assert_eq!(a.here(), 0x30);
+    a.w(addi(7, 7, 1));
+    a.w(jalr(0, 5, 1));
+    for (seed, mode) in [
+        (51, Mode::Machine),
+        (52, Mode::Supervisor),
+        (53, Mode::SupervisorAlias),
+    ] {
+        let delta = delta_of(mode);
+        let (mut ma, mut mb) = pair(a.bytes.clone(), mode, seed, 40, |m| {
+            m.hart_mut().regs.write(10, OUT.wrapping_add(delta));
+        });
+        let mut rng = Rng(seed);
+        let t = drive(
+            &mut ma,
+            &mut mb,
+            OUT.wrapping_add(delta),
+            &format!("jalr {mode:?}"),
+            &mut rng,
+            plenty,
+            plenty,
+        );
+        // Several loop iterations (each through three jalr/jal transfers) inside one call.
+        assert!(t.max_retired >= 3 * 13, "{mode:?}: {t:?}");
+        // x9 is the link of `jalr x9, 1(x8)`: CODE + 0x1C in this mapping.
+        assert_eq!(
+            mb.hart().regs.read(9),
+            (CODE + 0x1C).wrapping_add(delta),
+            "{mode:?}"
+        );
+    }
 }

@@ -1,0 +1,23 @@
+error[E0433]: cannot find `turbo_jit` in `crate`
+   --> crates/core/src/tlb.rs:541:55
+    |
+541 |     pub(crate) fn turbo_jit_geometry(&self) -> crate::turbo_jit::FastTlbGeometry {
+    |                                                       ^^^^^^^^^ could not find `turbo_jit` in the crate root
+    |
+note: found an item that was configured out
+   --> crates/core/src/lib.rs:75:9
+    |
+--
+error[E0433]: cannot find `turbo_jit` in `crate`
+   --> crates/core/src/tlb.rs:542:16
+    |
+542 |         crate::turbo_jit::FastTlbGeometry {
+    |                ^^^^^^^^^ could not find `turbo_jit` in the crate root
+    |
+note: found an item that was configured out
+   --> crates/core/src/lib.rs:75:9
+    |
+--
+error: could not compile `wasm-vm-core` (lib) due to 2 previous errors
+EXIT 101
+baseline a12330f40: cargo test --release -p wasm-vm-core --features zicsr-stub --test riscv_tests -> ok. 3 passed; head 71a338003: error[E0433] cannot find turbo_jit (crates/core/src/tlb.rs:541-542)
