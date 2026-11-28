@@ -3,7 +3,7 @@ id: E4-T40c2
 epic: 4
 title: Page-unit compiler — one wasm function per hot guest code page, differential-tested natively
 priority: 0.387691
-status: implemented
+status: in-progress
 depends_on: [E4-T40c1]
 estimate: S
 risk: high
@@ -178,3 +178,51 @@ Gates at `270d3dc6c`: `make test-riscv` (exit 0); `cargo fmt --check` (core, jit
 `cargo test -p wasm-vm-jit-translate --test page_unit --release` 11 passed, with the verifier's five
 (`evidence/e4-t40c2/page-unit-round2.log`); wasm32 build of `wasm-vm-wasm`.
 Noted for c3: a call's budget must stay below 2^32 (the packed retired count is 32 bits).
+
+### 2026-11-28 — verifier (round 2) — VERDICT: refuted
+
+Fresh session, incremental re-verification of `1549f6351..270d3dc6c` (web/dist ignored) at head `430000fd2`.
+P1–P10 carried forward HELD: `git diff 71a338003..HEAD -- crates/jit-translate/src/page_unit.rs` is empty;
+`crates/core/src/turbo_jit.rs` differs only by the deletion of `UnitExit::pack` (no caller anywhere in `crates/`).
+
+- R1 F1 `make test-riscv` — HELD. Predicted exit 0 with the wasm32 rv64ui run passing. Observed exit 0,
+  `rv64ui_p_suite_passes_on_wasm32 ... ok` (`evidence/e4-t40c2/verifier-r2/test-riscv.log`). Gating matches:
+  `pub mod turbo_jit` is `cfg(not(zicsr-stub))` (core lib.rs:74) and its only callers of the five gated hooks are
+  inside it (turbo_jit.rs:145-149, 242), so nothing a non-stub build needs is gated out.
+- R2 non-stub gates — HELD. `cargo clippy --release -- -D warnings` for core `--lib`, jit-translate
+  `--all-targets`, wasm `--lib`: all exit 0. `cargo build --target wasm32-unknown-unknown -p wasm-vm-wasm --release`:
+  exit 0. `cargo fmt --all --check`: exit 0.
+- R3 crates/wasm/src/lib.rs — HELD. The non-stub body of `jit_stats_object`'s turbo section is textually
+  identical, only wrapped in a `#[cfg(not(feature = "zicsr-stub"))]` block; `set("turbo", …)` still runs last.
+- R4 F2 — HELD. `op_deferrable` has the doc, `#[cfg_attr(feature = "zicsr-stub", allow(dead_code))]` and
+  `#[inline(always)]` it has at `a12330f40` (dispatch.rs:465-470); `is_live` follows with its own doc. The stub
+  clippy line has no `op_deferrable` lint.
+- R5 stub clippy line (`make clippy` line 2) — HELD as baseline. Exit 101 at head with exactly the 5 dead-code
+  errors (session_clock.rs, session_clock/sources.rs, session_devices.rs) it gives at base `a12330f40`
+  (`stub-clippy-head.log` vs `stub-clippy-base-a12330f40.log`). This is the known baseline exception (E5-T37a, e9
+  gauntlet `-A dead_code` waiver), so no finding.
+- R6 page_unit suite — HELD. `cargo test -p wasm-vm-jit-translate --test page_unit --release`: `11 passed`.
+  Under `--features zicsr-stub` it builds and runs 0 tests, as intended.
+- F3 novel attack, feature forwarding — FAILED. Predicted every crate that forwards `wasm-vm-core/zicsr-stub` and
+  links jit-translate still compiles. Observed `cargo check -p wasm-vm-cli --features zicsr-stub` → exit 101,
+  `error[E0432]: unresolved import wasm_vm_core::turbo_jit` in `wasm-vm-jit-translate`
+  (`evidence/e4-t40c2/verifier-r2/cli-zicsr-stub-head.log`). At base `a12330f40` the same command exits 0
+  (`cli-zicsr-stub-base-a12330f40.log`). Cause: round 2 keys `page_unit` on jit-translate's *own* `zicsr-stub`
+  feature (jit-translate/src/lib.rs:48, tests/page_unit.rs:1), but only `crates/wasm` forwards it.
+  `crates/cli`'s `zicsr-stub = ["wasm-vm-core/zicsr-stub"]` reaches jit-translate through `wasm-vm-jit-runtime`,
+  which has no such feature, so core loses `turbo_jit` while `page_unit` still imports it. The same break shows with
+  `cargo check -p wasm-vm-jit-translate --features wasm-vm-core/zicsr-stub` (`jit-translate-core-stub-only.log`).
+  Demand: make every core-stub build compile again. Either forward the feature along cli → jit-runtime →
+  jit-translate, or key `page_unit` on something that follows core's feature rather than jit-translate's own.
+  Then show `cargo check -p wasm-vm-cli --features zicsr-stub` exits 0, and rerun `make test-riscv` and R2.
+
+SUITE: no new tests promoted. The five round-1 `verifier_*` tests remain and pass.
+
+Re-verification: R1–R6 and P1–P10 carry forward if the fix touches only Cargo features/cfg attributes.
+
+Commands: `git diff 1549f6351..270d3dc6c`; `git diff 71a338003..HEAD -- crates/jit-translate/src crates/core/src/turbo_jit.rs`;
+`make test-riscv`; the three clippy lines and the wasm32 build above; `cargo fmt --all --check`; `cargo test -p
+wasm-vm-jit-translate --test page_unit --release` (with and without `--features zicsr-stub`); `cargo clippy -p
+wasm-vm-core --no-default-features --features std,trace,zicsr-stub --lib -- -D warnings` at head and in a
+detached worktree at `a12330f40` (separate CARGO_TARGET_DIR); `cargo check -p wasm-vm-cli --features zicsr-stub`
+at head and at `a12330f40`.

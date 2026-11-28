@@ -1,0 +1,355 @@
+cargo test -p wasm-vm-core --features zicsr-stub --test riscv_tests
+warning: methods `next_transition`, `reserve_transition`, and `advance` are never used
+   --> crates/core/src/session_clock.rs:209:12
+    |
+160 | impl SessionClock {
+    | ----------------- methods in this implementation
+...
+209 |     pub fn next_transition(&self) -> Option<u64> {
+    |            ^^^^^^^^^^^^^^^
+...
+260 |     pub fn reserve_transition(&self) -> Result<(), SessionError> {
+    |            ^^^^^^^^^^^^^^^^^^
+...
+272 |     pub fn advance(&mut self, transitions: u64, retired: u64) {
+    |            ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `Preparation` is never used
+   --> crates/core/src/session_clock.rs:523:17
+    |
+523 | pub(crate) enum Preparation {
+    |                 ^^^^^^^^^^^
+
+warning: methods `begin`, `end`, and `commit` are never used
+   --> crates/core/src/session_clock/sources.rs:357:12
+    |
+245 | impl ObservationHub {
+    | ------------------- methods in this implementation
+...
+357 |     pub fn begin(
+    |            ^^^^^
+...
+384 |     pub fn end(&mut self) {
+    |            ^^^
+...
+551 |     pub fn commit(&mut self, clock: Option<&mut SessionClock>) -> Result<(), SessionError> {
+    |            ^^^^^^
+
+warning: methods `begin_source_scope` and `commit_source_scope` are never used
+   --> crates/core/src/session_clock/sources.rs:789:19
+    |
+692 | impl crate::Machine {
+    | ------------------- methods in this implementation
+...
+789 |     pub(crate) fn begin_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+799 |     pub(crate) fn commit_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: method `sync_session_devices` is never used
+   --> crates/core/src/session_devices.rs:270:19
+    |
+269 | impl crate::Machine {
+    | ------------------- method in this implementation
+270 |     pub(crate) fn sync_session_devices(&mut self) {
+    |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: `wasm-vm-core` (lib) generated 5 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/riscv_tests.rs (target/debug/deps/riscv_tests-9cbe919c61bfabe0)
+
+running 3 tests
+test rv64um_p_suite_all_pass ... ok
+test rv64ua_p_suite_all_pass ... ok
+test rv64ui_p_suite_passes_except_documented_skips ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.80s
+
+wasm-pack test --node crates/wasm --features zicsr-stub --test riscv_tests
+[INFO]: 🎯  Checking for the Wasm target...
+warning: methods `next_transition`, `reserve_transition`, and `advance` are never used
+   --> crates/core/src/session_clock.rs:209:12
+    |
+160 | impl SessionClock {
+    | ----------------- methods in this implementation
+...
+209 |     pub fn next_transition(&self) -> Option<u64> {
+    |            ^^^^^^^^^^^^^^^
+...
+260 |     pub fn reserve_transition(&self) -> Result<(), SessionError> {
+    |            ^^^^^^^^^^^^^^^^^^
+...
+272 |     pub fn advance(&mut self, transitions: u64, retired: u64) {
+    |            ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `Preparation` is never used
+   --> crates/core/src/session_clock.rs:523:17
+    |
+523 | pub(crate) enum Preparation {
+    |                 ^^^^^^^^^^^
+
+warning: methods `begin`, `end`, and `commit` are never used
+   --> crates/core/src/session_clock/sources.rs:357:12
+    |
+245 | impl ObservationHub {
+    | ------------------- methods in this implementation
+...
+357 |     pub fn begin(
+    |            ^^^^^
+...
+384 |     pub fn end(&mut self) {
+    |            ^^^
+...
+551 |     pub fn commit(&mut self, clock: Option<&mut SessionClock>) -> Result<(), SessionError> {
+    |            ^^^^^^
+
+warning: methods `begin_source_scope` and `commit_source_scope` are never used
+   --> crates/core/src/session_clock/sources.rs:789:19
+    |
+692 | impl crate::Machine {
+    | ------------------- methods in this implementation
+...
+789 |     pub(crate) fn begin_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+799 |     pub(crate) fn commit_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: method `sync_session_devices` is never used
+   --> crates/core/src/session_devices.rs:270:19
+    |
+269 | impl crate::Machine {
+    | ------------------- method in this implementation
+270 |     pub(crate) fn sync_session_devices(&mut self) {
+    |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: `wasm-vm-core` (lib) generated 5 warnings
+warning: constant `MAX_RETAINED_DOWNLOADS` is never used
+  --> crates/wasm/src/browser_file_transfer.rs:13:7
+   |
+13 | const MAX_RETAINED_DOWNLOADS: usize = 32;
+   |       ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `SharedSlirpBackend` is never constructed
+  --> crates/wasm/src/browser_file_transfer.rs:16:19
+   |
+16 | pub(crate) struct SharedSlirpBackend(pub Rc<RefCell<SlirpLocalBackend>>);
+   |                   ^^^^^^^^^^^^^^^^^^
+
+warning: multiple fields are never read
+   --> crates/wasm/src/browser_file_transfer.rs:111:5
+    |
+110 | struct DownloadRecord {
+    |        -------------- fields in this struct
+111 |     connection_id: ConnectionId,
+    |     ^^^^^^^^^^^^^
+112 |     stream_id: u32,
+    |     ^^^^^^^^^
+113 |     name: String,
+    |     ^^^^
+114 |     total: u64,
+    |     ^^^^^
+115 |     expected_sha256: [u8; 32],
+    |     ^^^^^^^^^^^^^^^
+116 |     received: u64,
+    |     ^^^^^^^^
+117 |     buffered: usize,
+    |     ^^^^^^^^
+118 |     chunks: VecDeque<Vec<u8>>,
+    |     ^^^^^^
+119 |     wire_committed: bool,
+    |     ^^^^^^^^^^^^^^
+120 |     durable: bool,
+    |     ^^^^^^^
+121 |     cancelled: bool,
+    |     ^^^^^^^^^
+
+warning: fields `next_id`, `accepting`, and `records` are never read
+   --> crates/wasm/src/browser_file_transfer.rs:126:5
+    |
+125 | struct DownloadManager {
+    |        --------------- fields in this struct
+126 |     next_id: u32,
+    |     ^^^^^^^
+127 |     accepting: bool,
+    |     ^^^^^^^^^
+128 |     records: BTreeMap<u32, DownloadRecord>,
+    |     ^^^^^^^
+
+warning: struct `BrowserDownloadStore` is never constructed
+   --> crates/wasm/src/browser_file_transfer.rs:131:8
+    |
+131 | struct BrowserDownloadStore(Rc<RefCell<DownloadManager>>);
+    |        ^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `BrowserDownloadSink` is never constructed
+   --> crates/wasm/src/browser_file_transfer.rs:171:8
+    |
+171 | struct BrowserDownloadSink {
+    |        ^^^^^^^^^^^^^^^^^^^
+
+warning: field `downloads` is never read
+   --> crates/wasm/src/browser_file_transfer.rs:239:5
+    |
+237 | pub(crate) struct BrowserFileTransfers {
+    |                   -------------------- field in this struct
+238 |     backend: Rc<RefCell<SlirpLocalBackend>>,
+239 |     downloads: Rc<RefCell<DownloadManager>>,
+    |     ^^^^^^^^^
+
+warning: multiple associated items are never used
+   --> crates/wasm/src/browser_file_transfer.rs:245:19
+    |
+244 | impl BrowserFileTransfers {
+    | ------------------------- associated items in this implementation
+245 |     pub(crate) fn new(mut backend: SlirpLocalBackend) -> (Self, Rc<RefCell<SlirpLocalBackend>>) {
+    |                   ^^^
+...
+261 |     pub(crate) fn input_prefix_ready(&self) -> bool {
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+267 |     pub(crate) fn ready(&self, slot: usize) -> bool {
+    |                   ^^^^^
+...
+274 |     pub(crate) fn note_persist(&mut self) {
+    |                   ^^^^^^^^^^^^
+...
+278 |     pub(crate) fn set_download_ready(&mut self, ready: bool) {
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+356 |     pub(crate) fn dismiss_upload(&mut self, stream: u32) -> bool {
+    |                   ^^^^^^^^^^^^^^
+...
+368 |     pub(crate) fn cancel_download(&mut self, id: u32) -> Result<(), FileTransferError> {
+    |                   ^^^^^^^^^^^^^^^
+...
+381 |     pub(crate) fn finish_download(
+    |                   ^^^^^^^^^^^^^^^
+...
+413 |     pub(crate) fn take_download_chunk(&mut self, id: u32) -> Option<Vec<u8>> {
+    |                   ^^^^^^^^^^^^^^^^^^^
+...
+421 |     pub(crate) fn dismiss_download(&mut self, id: u32) -> bool {
+    |                   ^^^^^^^^^^^^^^^^
+...
+430 |     pub(crate) fn status_json(&self) -> String {
+    |                   ^^^^^^^^^^^
+
+warning: function `file_transfer_diagnostic_json` is never used
+   --> crates/wasm/src/browser_file_transfer.rs:505:4
+    |
+505 | fn file_transfer_diagnostic_json(diagnostic: &FileTransferSlotDiagnostic) -> String {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `escape_json` is never used
+   --> crates/wasm/src/browser_file_transfer.rs:556:4
+    |
+556 | fn escape_json(input: &str) -> String {
+    |    ^^^^^^^^^^^
+
+warning: struct `IncrementalSha256` is never constructed
+   --> crates/wasm/src/browser_file_transfer.rs:571:19
+    |
+571 | pub(crate) struct IncrementalSha256(Sha256);
+    |                   ^^^^^^^^^^^^^^^^^
+
+warning: associated items `new`, `update`, and `finish` are never used
+   --> crates/wasm/src/browser_file_transfer.rs:574:19
+    |
+573 | impl IncrementalSha256 {
+    | ---------------------- associated items in this implementation
+574 |     pub(crate) fn new() -> Self {
+    |                   ^^^
+...
+578 |     pub(crate) fn update(&mut self, bytes: &[u8]) {
+    |                   ^^^^^^
+...
+582 |     pub(crate) fn finish(self) -> String {
+    |                   ^^^^^^
+
+warning: `wasm-vm-wasm` (lib test) generated 12 warnings
+warning: unused import: `Exception`
+ --> crates/wasm/tests/hart_ctrl.rs:8:26
+  |
+8 | use wasm_vm_core::hart::{Exception, Hart};
+  |                          ^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `wasm-vm-wasm` (test "hart_ctrl") generated 1 warning (run `cargo fix --test "hart_ctrl" -p wasm-vm-wasm` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+[INFO]: ⬇️  Installing wasm-bindgen...
+warning: methods `next_transition`, `reserve_transition`, and `advance` are never used
+   --> crates/core/src/session_clock.rs:209:12
+    |
+160 | impl SessionClock {
+    | ----------------- methods in this implementation
+...
+209 |     pub fn next_transition(&self) -> Option<u64> {
+    |            ^^^^^^^^^^^^^^^
+...
+260 |     pub fn reserve_transition(&self) -> Result<(), SessionError> {
+    |            ^^^^^^^^^^^^^^^^^^
+...
+272 |     pub fn advance(&mut self, transitions: u64, retired: u64) {
+    |            ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `Preparation` is never used
+   --> crates/core/src/session_clock.rs:523:17
+    |
+523 | pub(crate) enum Preparation {
+    |                 ^^^^^^^^^^^
+
+warning: methods `begin`, `end`, and `commit` are never used
+   --> crates/core/src/session_clock/sources.rs:357:12
+    |
+245 | impl ObservationHub {
+    | ------------------- methods in this implementation
+...
+357 |     pub fn begin(
+    |            ^^^^^
+...
+384 |     pub fn end(&mut self) {
+    |            ^^^
+...
+551 |     pub fn commit(&mut self, clock: Option<&mut SessionClock>) -> Result<(), SessionError> {
+    |            ^^^^^^
+
+warning: methods `begin_source_scope` and `commit_source_scope` are never used
+   --> crates/core/src/session_clock/sources.rs:789:19
+    |
+692 | impl crate::Machine {
+    | ------------------- methods in this implementation
+...
+789 |     pub(crate) fn begin_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+799 |     pub(crate) fn commit_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: method `sync_session_devices` is never used
+   --> crates/core/src/session_devices.rs:270:19
+    |
+269 | impl crate::Machine {
+    | ------------------- method in this implementation
+270 |     pub(crate) fn sync_session_devices(&mut self) {
+    |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: `wasm-vm-core` (lib) generated 5 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/riscv_tests.rs (/Users/blamy/Documents/Codex/wasm-vm/target/wasm32-unknown-unknown/debug/deps/riscv_tests-9d73632112b2ec49.wasm)
+running 1 test
+test rv64ui_p_suite_passes_on_wasm32 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 filtered out; finished in 3.46s
+
+[WARN]: ⚠️   There's a newer version of wasm-pack available, the new version is: 0.15.1, you are using: 0.15.0. To update, navigate to: https://wasm-bindgen.github.io/wasm-pack/installer/
