@@ -3,7 +3,7 @@ id: E5-T46
 epic: 5
 title: Replay desktop — sway's pixman compositing is most of a click; cut the blended and filled area
 priority: 0.3876638
-status: in-progress
+status: implemented
 depends_on: [E4-T40c1]
 estimate: S
 risk: medium
@@ -91,3 +91,39 @@ for riscv64 with the image — larger, and it diverges from Ubuntu's package.
 Routes left: (1) sway 1.10 + wlroots 0.18 in the image (not in Ubuntu 24.04's archive; from Debian or built for
 riscv64); (2) less damage per click from Chrome (it commits whole-window damage for each of about four frames);
 (3) a faster pixman for RV64GC (none upstream without the V extension).
+
+### 2026-11-28 — worker — claim (head `3d76fbfab`)
+
+Boundary revised before the claim: the fix is in the image, but it is a patched sway, not configuration. sway 1.9's
+`desktop/render.c` composites every surface with the default blend (OVER) and fills every damaged region before
+drawing; the patch `tools/replay-desktop/sway/sway-1.9-render-opaque.patch` (a) composites a surface whose opaque
+region covers it, at alpha 1, with `WLR_RENDER_BLEND_MODE_NONE` (pixman SRC: a copy), and (b) leaves the background
+unfilled under visible, fully opaque views' main surfaces that lie inside their container's content box (only on an
+unscaled, untransformed output; not during a transaction). Built for riscv64 against Ubuntu 24.04's own libraries
+(`tools/replay-desktop/sway/build-sway.sh`, sysroot from the riscv64 packages), kept in `local/sway-1.9-opaque/sway`
+(sha256 `dfc9136b…`, pinned in `tools/build-replay-desktop-image.sh`, installed as `/usr/local/bin/sway`, ahead of
+Ubuntu's in the session PATH). Chrome is opaque only without its client-side frame, so the E5-T46 launcher change
+(seed `browser.custom_chrome_frame: false` with a `Local State` into a fresh profile) is back. Commits: `280aecdf7`
+(patch, scripts, image build, launcher), `3d76fbfab` (generation 5 manifest, evidence). Image `55a9f307dfcf…`
+(built at `280aecdf7`), snapshot `fb92f0d245e6…` 135,649,297 bytes (`evidence/e5-t46/capture/`).
+
+Evidence:
+- Native, 8 clicks through sway's IPC, sway CPU (`pixman-ops/` vs `pixman-ops-patched/`): 29 → 11 ticks; Chrome's buffer
+  composited with op 1 (SRC) instead of op 3 (OVER); sway's background fill clipped area about 91 k pixels per frame
+  (`pixman-ops-rects/`, wrapping `wlr_render_pass_add_rect`: caller sway+0x26e30, 4.64 M over 51 frames). (The shim's
+  per-call pixel counts for pixman composites are box sizes, not the clipped pixels pixman touches — they overstate;
+  the rect tally is clipped.)
+- Browser, committed bundle (8125) vs the same bundle with generation 4's manifest (8136), two interleaved loads a side
+  (`browser-sway/`): click 197.7, 193.4 vs 232.0, 237.2 ms; first frame after the press 102.8, 101.0 vs 129.1, 129.5 ms;
+  instructions per click 20.7, 20.8 M vs 26.3, 26.1 M; key echo 45.7, 46.3 vs 46.7, 45.0 ms; node -e 1313, 1309 vs 1321,
+  1311 ms; idle 1.0 % both.
+- Drawing (`shots-gen5/`): at rest, after a click (PASS #2) and after typing `echo ok` — page, terminal, title bars
+  correct; Chrome now has sway's title bar and its own tab strip (no client-side frame); "Run again" moved down about
+  6 px and the harness clicks still land.
+- E5-T43f acceptance online/off/relay-down/sw PASS (`online.log`); warm resume PASS (`warm.log`); E5-T36b and E5-T43c slirp
+  pass natively on the image (earlier in this task, the same image sources plus the shim-free build).
+- Live after deploy (served manifest names snapshot `fb92f0d245e6`): click 192.1 ms, key echo 45.9 ms, node -e 1303 ms,
+  idle 1.0 % (`live-latency.json`).
+
+Not covered: key echo (foot was already copied cheaply; its cost is elsewhere); E5-T36c's browser cursor-hotspot proof
+was not rerun on the new layout.
