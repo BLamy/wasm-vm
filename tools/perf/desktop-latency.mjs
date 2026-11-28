@@ -100,6 +100,16 @@ await page.evaluate((regions) => {
     return h >>> 0;
   };
   const inputs = [];
+  // Host present calls (the frame reaching the visible canvas), to tell pipeline latency from probe latency.
+  const presents = [];
+  try {
+    const c = window.__presentation?.controller?.();
+    for (const m of ["present", "presentNow"]) {
+      if (typeof c?.[m] !== "function") continue;
+      const f = c[m].bind(c);
+      c[m] = (fr) => { const r = f(fr); presents.push({ at: performance.now(), y: fr?.rect?.y ?? null, h: fr?.rect?.height ?? null }); return r; };
+    }
+  } catch { /* diagnostics only */ }
   for (const type of ["pointerdown", "pointerup", "pointermove", "keydown", "keyup"]) {
     window.addEventListener(type, (e) => { inputs.push({ type, at: performance.now(), key: e.code ?? null }); }, { capture: true, passive: true });
   }
@@ -117,7 +127,14 @@ await page.evaluate((regions) => {
   window.__lat = {
     now: () => performance.now(),
     frames: () => frames,
-    reset: () => { for (const r of Object.values(state)) r.changes.length = 0; inputs.length = 0; },
+    reset: () => { for (const r of Object.values(state)) r.changes.length = 0; inputs.length = 0; presents.length = 0; },
+    // The present that produced the region's first change after t: the last present at or before that change
+    // whose dirty rect overlaps the region. Its time is when the pixels reached the visible canvas; the hash probe
+    // only notices them on a later animation frame.
+    presentFor: (name, t) => {
+      const r = state[name]; const c = r.changes.find((x) => x >= t); if (c === undefined) return null;
+      return presents.findLast((p) => p.at >= t && p.at <= c && (p.y === null || (p.y < r.y + r.h && p.y + p.h > r.y)))?.at ?? null;
+    },
     changes: () => Object.fromEntries(Object.entries(state).map(([k, r]) => [k, r.changes.slice()])),
     inputs: () => inputs.slice(),
     firstAfter: (name, t) => state[name].changes.find((c) => c >= t) ?? null,
@@ -219,7 +236,7 @@ const run = {
     await moveTo(TERMINAL); await settle();
     const arrived = await restOn(BUTTON, "button");
     assert.ok(arrived !== null, "the guest never drew the pointer on the button");
-    const pressed = [], answered = [], rates = [];
+    const pressed = [], answered = [], rates = [], presentAnswered = [];
     for (let i = 0; i < N; i++) {
       await page.evaluate(() => window.__lat.reset());
       const a = await sched();
@@ -237,14 +254,16 @@ const run = {
         return c !== null && res !== null && c < res ? +(c - at).toFixed(1) : null;
       }, [t]);
       const b = await sched();
-      pressed.push(f); answered.push(r); rates.push(rate(a, b));
-      log(`click #${i + 1}: result ${r} ms, pressed-state frame ${f === null ? "none" : f + " ms"}, ${rates.at(-1).instructionsM}M instr @ ${rates.at(-1).mips} MIPS`);
+      const pr = await page.evaluate((t0) => window.__lat.presentFor("runs", t0), t);
+      const pe = pr === null ? null : +(pr - t).toFixed(1);
+      pressed.push(f); answered.push(r); rates.push(rate(a, b)); presentAnswered.push(pe);
+      log(`click #${i + 1}: result ${r} ms (present ${pe} ms), pressed-state frame ${f === null ? "none" : f + " ms"}, ${rates.at(-1).instructionsM}M instr @ ${rates.at(-1).mips} MIPS`);
       await settle();
     }
     const seen = pressed.filter((x) => x !== null);
-    result.scenarios.click = { resultMs: stats(answered), pointerArrivedMs: arrived,
+    result.scenarios.click = { resultMs: stats(answered), presentResultMs: stats(presentAnswered.filter((x) => x !== null)), pointerArrivedMs: arrived,
       pressedFrame: { seen: seen.length, none: pressed.length - seen.length, ms: seen.length ? stats(seen) : null },
-      raw: { pressed, answered, rates } };
+      raw: { pressed, answered, presentAnswered, rates } };
   },
   async sweep() {
     const answered = [], cursor = [];
@@ -270,18 +289,22 @@ const run = {
   async type() {
     await moveTo(TERMINAL); await page.mouse.down(); await sleep(60); await page.mouse.up(); await settle();
     await typeText("clear"); await page.keyboard.press("Enter", { delay: 30 }); await settle();
-    const echo = [];
+    const echo = [], rates = [], presentEcho = [];
     for (let i = 0; i < N; i++) {
       await page.evaluate(() => window.__lat.reset());
+      const a = await sched();
       await page.keyboard.down("KeyA");
       const t = await page.evaluate(() => window.__lat.firstInput("keydown"));
       await sleep(40); await page.keyboard.up("KeyA");
       const e = await latency("row0", t);
-      echo.push(e);
-      log(`type #${i + 1}: echo ${e} ms`);
+      const b = await sched();
+      const pr = await page.evaluate((t0) => window.__lat.presentFor("row0", t0), t);
+      const pe = pr === null ? null : +(pr - t).toFixed(1);
+      echo.push(e); rates.push(rate(a, b)); presentEcho.push(pe);
+      log(`type #${i + 1}: echo ${e} ms (present ${pe} ms), ${rates.at(-1).instructionsM}M instr @ ${rates.at(-1).mips} MIPS`);
       await settle(1500);
     }
-    result.scenarios.type = { echoMs: stats(echo), raw: { echo } };
+    result.scenarios.type = { echoMs: stats(echo), presentEchoMs: stats(presentEcho.filter((x) => x !== null)), raw: { echo, presentEcho, rates } };
     await page.keyboard.down("Control"); await page.keyboard.press("KeyU", { delay: 30 }); await page.keyboard.up("Control");
     await settle();
   },
