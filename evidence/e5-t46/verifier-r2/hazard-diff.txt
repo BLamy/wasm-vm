@@ -1,0 +1,15 @@
+0-rest hazard/patched-0-rest.png vs hazard/stock-0-rest.png: 338 differing pixels, bbox x 22-116 y 34-89
+1-tabbed-terminal hazard/patched-1-tabbed-terminal.png vs hazard/stock-1-tabbed-terminal.png: 0 differing pixels
+2-tabbed-chrome hazard/patched-2-tabbed-chrome.png vs hazard/stock-2-tabbed-chrome.png: 0 differing pixels
+3-stacked-chrome hazard/patched-3-stacked-chrome.png vs hazard/stock-3-stacked-chrome.png: 625 differing pixels, bbox x 74-101 y 88-116
+4-terminal-fullscreen hazard/patched-4-terminal-fullscreen.png vs hazard/stock-4-terminal-fullscreen.png: 0 differing pixels
+5-terminal-floating hazard/patched-5-terminal-floating.png vs hazard/stock-5-terminal-floating.png: 0 differing pixels
+6-chrome-context-menu hazard/patched-6-chrome-context-menu.png vs hazard/stock-6-chrome-context-menu.png: 0 differing pixels
+7-terminal-opacity hazard/patched-7-terminal-opacity.png vs hazard/stock-7-terminal-opacity.png: 0 differing pixels
+8-hazard-before hazard/patched-8-hazard-before.png vs hazard/stock-8-hazard-before.png: 0 differing pixels
+9-hazard-during hazard/patched-9-hazard-during.png vs hazard/stock-9-hazard-during.png: 0 differing pixels
+10-hazard-after hazard/patched-10-hazard-after.png vs hazard/stock-10-hazard-after.png: 0 differing pixels
+hazard/patched-8-hazard-before.png vs hazard/patched-9-hazard-during.png: 146 differing pixels, bbox x 81-155 y 7-352
+hazard/patched-9-hazard-during.png vs hazard/patched-10-hazard-after.png: 997798 differing pixels, bbox x 0-1279 y 0-799
+hazard/stock-8-hazard-before.png vs hazard/stock-9-hazard-during.png: 146 differing pixels, bbox x 81-155 y 7-352
+hazard/stock-9-hazard-during.png vs hazard/stock-10-hazard-after.png: 997798 differing pixels, bbox x 0-1279 y 0-799

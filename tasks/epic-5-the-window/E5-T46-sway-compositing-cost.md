@@ -3,7 +3,7 @@ id: E5-T46
 epic: 5
 title: Replay desktop — sway's pixman compositing is most of a click; cut the blended and filled area
 priority: 0.3876638
-status: implemented
+status: verified
 depends_on: [E4-T40c1]
 estimate: S
 risk: medium
@@ -199,3 +199,59 @@ server.pending_transaction == NULL`), the verifier's own demand. Commits: `84c89
   235.4 ms; instructions per click 20.6, 20.8 M vs 26.0, 26.2 M; key echo 43.7, 44.8 vs 47.1, 38.6 ms; node -e 1323, 1303
   vs 1284, 1308 ms; idle 1.1, 1.0 vs 1.0, 1.0 %.
 - E5-T43f online/off/relay-down/sw PASS (`online2.log`); warm resume PASS (`warm2.log`); deployed (`deploy2.log`).
+
+### 2026-11-28 — verifier (round 2) — VERDICT: verified
+
+Fresh session (neither the worker nor the round-1 verifier), head `8a5c12395`. Predictions first:
+`evidence/e5-t46/verifier-r2/predictions.md` (results appended at the end); everything below is in `evidence/e5-t46/verifier-r2/`.
+Round-1 HELD results (P2b–P2f/P3 ordinary-layout drawing, P5 shots, concentration) carried forward: the only code change
+is the cull guard, which can only turn culling off.
+
+- Round-1 refutation (P2a, cull reads requested state, draw uses applied state) — **HELD now**. Source audit of sway 1.9
+  (`wasm-vm-sway-build:/opt/sway-1.9`): `_transaction_commit_dirty` either applies synchronously or leaves the transaction in
+  `queued_transaction`, later changes accumulate in `pending_transaction`, so with both NULL every committed node has
+  current == pending. Every visibility-relevant mutation found (`seat_set_raw_focus`, `seat_set_workspace_focus`) dirties the
+  node and its parent; the uncommitted-at-return paths (keyboard/inhibitor refocus) re-focus the same node. Rendering is
+  synchronous in the frame handler, so no transaction can start between cull and draw; sway 1.9 has no workspace
+  animations; `output->lx/ly` is non-transactional but used identically by cull and draw. Rerun of the round-1 harness on
+  `image-sway2` (`hazard/`, `hazard-diff.txt`): `9-hazard-during` patched vs stock **0 px** (round 1: 813,492); the in-flight
+  state was really reached (before→during 146 px, during→after 997,798 px, identical in both variants); other scenes 0 px
+  except Chrome's tab spinner in `0-rest` (338 px, x 22–116 y 34–89) and `3-stacked-chrome` (625 px, x 74–101 y 88–116).
+- Novel attack: guard open but client buffer stale — **HELD**. `frozen-chrome-attack.mjs` (`frozen/`, `frozen-diff.txt`), one
+  native boot, patched vs stock, `txn-timeout=30000`, terminal at opacity 0.5: (a) translucent (0.5) floating foot over Chrome
+  while Chrome repaints under it (click → PASS #2); (b) Chrome SIGSTOPped, its tile shrunk, then grown, then tabbed with the
+  terminal and switched to Chrome — screenshots during each wait and after each transaction TIMED OUT (no transaction in
+  flight, Chrome's 789x773 buffer stale in a 989x773 content box per the tree in `frozen/result.json`), then after SIGCONT.
+  All 13 scenes 0 differing pixels except the `0-rest` spinner (339 px). Consecutive patched frames differ (e.g. grow
+  during→after 452,650 px), so the scenes did change.
+- Binary pin — **HELD**. Fresh `apt-get source sway` + committed patch: `render.c` byte-identical to the worker's tree;
+  rebuilt (build-sway.sh's meson/ninja/strip, same container sysroot) stripped sha256 `7c9a3bac…` = pin in
+  `build-replay-desktop-image.sh`/`assemble.py` = `local/sway-1.9-opaque/sway`; `image-sway2/replay-desktop.ext4` hashes
+  `0f83b665daea…` and its booted `/usr/local/bin/sway` hashes `7c9a3bac…` (both result.json). Privacy check OK.
+- Performance — **HELD**. One interleaved pair, same bundle (`perf-summary.txt`): click median 202.6 ms (gen 5, 8125) vs
+  232.4 ms (gen 4, 8136), pressed frame 104.9 vs 127.6 ms, instructions per click 20.6 vs 26.0 M, key echo 44.6 vs 46.9 ms,
+  node −e 1310 vs 1319 ms, idle 1 % both; only the favicon 404. Consistent with round 1 and the worker's numbers.
+- Deploy — **HELD**. Live `https://wasm-vm.pages.dev/artifacts-replay-desktop.json` (fetched 20:23 UTC, `max-age=0,
+  must-revalidate`) names snapshot `87508a394556…`, chunk manifest `0e5bc06c…`, image `0f83b665daea…`; it differs from the
+  repo manifest only in URLs (rewritten by the deploy to sha256-addressed R2 objects). All four objects answer 200 with the
+  manifest sizes; the chunk manifest fetched from R2 hashes `0e5bc06c…`; local snap.gz/img.gz/chunks hash as listed and the
+  decompressed image is `0f83b665daea…`. The worker's stale read was transient.
+- COVERAGE: the changed hunk (guard) is exercised both ways — skipped during the hazard's in-flight transaction (0 px vs
+  stock), active otherwise (instructions per click 20.6 vs 26.0 M).
+- Residual, not attacked (no-fire: not reachable in the shipped single-seat image): with two seats, a command run from a
+  second seat's binding computes `focused_inactive_child` with that seat while `view_is_visible` at render time uses the
+  default seat, with no transaction in flight.
+- Not checked: E5-T36b/E5-T43c reruns on the new image (unchanged boundary except the guard; carried forward), E5-T43f /
+  warm-resume reruns (worker's `online2.log`, `warm2.log`, not repeated), a fresh-ubuntu:24.04 rerun of build-sway.sh's
+  apt/sysroot steps, browser screenshots of gen 5 on the new snapshot (perf runs loaded it; click results PASS).
+- SUITE: `evidence/e5-t46/verifier/visual-attack.mjs`, `evidence/e5-t46/verifier-r2/frozen-chrome-attack.mjs` and
+  `pngdiff.py` are the re-runnable patched-vs-stock drawing harness for any later change to the sway patch; no `make verify-*`
+  target added (writes limited to evidence).
+
+Commands: `node evidence/e5-t46/verifier/visual-attack.mjs target/e5-t46/image-sway2/replay-desktop.ext4
+evidence/e5-t46/verifier-r2/hazard`; `node evidence/e5-t46/verifier-r2/frozen-chrome-attack.mjs
+target/e5-t46/image-sway2/replay-desktop.ext4 evidence/e5-t46/verifier-r2/frozen`; `python3 evidence/e5-t46/verifier/pngdiff.py`;
+`docker exec wasm-vm-sway-build …` (fresh source, patch, meson/ninja/strip, sha256); `node tools/perf/desktop-latency.mjs --url
+http://127.0.0.1:{8125,8136} --app /app.html --query=&net=0 --scenarios click,type,node,idle --n 8 --idle-s 30`;
+`curl` of the live manifest and its R2 objects; `python3 tools/privacy/check-no-replay-backend.py local/sway-1.9-opaque/sway
+tools/replay-desktop/sway`.
