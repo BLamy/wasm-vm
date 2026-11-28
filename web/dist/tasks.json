@@ -16327,7 +16327,7 @@
       "epicKey": "4",
       "title": "Page-unit compiler — one wasm function per hot guest code page, differential-tested natively",
       "priority": null,
-      "status": "pending",
+      "status": "in-progress",
       "depends_on": [
         "E4-T40c1"
       ],
@@ -16343,10 +16343,18 @@
       "verificationLog": "",
       "adversarial": "",
       "file": "tasks/epic-4-acceleration/E4-T40c2-page-unit-compiler.md",
-      "activity": [],
-      "firstActivity": null,
-      "lastActivity": null,
-      "commitCount": 0
+      "activity": [
+        {
+          "date": "2026-11-28",
+          "commits": 1,
+          "labels": [
+            "E4-T40c2 in progress"
+          ]
+        }
+      ],
+      "firstActivity": "2026-11-28",
+      "lastActivity": "2026-11-28",
+      "commitCount": 1
     },
     {
       "id": "E4-T40c3",

@@ -103,6 +103,8 @@ struct Tally {
     retired: u64,
     slow: u64,
     blocks: u64,
+    /// Runs of consecutive blocks entered in one 4 KiB virtual page.
+    page_visits: u64,
 }
 
 /// Counters describing how the turbo loop ran (diagnostics only; never part of machine state).
@@ -125,6 +127,9 @@ pub struct TurboStats {
     pub exit_boundary: u64,
     /// Exits with a trap for the run loop to deliver.
     pub exit_trap: u64,
+    /// Runs of consecutive blocks entered in one 4 KiB virtual code page (each turbo entry starts
+    /// a run): retirements per visit bound what a page-sized compiled unit could retire per call.
+    pub page_visits: u64,
 }
 
 /// Why the loop handed control back at a block boundary.
@@ -278,6 +283,7 @@ impl Machine {
         let stats = &mut self.turbo_stats;
         stats.entries += 1;
         stats.blocks += tally.blocks;
+        stats.page_visits += tally.page_visits;
         stats.slow_ops += tally.slow;
         stats.inline_ops += tally.retired - tally.slow;
         if result.is_some() {
@@ -307,6 +313,7 @@ impl Machine {
         // sets them, so clearing them once here covers every inline retirement.
         self.hart.csr.arm_counters();
         let mut first_block = true;
+        let mut page = u64::MAX;
         loop {
             // ── A block boundary. The ordinary loop has sampled it only for the first block. ──
             if !first_block {
@@ -344,6 +351,10 @@ impl Machine {
                 }
             };
             tally.blocks += 1;
+            if entry_pc >> 12 != page {
+                page = entry_pc >> 12;
+                tally.page_visits += 1;
+            }
             // Own the block for the duration; the machine's cursor is put back whenever the
             // ordinary machinery needs it (a slow op, a code-page store, an exit mid-block).
             let Some(BlockCursor { block, .. }) = self.block_cursor.take() else {
