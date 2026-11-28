@@ -1,0 +1,149 @@
+--- a/sway/desktop/render.c
++++ b/sway/desktop/render.c
+@@ -80,7 +80,8 @@
+ 
+ static void render_texture(struct render_context *ctx, struct wlr_texture *texture,
+ 		const struct wlr_fbox *_src_box, const struct wlr_box *dst_box,
+-		const struct wlr_box *clip_box, enum wl_output_transform transform, float alpha) {
++		const struct wlr_box *clip_box, enum wl_output_transform transform, float alpha,
++		bool opaque) {
+ 	struct sway_output *output = ctx->output;
+ 
+ 	struct wlr_box proj_box = *dst_box;
+@@ -117,12 +118,76 @@
+ 		.alpha = &alpha,
+ 		.clip = &damage,
+ 		.filter_mode = get_scale_filter(output),
++		// wasm-vm E5-T46: an opaque surface at full alpha is copied, not blended (pixman SRC).
++		.blend_mode = opaque && alpha == 1.0f ? WLR_RENDER_BLEND_MODE_NONE
++			: WLR_RENDER_BLEND_MODE_PREMULTIPLIED,
+ 	});
+ 
+ damage_finish:
+ 	pixman_region32_fini(&damage);
+ }
+ 
++/* wasm-vm E5-T46: whether every pixel of the surface is opaque (its opaque region, which wlroots
++ * fills for buffers without alpha, covers the whole surface). */
++static bool surface_fully_opaque(struct wlr_surface *surface) {
++	int w = surface->current.width, h = surface->current.height;
++	if (w <= 0 || h <= 0) {
++		return false;
++	}
++	pixman_box32_t box = { 0, 0, w, h };
++	return pixman_region32_contains_rectangle(&surface->opaque_region, &box) == PIXMAN_REGION_IN;
++}
++
++struct opaque_cull_data {
++	pixman_region32_t *region;
++	struct wlr_box content;
++};
++
++/* wasm-vm E5-T46: take a visible view's fully opaque main surface out of the background fill. Only
++ * when the surface lies wholly inside its container's content box, so sway's clipping cannot leave
++ * part of the culled area unpainted. */
++static void cull_opaque_iterator(struct sway_output *output, struct sway_view *view,
++		struct wlr_surface *surface, struct wlr_box *box, void *_data) {
++	struct opaque_cull_data *data = _data;
++	if (surface != view->surface || !surface_fully_opaque(surface)) {
++		return;
++	}
++	if (box->x < data->content.x || box->y < data->content.y
++			|| box->x + box->width > data->content.x + data->content.width
++			|| box->y + box->height > data->content.y + data->content.height) {
++		return;
++	}
++	pixman_region32_t opaque;
++	pixman_region32_init_rect(&opaque, box->x, box->y, box->width, box->height);
++	pixman_region32_subtract(data->region, data->region, &opaque);
++	pixman_region32_fini(&opaque);
++}
++
++struct opaque_cull_ctx {
++	struct sway_output *output;
++	pixman_region32_t *region;
++};
++
++static void cull_opaque_container(struct sway_container *con, void *_data) {
++	struct opaque_cull_ctx *ctx = _data;
++	struct sway_output *output = ctx->output;
++	struct sway_view *view = con->view;
++	if (!view || !view->surface || !view_is_visible(view) || con->alpha != 1.0f
++			|| !wl_list_empty(&view->saved_buffers)) {
++		return;
++	}
++	struct opaque_cull_data data = {
++		.region = ctx->region,
++		.content = {
++			.x = floor(con->current.content_x - output->lx),
++			.y = floor(con->current.content_y - output->ly),
++			.width = con->current.content_width,
++			.height = con->current.content_height,
++		},
++	};
++	output_view_for_each_surface(output, view, cull_opaque_iterator, &data);
++}
++
+ static void render_surface_iterator(struct sway_output *output,
+ 		struct sway_view *view, struct wlr_surface *surface,
+ 		struct wlr_box *_box, void *_data) {
+@@ -148,7 +213,8 @@
+ 	scale_box(&clip_box, wlr_output->scale);
+ 
+ 	render_texture(data->ctx, texture,
+-		&src_box, &dst_box, &clip_box, surface->current.transform, alpha);
++		&src_box, &dst_box, &clip_box, surface->current.transform, alpha,
++		surface_fully_opaque(surface));
+ 
+ 	wlr_presentation_surface_textured_on_output(server.presentation, surface,
+ 		wlr_output);
+@@ -318,7 +384,7 @@
+ 		scale_box(&clip_box, wlr_output->scale);
+ 
+ 		render_texture(ctx, saved_buf->buffer->texture,
+-			&saved_buf->source_box, &dst_box, &clip_box, saved_buf->transform, alpha);
++			&saved_buf->source_box, &dst_box, &clip_box, saved_buf->transform, alpha, false);
+ 	}
+ 
+ 	// FIXME: we should set the surface that this saved buffer originates from
+@@ -495,7 +561,7 @@
+ 			clip_box.width = ob_inner_width;
+ 		}
+ 		render_texture(ctx, marks_texture,
+-			NULL, &texture_box, &clip_box, WL_OUTPUT_TRANSFORM_NORMAL, con->alpha);
++			NULL, &texture_box, &clip_box, WL_OUTPUT_TRANSFORM_NORMAL, con->alpha, false);
+ 
+ 		// Padding above
+ 		memcpy(&color, colors->background, sizeof(float) * 4);
+@@ -567,7 +633,7 @@
+ 		}
+ 
+ 		render_texture(ctx, title_texture,
+-			NULL, &texture_box, &clip_box, WL_OUTPUT_TRANSFORM_NORMAL, con->alpha);
++			NULL, &texture_box, &clip_box, WL_OUTPUT_TRANSFORM_NORMAL, con->alpha, false);
+ 
+ 		// Padding above
+ 		memcpy(&color, colors->background, sizeof(float) * 4);
+@@ -1090,11 +1156,21 @@
+ 		render_unmanaged(ctx, &root->xwayland_unmanaged);
+ #endif
+ 	} else {
++		// wasm-vm E5-T46: no background fill under fully opaque visible views; they are drawn
++		// over that area in full anyway (copied, see render_texture).
++		pixman_region32_t clear_region;
++		pixman_region32_init(&clear_region);
++		pixman_region32_copy(&clear_region, &transformed_damage);
++		if (wlr_output->scale == 1.0f && wlr_output->transform == WL_OUTPUT_TRANSFORM_NORMAL) {
++			struct opaque_cull_ctx cull = { .output = output, .region = &clear_region };
++			workspace_for_each_container(workspace, cull_opaque_container, &cull);
++		}
+ 		wlr_render_pass_add_rect(ctx->pass, &(struct wlr_render_rect_options){
+ 			.box = { .width = wlr_output->width, .height = wlr_output->height },
+ 			.color = { .r = 0.25f, .g = 0.25f, .b = 0.25f, .a = 1 },
+-			.clip = &transformed_damage,
++			.clip = &clear_region,
+ 		});
++		pixman_region32_fini(&clear_region);
+ 
+ 		render_layer_toplevel(ctx,
+ 			&output->layers[ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND]);

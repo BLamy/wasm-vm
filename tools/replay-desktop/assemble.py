@@ -375,6 +375,17 @@ def stage_phase(args):
             dst.unlink()
         shutil.copyfile(src, dst)
         dst.chmod(0o755 if os.access(src, os.X_OK) else 0o644)
+    # E5-T46: sway 1.9 patched to copy fully opaque surfaces and skip the background under them
+    # (tools/replay-desktop/sway/), ahead of Ubuntu's /usr/bin/sway in the session's PATH.
+    sway_bin = inp / "local/sway/sway"
+    if sway_bin.exists():
+        got = sha256(sway_bin)
+        if got != args.sway_sha256:
+            sys.exit(f"sway digest {got} != pinned {args.sway_sha256}")
+        dst = stage / "usr/local/bin/sway"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(sway_bin, dst)
+        dst.chmod(0o755)
     # The root is read-only: the resolver configuration lives in /run, written by udhcpc's hook
     # (E5-T43c). A dangling link until the first lease, which resolvers treat as "no servers".
     (stage / "etc/resolv.conf").unlink(missing_ok=True)
@@ -502,6 +513,7 @@ if __name__ == "__main__":
     ap.add_argument("--in", dest="inp", default="/in")
     ap.add_argument("--out", default="/out")
     ap.add_argument("--keep-debs", action="store_true", help="dev loop: keep/reuse /scratch/debs")
+    ap.add_argument("--sway-sha256", default="dfc9136b4bfcc2c415b3e79018b0ba4591219a9791fbabb6be1c5b5832af1bbf")  # E5-T46
     ap.add_argument("--node-sha256", default="8c19cbb6c9b1f3b2cca4685e91952e314d8a5825b2a0dfc56bdf748211d7c320")  # E5-T45a
     a = ap.parse_args()
     stage_phase(a) if a.phase == "stage" else pack_phase(a)

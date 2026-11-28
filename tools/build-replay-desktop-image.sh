@@ -22,10 +22,13 @@ CHROME_TAR=local/chromium-riscv64/artifacts/2026-11-03/build20/replay-chromium-r
 CHROME_SHA=fae3717a934ea33d0a47d258a921c9d9643fe1a595d1eb9e3238a029e21ad42e
 NODE_TAR=local/node-26/replay-node-26-riscv64.tar.xz
 NODE_SHA=6d504bc599792a10b4abbc884a3a5c2d39ad8651aa5806878cf3d5effc6e4c39
+# E5-T46: sway 1.9 with tools/replay-desktop/sway/sway-1.9-render-opaque.patch (tools/replay-desktop/sway/build-sway.sh).
+SWAY_BIN=local/sway-1.9-opaque/sway
+SWAY_SHA=dfc9136b4bfcc2c415b3e79018b0ba4591219a9791fbabb6be1c5b5832af1bbf
 CHUNK_SIZE=262144
 
 sha() { shasum -a 256 "$1" | awk '{print $1}'; }
-for pair in "$CHROME_TAR:$CHROME_SHA" "$NODE_TAR:$NODE_SHA"; do
+for pair in "$CHROME_TAR:$CHROME_SHA" "$NODE_TAR:$NODE_SHA" "$SWAY_BIN:$SWAY_SHA"; do
   f=${pair%%:*}; want=${pair##*:}
   [ -f "$f" ] || { echo "missing input $f" >&2; exit 1; }
   [ "$(sha "$f")" = "$want" ] || { echo "input digest mismatch: $f" >&2; exit 1; }
@@ -42,9 +45,10 @@ cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; rm -rf "$OUT/stage" "$
 trap cleanup EXIT
 docker create --name "$NAME" "$TOOL_IMAGE" sleep infinity >/dev/null
 docker start "$NAME" >/dev/null
-docker exec "$NAME" mkdir -p /in/local/chromium /in/local/node /in/tools/chromium/built /in/tools/chromium/guest /scratch
+docker exec "$NAME" mkdir -p /in/local/chromium /in/local/node /in/local/sway /in/tools/chromium/built /in/tools/chromium/guest /scratch
 docker cp "$CHROME_TAR" "$NAME:/in/local/chromium/"
 docker cp "$NODE_TAR" "$NAME:/in/local/node/"
+docker cp "$SWAY_BIN" "$NAME:/in/local/sway/sway"
 docker cp tools/replay-desktop "$NAME:/in/tools/replay-desktop"
 docker cp tools/chromium/built/runtime-files.json "$NAME:/in/tools/chromium/built/"
 docker cp tools/chromium/guest/smoke.html "$NAME:/in/tools/chromium/guest/"
