@@ -3,7 +3,7 @@ id: E5-T46
 epic: 5
 title: Replay desktop — sway's pixman compositing is most of a click; cut the blended and filled area
 priority: 0.3876638
-status: implemented
+status: refuted
 depends_on: [E4-T40c1]
 estimate: S
 risk: medium
@@ -127,3 +127,58 @@ Evidence:
 
 Not covered: key echo (foot was already copied cheaply; its cost is elsewhere); E5-T36c's browser cursor-hotspot proof
 was not rerun on the new layout.
+
+### 2026-11-28 — verifier — VERDICT: refuted
+
+Fresh session, head `27494ad67`. Predictions written first: `evidence/e5-t46/verifier/predictions.md`. Everything below is in
+`evidence/e5-t46/verifier/`.
+
+- P2a cull visibility vs. what is drawn — **FAILED**. The patch decides what to cull with `view_is_visible()`
+  (`sway/tree/view.c:1339`: *pending* workspace, pending parent, seat focus) and walks the *pending* lists
+  (`workspace_for_each_container`: `ws->tiling`/`ws->floating`), but `render_output` draws *current* state
+  (`ws->current.focused_inactive_child`, render.c:974/991). The only transaction guard is "this view has no saved buffers".
+  A change queued behind an in-flight transaction (`server.queued_transaction`, transaction.c:464) has no saved buffers yet,
+  so the claim's "not during a transaction" does not hold. Repro (`visual-attack.mjs`, native boot of image `55a9f307dfcf`,
+  same boot runs patched `/usr/local/bin/sway` dfc9136b… and Ubuntu's `/usr/bin/sway` 8d6288f2… as control, both with
+  `-D txn-timeout=30000` so the in-flight window is long enough to act in; the default is 200 ms): tabbed {Chrome, terminal at
+  `opacity 0.5`}, terminal tab current; a floating foot `v2` is SIGSTOPped and resized (T1 waits); then `focus` Chrome (queued)
+  and a click on "Run again" (Chrome is visible in pending state, so it commits and is damaged). Patched frame
+  `visual4/patched-9-hazard-during.png` vs the stock frame `visual4/stock-9-hazard-during.png`: **813,492 pixels differ**
+  (`hazard-diff.txt`); at (300,500) patched (36,42,52) vs stock (45,49,56); a ghost of the "Run again" button at (100,520)
+  (31,38,50). Stock before→during: 146 pixels (Chrome's tab title only). The half-transparent terminal is composited over the
+  previous frame because the background under Chrome's area (culled; not drawn this frame) was never filled. Once T1 times out
+  both agree (`*-10-hazard-after.png`: 0 pixels differ). Needs container opacity < 1 (or any current view that does not cover
+  the culled area) plus a queued layout change — reachable from the terminal with `swaymsg`, and transient — but it is wrong
+  drawing caused by this diff (patch hunk `cull_opaque_container`, `view_is_visible(view)` and `workspace_for_each_container`).
+  Demand: cull only from current state (e.g. skip culling whenever `server.queued_transaction` or `server.pending_transaction`
+  is non-NULL, or derive visibility from `current` the way render_workspace does), and re-record this scenario showing
+  patched == stock. (Attempts 1–3, `visual/`, `visual2/`, `visual3/`, damaged only via the terminal's pty: sway ignores damage
+  from pending-hidden views, nothing redrew — 0-pixel diffs, not evidence either way.)
+- P1 provenance / reproducibility — **HELD**. The committed patch applies cleanly to a fresh `apt-get source sway`
+  (1.9-1build2); result is byte-identical to the worker's `/opt/sway-1.9` render.c; rebuilt with build-sway.sh's meson/ninja/strip
+  steps → sha256 `dfc9136b…` = pinned = `local/` (`rebuild-and-privacy.txt`; same container sysroot, apt/sysroot steps not
+  re-run from a clean ubuntu:24.04). The image holds it at `/usr/local/bin/sway` and the boots run it.
+- P2b–P2f, P3 drawing on ordinary layouts — **HELD**. Patched vs stock, same boot sequence (`scene-diff.txt`): tabbed
+  (terminal, Chrome), fullscreen, floating terminal over Chrome, Chrome context menu (popup), opacity 0.5: 0 differing pixels;
+  rest and stacked differ only in Chrome's tab loading spinner (x 22–116, y 34–89; x 74–101, y 88–116). Fullscreen branch
+  untouched; saved buffers and title/marks textures keep OVER; culling gated on scale 1 / normal transform.
+- P4 performance — **HELD** for the acceptance (gen 5 faster), my own ≥15 % bar missed narrowly. Interleaved, n=8, same
+  bundle (`perf-summary.txt`): click median 201.6, 196.8 ms (gen 5, 8125) vs 231.1, 236.1 ms (gen 4, 8136) = −14.7 %;
+  pressed frame 101/102 vs 124/131 ms; instructions per click 20.5/20.65 M vs 26.35/26.15 M; key echo 41.4/41.5 vs 42.4/48.0 ms;
+  node −e 1318/1314 vs 1330/1303 ms; idle 1 % both; only the favicon 404.
+- Concentration acceptance — **HELD** (the claim cited only the reverted round-3 gen 5; rerun here): click hottest page
+  42.4 % of samples on gen 4 vs 16.8 % on gen 5, samples 350 k vs 232 k (`concentration-gen4.json`,
+  `concentration-gen5-final.json`); page addresses differ by ASLR, so "hottest page = pixman" is inferred from E4-T40c1.
+- P5 browser screenshots — **HELD**: `shots-gen5/` (rest, after click PASS #2, `echo ok` → `ok`) correct.
+- P6 privacy — **HELD**: `check-no-replay-backend.py` OK on the binary and `tools/replay-desktop/sway`.
+- P7 manifest — **HELD**: chunk list aa3b4e7f…, img.gz 5a754de6…, snapshot fb92f0d2…, imageSha256 55a9f307… match the files.
+- Not checked: E5-T36b/E5-T43c/E5-T43f/warm-resume reruns (carry forward as the worker's, unchanged boundary except sway);
+  buffer-scaled (viewporter) opaque surfaces under SRC with bilinear edges (scale-1 output, no such client seen); a fresh
+  ubuntu:24.04 rerun of build-sway.sh's apt/sysroot steps.
+- SUITE: n/a until the refutation clears; `visual-attack.mjs` + `pngdiff.py` are the re-record harness for the demand.
+
+Commands: `docker exec wasm-vm-sway-build …` (rebuild); `node tools/perf/desktop-latency.mjs --url http://127.0.0.1:{8125,8136}
+--app /app.html --query=&net=0 --scenarios click,type,node,idle --n 8 --idle-s 30` ×2 interleaved (`perf-run.sh`);
+`node tools/perf/code-page-concentration.mjs` on 8125 and 8136; `node evidence/e5-t46/shots.mjs http://127.0.0.1:8125
+evidence/e5-t46/verifier/shots-gen5`; `SCENES=… node evidence/e5-t46/verifier/visual-attack.mjs
+target/e5-t46/image-sway/replay-desktop.ext4 evidence/e5-t46/verifier/visual{,2,3,4}`; `python3 pngdiff.py`.

@@ -1,0 +1,8 @@
+visual/patched-0-rest.png vs visual2/stock-0-rest.png: 337 differing pixels, bbox x 22-116 y 34-89
+visual/patched-1-tabbed-terminal.png vs visual2/stock-1-tabbed-terminal.png: 0 differing pixels
+visual/patched-2-tabbed-chrome.png vs visual2/stock-2-tabbed-chrome.png: 0 differing pixels
+visual/patched-3-stacked-chrome.png vs visual2/stock-3-stacked-chrome.png: 625 differing pixels, bbox x 74-101 y 88-116
+visual/patched-4-terminal-fullscreen.png vs visual2/stock-4-terminal-fullscreen.png: 0 differing pixels
+visual/patched-5-terminal-floating.png vs visual2/stock-5-terminal-floating.png: 0 differing pixels
+visual/patched-6-chrome-context-menu.png vs visual2/stock-6-chrome-context-menu.png: 0 differing pixels
+visual/patched-7-terminal-opacity.png vs visual2/stock-7-terminal-opacity.png: 0 differing pixels

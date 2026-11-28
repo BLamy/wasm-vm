@@ -1,0 +1,4 @@
+[concentration 19:21:37] click {"samples":232043,"pages":2515,"cover":{"1":16.8,"10":45.5,"100":72.6,"1000":97.6},"kernelPct":13.3}
+[concentration 19:21:56] type {"samples":117660,"pages":1648,"cover":{"1":8.4,"10":41.2,"100":82.3,"1000":99.2},"kernelPct":42.5}
+[concentration 19:22:48] node {"samples":247054,"pages":1392,"cover":{"1":5.2,"10":34.2,"100":83.3,"1000":99.7},"kernelPct":75.4}
+exit=0

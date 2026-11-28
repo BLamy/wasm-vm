@@ -1,0 +1,22 @@
+{
+  "startedAt": "2026-11-28T19:45:01.065Z",
+  "variants": {
+    "patched": {
+      "bin": "/usr/local/bin/sway",
+      "exe": "/usr/local/bin/sway\ndfc9136b4bfcc2c415b3e79018b0ba4591219a9791fbabb6be1c5b5832af1bbf  /usr/local/bin/sway\n",
+      "tree": " \"focused\": false,\n \"layout\": \"splith\",\n \"focused\": false,\n \"layout\": \"output\",\n \"focused\": false,\n \"layout\": \"splith\",\n \"focused\": false,\n \"layout\": \"output\",\n \"focused\": false,\n \"layout\": \"splith\",\n \"focused\": false,\n \"layout\": \"tabbed\",\n \"focused\": false,\n \"layout\": \"none\",\n \"app_id\": \"chromium-browser (\\/home\\/desktop\\/.config\\/replay-chromium)\",\n \"visible\": false,\n \"focused\": true,\n \"layout\": \"none\",\n \"app_id\": \"replay-terminal\",\n \"visible\": true,\n \"focused\": false,\n \"layout\": \"none\",\n \"app_id\": \"v2\",\n \"visible\": true,\n",
+      "v2": "396",
+      "pts": "/dev/pts/0",
+      "log": "xkbcommon: ERROR: couldn't find a Compose file for locale \"C.UTF-8\" (mapped to \"C.UTF-8\")\nwarn: input.c:565: failed to instantiate compose table; dead keys will not work\nxkbcommon: ERROR: couldn't find a Compose file for locale \"C.UTF-8\" (mapped to \"C.UTF-8\")\nwarn: input.c:565: failed to instantiate compose table; dead keys will not work\nwarn: render.c:2681: compositor is not releasing buffers immediately; expect lower rendering performance\n"
+    },
+    "stock": {
+      "bin": "/usr/bin/sway",
+      "exe": "/usr/bin/sway\n8d6288f22cb806d2264028440c66601cb8973b35d94bbecd4a8fd1ab92444b32  /usr/bin/sway\n",
+      "tree": " \"focused\": false,\n \"layout\": \"splith\",\n \"focused\": false,\n \"layout\": \"output\",\n \"focused\": false,\n \"layout\": \"splith\",\n \"focused\": false,\n \"layout\": \"output\",\n \"focused\": false,\n \"layout\": \"splith\",\n \"focused\": false,\n \"layout\": \"tabbed\",\n \"focused\": false,\n \"layout\": \"none\",\n \"app_id\": \"chromium-browser (\\/home\\/desktop\\/.config\\/replay-chromium)\",\n \"visible\": false,\n \"focused\": true,\n \"layout\": \"none\",\n \"app_id\": \"replay-terminal\",\n \"visible\": true,\n \"focused\": false,\n \"layout\": \"none\",\n \"app_id\": \"v2\",\n \"visible\": true,\n",
+      "v2": "866",
+      "pts": "/dev/pts/0",
+      "log": "xkbcommon: ERROR: couldn't find a Compose file for locale \"C.UTF-8\" (mapped to \"C.UTF-8\")\nwarn: input.c:565: failed to instantiate compose table; dead keys will not work\nxkbcommon: ERROR: couldn't find a Compose file for locale \"C.UTF-8\" (mapped to \"C.UTF-8\")\nwarn: input.c:565: failed to instantiate compose table; dead keys will not work\nwarn: render.c:2681: compositor is not releasing buffers immediately; expect lower rendering performance\n"
+    }
+  },
+  "hostSeconds": 114.81
+}
