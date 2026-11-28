@@ -538,6 +538,7 @@ impl Tlb {
 
     /// E4-T40c2: where a compiled page unit finds the fast TLB, and the constants of
     /// [`Self::fast_lookup`] it reproduces.
+    #[cfg(not(feature = "zicsr-stub"))]
     pub(crate) fn turbo_jit_geometry(&self) -> crate::turbo_jit::FastTlbGeometry {
         crate::turbo_jit::FastTlbGeometry {
             entries: self.fast.entries.as_ptr() as usize,

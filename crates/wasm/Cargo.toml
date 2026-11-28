@@ -73,7 +73,7 @@ virgl-control-proof = ["wasm-vm-core/virgl-control-proof", "wasm-vm-core/gpu-tra
 virgl-renderer = ["wasm-vm-core/virgl-renderer", "wasm-vm-core/gpu-trace"]
 # Forwards the quarantined E0-T19 CSR stub so the wasm riscv-tests harness can run the
 # p-env binaries: `wasm-pack test --node crates/wasm --features zicsr-stub`. Off by default.
-zicsr-stub = ["wasm-vm-core/zicsr-stub"]
+zicsr-stub = ["wasm-vm-core/zicsr-stub", "wasm-vm-jit-translate/zicsr-stub"]
 
 [dev-dependencies]
 wasm-bindgen-test = "0.3"

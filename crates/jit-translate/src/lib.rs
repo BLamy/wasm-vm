@@ -45,6 +45,7 @@ use wasm_vm_core::decode::{FpArithOp, FpFusedOp, FpIntWidth, Instr};
 use wasm_vm_core::dispatch::{DecodedBlock, MicroOp, is_terminator};
 
 mod fp_ext;
+#[cfg(not(feature = "zicsr-stub"))]
 pub mod page_unit;
 
 // ── E4-T25 test-only mutation hooks ─────────────────────────────────────────

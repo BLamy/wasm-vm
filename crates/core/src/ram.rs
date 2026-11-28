@@ -129,6 +129,7 @@ impl Ram {
     /// guest base address and length, and the keyframe dirty bitmap (`None` while recorder dirty
     /// tracking is off, when a store marks nothing). The bitmap's allocation is replaced by a
     /// dirty epoch, so its address is only good until then.
+    #[cfg(not(feature = "zicsr-stub"))]
     pub(crate) fn turbo_jit_addrs(&self) -> (usize, u64, u64, Option<usize>) {
         let dirty = (self.recorder_dirty_enabled && !self.dirty.is_empty())
             .then_some(self.dirty.as_ptr() as usize);

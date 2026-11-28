@@ -1,3 +1,4 @@
+#![cfg(not(feature = "zicsr-stub"))]
 //! E4-T40c2 — compiled page units against the interpreter.
 //!
 //! Two identical machines run one guest program. At a block boundary in the program's code page,

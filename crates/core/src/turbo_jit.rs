@@ -71,14 +71,6 @@ impl UnitExit {
             block: (value >> 48) as u16,
         }
     }
-
-    /// Encode, as generated code does.
-    pub fn pack(self) -> u64 {
-        u64::from(self.retired)
-            | u64::from(self.status) << 32
-            | u64::from(self.op) << 40
-            | u64::from(self.block) << 48
-    }
 }
 
 /// Where the fast TLB lives and the constants of its lookup (see `Tlb::fast_lookup`).
