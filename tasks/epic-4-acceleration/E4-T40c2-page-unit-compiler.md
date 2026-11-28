@@ -3,7 +3,7 @@ id: E4-T40c2
 epic: 4
 title: Page-unit compiler — one wasm function per hot guest code page, differential-tested natively
 priority: 0.387691
-status: in-progress
+status: implemented
 depends_on: [E4-T40c1]
 estimate: S
 risk: high
@@ -226,3 +226,20 @@ wasm-vm-jit-translate --test page_unit --release` (with and without `--features 
 wasm-vm-core --no-default-features --features std,trace,zicsr-stub --lib -- -D warnings` at head and in a
 detached worktree at `a12330f40` (separate CARGO_TARGET_DIR); `cargo check -p wasm-vm-cli --features zicsr-stub`
 at head and at `a12330f40`.
+
+### 2026-11-28 — worker — round 3 (response to F3)
+
+Commit `e08f639f7`. Cargo features and cfg only, plus the stub-build hook bodies; `page_unit.rs` emission
+and the non-stub `turbo_jit.rs` hooks are unchanged, so P1–P10 and the round-2 F1/F2 results carry forward.
+
+- F3 — fixed at the root rather than by forwarding a feature through every path: core's `turbo_jit` module
+  is now always compiled (its types need nothing the stub removes); under `zicsr-stub` its Machine hooks
+  report nothing to run and `turbo_jit::COMPILED_TIER` is `false`. jit-translate's own `zicsr-stub`
+  feature (round 2) and its forwarding from `crates/wasm` are gone; the page_unit tests return early when
+  `COMPILED_TIER` is false.
+- `evidence/e4-t40c2/stub-builds-round3.log`: `cargo check -p wasm-vm-cli --features zicsr-stub`,
+  `cargo check -p wasm-vm-jit-translate --tests --features wasm-vm-core/zicsr-stub`,
+  `cargo check -p wasm-vm-wasm --features zicsr-stub`, `make test-riscv` — all exit 0.
+- Normal build at the head: `cargo fmt --all --check`; clippy `-D warnings` clean for core `--lib`, wasm
+  `--lib`, cli `--bins`, jit-translate `--all-targets`; page_unit 11 passed; wasm32 build of wasm-vm-wasm.
+  Stub clippy of core shows only the baseline session_clock/session_devices dead-code errors.
