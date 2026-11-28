@@ -3,7 +3,7 @@ id: E4-T40c2
 epic: 4
 title: Page-unit compiler — one wasm function per hot guest code page, differential-tested natively
 priority: 0.387691
-status: in-progress
+status: implemented
 depends_on: [E4-T40c1]
 estimate: S
 risk: high
@@ -159,3 +159,22 @@ crates/core` empty); `cargo clippy -p wasm-vm-core --no-default-features --featu
 --lib`; `cargo test --release -p wasm-vm-core --features zicsr-stub --test riscv_tests` (baseline and
 head); `cargo clippy -p wasm-vm-jit-translate --all-targets --release -- -D warnings`; `cargo fmt --all
 --check`; fixture rebuild via build.sh in a scratch copy.
+
+### 2026-11-28 — worker — round 2 (response to the refutation)
+
+Commit `270d3dc6c`. No change to the semantics of `page_unit.rs` or of the `turbo_jit.rs` hooks (only
+`UnitExit::pack` deleted, the dead code the verifier named), so P1–P10 carry forward.
+
+- F1 — fixed. The new core hooks (`Tlb::turbo_jit_geometry`, `Ram::turbo_jit_addrs`, `XRegs::turbo_jit_addrs`
+  / `note_external_write`, `BlockCache::code_filter_addrs`) are `cfg(not(feature = "zicsr-stub"))`;
+  jit-translate has a `zicsr-stub` feature (forwarded by `crates/wasm`'s) that leaves `page_unit` and its
+  test out. `make test-riscv` then reached the wasm-pack run, which failed on `turbo_stats`/`turbo()` in
+  `crates/wasm/src/lib.rs` — compiled out under the stub since E4-T40b (aa45bc340), so pre-existing; gated
+  the same way. `make test-riscv` exit 0 (`evidence/e4-t40c2/test-riscv-round2.log`).
+- F2 — fixed. `is_live` follows `op_deferrable`, which has its doc, `#[inline(always)]` and the dead-code allow.
+
+Gates at `270d3dc6c`: `make test-riscv` (exit 0); `cargo fmt --check` (core, jit-translate, wasm);
+`cargo clippy --release -- -D warnings` for core `--lib`, jit-translate `--all-targets`, wasm `--lib` (clean);
+`cargo test -p wasm-vm-jit-translate --test page_unit --release` 11 passed, with the verifier's five
+(`evidence/e4-t40c2/page-unit-round2.log`); wasm32 build of `wasm-vm-wasm`.
+Noted for c3: a call's budget must stay below 2^32 (the packed retired count is 32 bits).
