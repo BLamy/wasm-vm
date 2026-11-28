@@ -3,7 +3,7 @@ id: E5-T46
 epic: 5
 title: Replay desktop — sway's pixman compositing is most of a click; cut the blended and filled area
 priority: 0.3876638
-status: pending
+status: in-progress
 depends_on: [E4-T40c1]
 estimate: S
 risk: medium
@@ -31,3 +31,16 @@ lower (`tools/perf/code-page-concentration.mjs`); E5-T36b/E5-T43c/E5-T43f accept
 (screenshots).
 
 ## Verification log
+
+### 2026-11-28 — worker — notes (in progress, no claim)
+
+First probe (`evidence/e5-t46/damage-probe.mjs`, `damage/`): native boot of generation 4, sway restarted with
+`WLR_SCENE_HIGHLIGHT_TRANSPARENT_REGION=1 WLR_SCENE_DEBUG_DAMAGE=highlight`, `grim` screenshots at rest and after
+text written to foot's pty. The screenshots show no tint at all (`rest.png`, `after-foot-text.png`): either
+screencopy captures the frame without the debug overlay, or the variables did not reach the restarted sway, or
+this wlroots build names them differently. Not yet known: whether repaint is partial on this legacy-KMS swapchain,
+and whether Chrome's/foot's surfaces are opaque. What the profile already says (E4-T40c1): OVER blending
+(`fast_composite_over_8888_8888`) and fills (`fast_path_fill`) dominate, which in wlroots 0.17's scene renderer means
+surfaces treated as non-opaque and the area under them cleared. Next: check sway's `/proc/<pid>/environ` and the
+wlroots strings for the variable names; `WAYLAND_DEBUG` on foot/Chrome for `set_opaque_region` and the damage
+rectangles they commit; Chrome's window translucency (client-side decorations with shadows).
