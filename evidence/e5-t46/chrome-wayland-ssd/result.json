@@ -1,0 +1,8 @@
+{
+  "lines": "319",
+  "opaque": "wl_region@36.add(0, 0, 821, 815)\nset_opaque_region(wl_region@36)\nwl_region@45.add(6, 0, 809, 793)\nwl_region@46.add(24, 10, 773, 8)\nwl_region@46.add(16, 18, 789, 765)\nset_opaque_region(wl_region@46)\nwl_region@47.add(8, 0, 805, 8)\nwl_region@47.add(0, 8, 821, 807)\nset_opaque_region(wl_region@47)\n",
+  "formats": "create_buffer(new id wl_buffer@38, 0, 25, 25, 100, 0)\ncreate_buffer(new id wl_buffer@36, 0, 821, 815, 3284, 0)\ncreate_buffer(new id wl_buffer@46, 0, 821, 815, 3284, 0)\ncreate_buffer(new id wl_buffer@43, 0, 25, 25, 100, 0)\ncreate_buffer(new id wl_buffer@48, 4032, 10, 16, 40, 0)\ncreate_buffer(new id wl_buffer@49, 0, 821, 815, 3284, 0)\n",
+  "damage": "      3 damage_buffer(4, 76, 813, 735)\n      2 damage_buffer(4, 13, 813, 798)\n      2 damage_buffer(0, 0, 821, 815)\n      2 damage_buffer(0, 0, 821, 811)\n      2 damage(0, 0, 10, 16)\n      1 damage_buffer(0, 0, 817, 811)\n      1 damage(0, 0, 25, 25)\n",
+  "commits": "15",
+  "toplevel": "zxdg_toplevel_decoration_v1@42, xdg_toplevel@41)\nxdg_toplevel@41.configure(0, 0, array[0])\nset_window_geometry(16, 10, 789, 773)\nset_window_geometry(16, 10, 789, 773)\nxdg_toplevel@41.configure(789, 773, array[20])\nset_window_geometry(16, 10, 789, 773)\n"
+}

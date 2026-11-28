@@ -1,0 +1,141 @@
+wasm-vm: booting kernel=24208896 bytes @ 0x80200000 (footprint_end=0x8199e000), initrd=0 bytes @ none, dtb=2962 bytes @ 0xbfffb468, 1024 MiB RAM
+[    0.000000] Linux version 6.6.63 (wasmvm@wasmvm) (riscv64-linux-gnu-gcc (Debian 12.2.0-13) 12.2.0, GNU ld (GNU Binutils for Debian) 2.40) #1 SMP Thu Nov 14 2024
+[    0.000000] Machine model: riscv-virtio,qemu
+[    0.000000] SBI specification v2.0 detected
+[    0.000000] SBI implementation ID=0x574d Version=0x100
+[    0.000000] SBI TIME extension detected
+[    0.000000] SBI IPI extension detected
+[    0.000000] SBI RFENCE extension detected
+[    0.000000] SBI SRST extension detected
+[    0.000000] earlycon: sbi0 at I/O port 0x0 (options '')
+[    0.000000] printk: bootconsole [sbi0] enabled
+[    0.578775] syscon-poweroff poweroff: pm_power_off already claimed for sbi_srst_power_off
+Starting systemd-udevd version 255.4-1ubuntu8.19
+
+
+BusyBox v1.36.1 (Ubuntu 1:1.36.1-6ubuntu3.1) built-in shell (ash)
+Enter 'help' for a list of built-in commands.
+
+root@replay-desktop# [6nREPLAY_DESKTOP_MONITOR start uptime=0.88
+REPLAY_CHROMIUM_LAUNCH uptime=1.50
+REPLAY_SWAY_IPC uptime=1.95
+REPLAY_TERMINAL_MAPPED uptime=1.98
+REPLAY_CHROMIUM_TARGETS {"id":6,"result":{"targetInfos":[{"targetId":"2B7D346D727554CAFE448542548792B6","type":"page","title":"Replay RISC-V PASS #1","url":"file:///opt/replay-chromium/smoke.html","attached":false,"canAccessOpener":false,"browserContextId":"F5BC2DAB1D64AD51337D90A14726D722"}]}} uptime=4.60
+REPLAY_CHROMIUM_PAGE {"id":900002,"result":{"result":{"type":"string","value":"pass {\n  \"pass\": true,\n  \"runs\": 1,\n  \"javascript\": 42,\n  \"webassembly\": 42,\n  \"pixel\": [\n    42,\n    128,\n    64,\n    255\n  ],\n  \"browser\": \"Chrome/108.0.0.0\"\n}"}},"sessionId":"CADA73DFDB7922C83039E31D12818D60"} uptime=4.96
+REPLAY_RENDERER_SANDBOX pid=/proc/189 NoNewPrivs=1 Seccomp=2 NSpid=	189	10	1 uptime=5.10
+REPLAY_CHROMIUM_READY renderers=1 sandboxed=1 uptime=5.16
+REPLAY_CHROME_MAPPED uptime=5.29 "app_id": "chromium-browser (\/home\/desktop\/.config\/replay-chromium)"
+REPLAY_DESKTOP_READY uptime=5.30 mem_hwm_kib=163676
+
+root@replay-desktop# printf '%s%s\n' 'WVM_BEGIN_' '1'; cd /tmp; export PATH=/usr
+/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin; printf '%s%s\n' 'WVM_DONE_' '1'
+WVM_BEGIN_1
+WVM_DONE_1
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '2'; for f in /usr/lib/riscv64
+-linux-gnu/libwlroots*.so*; do grep -ao 'WLR_[A-Z_]*' $f; done | sort -u | tr '\
+n' ' '; printf '%s%s\n' 'WVM_DONE_' '2'
+WVM_BEGIN_2
+WLR_DATA_OFFER_DRAG WLR_INPUT_DEVICE_TABLET_PAD WLR_RENDER_DRM_DEVICE WLR_XWAYLAND WVM_DONE_2
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '3'; for p in /proc/[0-9]*; do
+ [ "$(cat $p/comm 2>/dev/null)" = sh ] && [ "$(stat -c %U $p)" = desktop ] && re
+adlink $p/fd/0; done | grep pts | head -1; printf '%s%s\n' 'WVM_DONE_' '3'
+WVM_BEGIN_3
+/dev/pts/0
+WVM_DONE_3
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '4'; sleep 3; printf '%s%s\n' 
+'WVM_DONE_' '4'
+WVM_BEGIN_4
+WVM_DONE_4
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '5'; for c in sway foot; do p=
+$(pidof $c | cut -d' ' -f1); awk -v c=$c '{print c, $14+$15}' /proc/$p/stat; don
+e; printf '%s%s\n' 'WVM_DONE_' '5'
+WVM_BEGIN_5
+sway 80
+foot 28
+WVM_DONE_5
+root@replay-desktop# printf '%s%s\n' 'WVM_BEGIN_' '6'; cut -d' ' -f1 /proc/uptim
+e; printf '%s%s\n' 'WVM_DONE_' '6'
+WVM_BEGIN_6
+12.62
+WVM_DONE_6
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '7'; i=0; while [ $i -lt 100 ]
+; do printf 'x' > /dev/pts/0; sleep 0.05; i=$((i+1)); done; printf '%s%s\n' 'WVM
+_DONE_' '7'
+WVM_BEGIN_7
+WVM_DONE_7
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '8'; cut -d' ' -f1 /proc/uptim
+e; printf '%s%s\n' 'WVM_DONE_' '8'
+WVM_BEGIN_8
+20.32
+WVM_DONE_8
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '9'; for c in sway foot; do p=
+$(pidof $c | cut -d' ' -f1); awk -v c=$c '{print c, $14+$15}' /proc/$p/stat; don
+e; printf '%s%s\n' 'WVM_DONE_' '9'
+WVM_BEGIN_9
+sway 83
+foot 38
+WVM_DONE_9
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '10'; kill $(pidof sway); slee
+p 3; kill $(pidof chrome) 2>/dev/null; sleep 1; rm -rf /run/user/1000/replay-chr
+omium; (env WLR_SCENE_DEBUG_DAMAGE=rerender su -s /bin/sh desktop -c /usr/local/
+bin/replay-desktop-session </dev/null >/dev/null 2>&1 &); sleep 1; echo started;
+ printf '%s%s\n' 'WVM_DONE_' '10'
+WVM_BEGIN_10
+started
+WVM_DONE_10
+root@replay-desktop# [6nREPLAY_CHROMIUM_LAUNCH uptime=38.01
+REPLAY_CHROMIUM_TARGETS {"id":6,"result":{"targetInfos":[{"targetId":"23C30AFF4A0943DF0DB4CFD3E04150ED","type":"page","title":"Replay RISC-V PASS #1","url":"file:///opt/replay-chromium/smoke.html","attached":false,"canAccessOpener":false,"browserContextId":"F1697D8E6B615675B1A5839E21BABE7D"}]}} uptime=40.55
+REPLAY_CHROMIUM_PAGE {"id":900002,"result":{"result":{"type":"string","value":"pass {\n  \"pass\": true,\n  \"runs\": 1,\n  \"javascript\": 42,\n  \"webassembly\": 42,\n  \"pixel\": [\n    42,\n    128,\n    64,\n    255\n  ],\n  \"browser\": \"Chrome/108.0.0.0\"\n}"}},"sessionId":"FF66153BA74E1F3BB68487A6072DE659"} uptime=40.88
+REPLAY_RENDERER_SANDBOX pid=/proc/429 NoNewPrivs=1 Seccomp=2 NSpid=	429	9	1 uptime=41.00
+REPLAY_CHROMIUM_READY renderers=1 sandboxed=1 uptime=41.01
+printf '%s%s\n' 'WVM_BEGIN_' '11'; sleep 10; printf '%s%s\n
+' 'WVM_DONE_' '11'
+WVM_BEGIN_11
+WVM_DONE_11
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '12'; tr '\0' '\n' < /proc/$(p
+idof sway)/environ | grep WLR_; printf '%s%s\n' 'WVM_DONE_' '12'
+WVM_BEGIN_12
+WLR_SCENE_DEBUG_DAMAGE=rerender
+WLR_DRM_NO_ATOMIC=1
+WLR_RENDERER=pixman
+WVM_DONE_12
+root@replay-desktop# printf '%s%s\n' 'WVM_BEGIN_' '13'; for p in /proc/[0-9]*; d
+o [ "$(cat $p/comm 2>/dev/null)" = sh ] && [ "$(stat -c %U $p)" = desktop ] && r
+eadlink $p/fd/0; done | grep pts | head -1; printf '%s%s\n' 'WVM_DONE_' '13'
+WVM_BEGIN_13
+/dev/pts/0
+WVM_DONE_13
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '14'; sleep 3; printf '%s%s\n'
+ 'WVM_DONE_' '14'
+WVM_BEGIN_14
+WVM_DONE_14
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '15'; for c in sway foot; do p
+=$(pidof $c | cut -d' ' -f1); awk -v c=$c '{print c, $14+$15}' /proc/$p/stat; do
+ne; printf '%s%s\n' 'WVM_DONE_' '15'
+WVM_BEGIN_15
+sway 69
+foot 28
+WVM_DONE_15
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '16'; cut -d' ' -f1 /proc/upti
+me; printf '%s%s\n' 'WVM_DONE_' '16'
+WVM_BEGIN_16
+75.43
+WVM_DONE_16
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '17'; i=0; while [ $i -lt 100 
+]; do printf 'x' > /dev/pts/0; sleep 0.05; i=$((i+1)); done; printf '%s%s\n' 'WV
+M_DONE_' '17'
+WVM_BEGIN_17
+WVM_DONE_17
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '18'; cut -d' ' -f1 /proc/upti
+me; printf '%s%s\n' 'WVM_DONE_' '18'
+WVM_BEGIN_18
+85.44
+WVM_DONE_18
+root@replay-desktop# [6nprintf '%s%s\n' 'WVM_BEGIN_' '19'; for c in sway foot; do p
+=$(pidof $c | cut -d' ' -f1); awk -v c=$c '{print c, $14+$15}' /proc/$p/stat; do
+ne; printf '%s%s\n' 'WVM_DONE_' '19'
+WVM_BEGIN_19
+sway 72
+foot 38
+WVM_DONE_19
+root@replay-desktop# [6n
