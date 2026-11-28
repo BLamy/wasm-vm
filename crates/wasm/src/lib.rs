@@ -1132,30 +1132,34 @@ fn jit_stats_object(machine: &Machine) -> JsValue {
         &cold_counter_recycling_object(machine),
     );
     // The turbo run loop (interpreter-only execution): host-side counters, never machine state.
-    let turbo = machine.turbo_stats();
-    let turbo_obj = js_sys::Object::new();
-    let _ = js_sys::Reflect::set(
-        &turbo_obj,
-        &JsValue::from_str("enabled"),
-        &JsValue::from_bool(machine.turbo()),
-    );
-    for (key, value) in [
-        ("entries", turbo.entries),
-        ("blocks", turbo.blocks),
-        ("inlineOps", turbo.inline_ops),
-        ("slowOps", turbo.slow_ops),
-        ("exitHorizon", turbo.exit_horizon),
-        ("exitBudget", turbo.exit_budget),
-        ("exitBoundary", turbo.exit_boundary),
-        ("exitTrap", turbo.exit_trap),
-    ] {
+    // (Compiled out with the turbo loop under core's zicsr-stub.)
+    #[cfg(not(feature = "zicsr-stub"))]
+    {
+        let turbo = machine.turbo_stats();
+        let turbo_obj = js_sys::Object::new();
         let _ = js_sys::Reflect::set(
             &turbo_obj,
-            &JsValue::from_str(key),
-            &JsValue::from_f64(value as f64),
+            &JsValue::from_str("enabled"),
+            &JsValue::from_bool(machine.turbo()),
         );
+        for (key, value) in [
+            ("entries", turbo.entries),
+            ("blocks", turbo.blocks),
+            ("inlineOps", turbo.inline_ops),
+            ("slowOps", turbo.slow_ops),
+            ("exitHorizon", turbo.exit_horizon),
+            ("exitBudget", turbo.exit_budget),
+            ("exitBoundary", turbo.exit_boundary),
+            ("exitTrap", turbo.exit_trap),
+        ] {
+            let _ = js_sys::Reflect::set(
+                &turbo_obj,
+                &JsValue::from_str(key),
+                &JsValue::from_f64(value as f64),
+            );
+        }
+        set("turbo", &turbo_obj.into());
     }
-    set("turbo", &turbo_obj.into());
     obj.into()
 }
 

@@ -1,0 +1,8 @@
+== cargo check -p wasm-vm-cli --features zicsr-stub
+exit 0
+== cargo check -p wasm-vm-jit-translate --tests --features wasm-vm-core/zicsr-stub
+exit 0
+== cargo check -p wasm-vm-wasm --features zicsr-stub
+exit 0
+== make test-riscv
+exit 0

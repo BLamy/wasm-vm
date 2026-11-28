@@ -1,0 +1,72 @@
+    Checking object v0.36.7
+    Checking regalloc2 v0.12.2
+    Checking wasm-vm-core v0.0.1 (/Users/blamy/Documents/Codex/wasm-vm/crates/core)
+    Checking cranelift-codegen v0.122.0
+    Checking wasmtime-environ v35.0.0
+warning: methods `next_transition`, `reserve_transition`, and `advance` are never used
+   --> crates/core/src/session_clock.rs:209:12
+    |
+160 | impl SessionClock {
+    | ----------------- methods in this implementation
+...
+209 |     pub fn next_transition(&self) -> Option<u64> {
+    |            ^^^^^^^^^^^^^^^
+...
+260 |     pub fn reserve_transition(&self) -> Result<(), SessionError> {
+    |            ^^^^^^^^^^^^^^^^^^
+...
+272 |     pub fn advance(&mut self, transitions: u64, retired: u64) {
+    |            ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `Preparation` is never used
+   --> crates/core/src/session_clock.rs:523:17
+    |
+523 | pub(crate) enum Preparation {
+    |                 ^^^^^^^^^^^
+
+warning: methods `begin`, `end`, and `commit` are never used
+   --> crates/core/src/session_clock/sources.rs:357:12
+    |
+245 | impl ObservationHub {
+    | ------------------- methods in this implementation
+...
+357 |     pub fn begin(
+    |            ^^^^^
+...
+384 |     pub fn end(&mut self) {
+    |            ^^^
+...
+551 |     pub fn commit(&mut self, clock: Option<&mut SessionClock>) -> Result<(), SessionError> {
+    |            ^^^^^^
+
+warning: methods `begin_source_scope` and `commit_source_scope` are never used
+   --> crates/core/src/session_clock/sources.rs:789:19
+    |
+692 | impl crate::Machine {
+    | ------------------- methods in this implementation
+...
+789 |     pub(crate) fn begin_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+799 |     pub(crate) fn commit_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: method `sync_session_devices` is never used
+   --> crates/core/src/session_devices.rs:270:19
+    |
+269 | impl crate::Machine {
+    | ------------------- method in this implementation
+270 |     pub(crate) fn sync_session_devices(&mut self) {
+    |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: `wasm-vm-core` (lib) generated 5 warnings
+    Checking wasm-vm-jit-translate v0.0.1 (/Users/blamy/Documents/Codex/wasm-vm/crates/jit-translate)
+    Checking cranelift-frontend v0.122.0
+    Checking cranelift-native v0.122.0
+    Checking wasmtime-internal-unwinder v35.0.0
+    Checking wasmtime-internal-cranelift v35.0.0
+    Checking wasmtime v35.0.0
+    Checking wasm-vm-jit-runtime v0.0.1 (/Users/blamy/Documents/Codex/wasm-vm/crates/jit-runtime)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.93s

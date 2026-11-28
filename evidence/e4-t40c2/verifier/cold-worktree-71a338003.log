@@ -1,0 +1,17 @@
+CARGO_TARGET_DIR=/private/tmp/claude-501/-Users-blamy-Documents-Codex-wasm-vm/358f3812-2a26-47fa-96c6-985caf0a6f11/scratchpad/target-cold
+    Finished `release` profile [optimized + debuginfo] target(s) in 1m 49s
+     Running tests/page_unit.rs (/private/tmp/claude-501/-Users-blamy-Documents-Codex-wasm-vm/358f3812-2a26-47fa-96c6-985caf0a6f11/scratchpad/target-cold/release/deps/page_unit-fd985f86804320dc)
+
+running 6 tests
+test a_tlb_flush_between_entries_sends_accesses_back_to_the_interpreter ... ok
+test bails_on_ops_it_does_not_compile_and_on_misaligned_accesses ... ok
+test compiled_c_matches_the_interpreter ... compiled C: Tally { calls: 433, retired: 739120, exits: [406, 27, 0], max_retired: 71068, uncompiled_entries: 0, pages_seen: 15, dirty_pages: 303, code_page_flushes: 0 }
+ok
+test generated_pages_match_the_interpreter_in_every_mode ... generated: Tally { calls: 1453, retired: 234861, exits: [1026, 427, 0], max_retired: 3821, uncompiled_entries: 0, pages_seen: 0, dirty_pages: 512, code_page_flushes: 0 }
+ok
+test self_modifying_stores_leave_with_the_code_write_and_invalidate ... ok
+test small_budgets_and_horizons_stop_at_block_boundaries ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 101.95s
+
+COLD-EXIT 0

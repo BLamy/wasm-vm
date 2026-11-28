@@ -34,6 +34,13 @@ pub(crate) enum TurboStep<O> {
     Slow,
 }
 
+impl TurboCtx {
+    /// `(load context, store context, PMP revision)`, for a compiled page unit's inputs.
+    pub(crate) fn parts(&self) -> (u64, u64, u64) {
+        (self.load_ctx, self.store_ctx, self.pmp_rev)
+    }
+}
+
 impl Hart {
     /// The data-access context for inline execution, or `None` while a debug trigger is armed
     /// (triggers bypass the fast TLB, so nothing could run inline).

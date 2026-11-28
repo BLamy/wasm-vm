@@ -147,7 +147,10 @@ const FAST_CTX_SHIFT: u32 = 52;
 const FAST_EMPTY_TAG: u64 = u64::MAX;
 
 /// One fast-TLB entry: a successful access outcome for one virtual 4 KiB page in one context.
+/// `repr(C)`: compiled page units ([`crate::turbo_jit`]) probe entries at these field offsets
+/// (`tag` at 0, `addend` at 8, `stamp` at 16).
 #[derive(Clone, Copy, Debug)]
+#[repr(C)]
 struct FastEntry {
     /// `(va >> 12) | ctx << 52` — the full VA page number, so a non-canonical VA (which never
     /// fills) can never alias a canonical one.
@@ -530,6 +533,24 @@ impl Tlb {
             Some(va.wrapping_add(e.addend))
         } else {
             None
+        }
+    }
+
+    /// E4-T40c2: where a compiled page unit finds the fast TLB, and the constants of
+    /// [`Self::fast_lookup`] it reproduces.
+    #[cfg(not(feature = "zicsr-stub"))]
+    pub(crate) fn turbo_jit_geometry(&self) -> crate::turbo_jit::FastTlbGeometry {
+        crate::turbo_jit::FastTlbGeometry {
+            entries: self.fast.entries.as_ptr() as usize,
+            slot_stamp: self.fast.slot_stamp.as_ptr() as usize,
+            pmp_rev: core::ptr::addr_of!(self.fast.pmp_rev) as usize,
+            hits: core::ptr::addr_of!(self.hits) as usize,
+            entry_bytes: core::mem::size_of::<FastEntry>() as u32,
+            per_kind: FAST_N as u32,
+            index_bits: FAST_BITS,
+            ctx_shift: FAST_CTX_SHIFT,
+            stamp_slot_mask: STAMP_SLOT_MASK,
+            arch_slots: ARCH_SLOTS as u64,
         }
     }
 

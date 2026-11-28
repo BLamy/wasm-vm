@@ -1,0 +1,23 @@
+   Compiling wasm-vm-jit-translate v0.0.1 (/Users/blamy/Documents/Codex/wasm-vm/crates/jit-translate)
+    Finished `release` profile [optimized + debuginfo] target(s) in 1m 16s
+     Running tests/page_unit.rs (target/release/deps/page_unit-fd985f86804320dc)
+
+running 11 tests
+test a_tlb_flush_between_entries_sends_accesses_back_to_the_interpreter ... ok
+test bails_on_ops_it_does_not_compile_and_on_misaligned_accesses ... ok
+test compiled_c_matches_the_interpreter ... compiled C: Tally { calls: 433, retired: 739120, exits: [406, 27, 0], max_retired: 71068, uncompiled_entries: 0, pages_seen: 15, dirty_pages: 303, code_page_flushes: 0 }
+ok
+test generated_pages_match_the_interpreter_in_every_mode ... generated: Tally { calls: 1453, retired: 234861, exits: [1026, 427, 0], max_retired: 3821, uncompiled_entries: 0, pages_seen: 0, dirty_pages: 512, code_page_flushes: 0 }
+ok
+test self_modifying_stores_leave_with_the_code_write_and_invalidate ... ok
+test small_budgets_and_horizons_stop_at_block_boundaries ... ok
+test verifier_blocks_ending_at_the_page_edge ... ok
+test verifier_jalr_link_order_odd_immediate_and_page_exit ... ok
+test verifier_m_extension_corner_pairs_and_x0_destinations ... verifier M corners: Tally { calls: 21, retired: 20931, exits: [0, 0, 0], max_retired: 1425, uncompiled_entries: 0, pages_seen: 0, dirty_pages: 0, code_page_flushes: 0 }
+ok
+test verifier_op_cap_falls_through_inside_the_unit ... ok
+test verifier_without_a_fast_fetch_entry_a_unit_never_enters_a_second_block ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 104.48s
+
+EXIT 0

@@ -1199,7 +1199,7 @@ pub fn boot(a: BootArgs) -> ExitCode {
             let t = m.turbo_stats();
             let retired = t.inline_ops + t.slow_ops;
             eprintln!(
-                "turbo: enabled={} entries={} blocks={} inline_ops={} slow_ops={} ops_per_entry={:.1} exits: horizon={} budget={} boundary={} trap={}",
+                "turbo: enabled={} entries={} blocks={} inline_ops={} slow_ops={} ops_per_entry={:.1} page_visits={} ops_per_page_visit={:.1} exits: horizon={} budget={} boundary={} trap={}",
                 m.turbo(),
                 t.entries,
                 t.blocks,
@@ -1209,6 +1209,12 @@ pub fn boot(a: BootArgs) -> ExitCode {
                     0.0
                 } else {
                     retired as f64 / t.entries as f64
+                },
+                t.page_visits,
+                if t.page_visits == 0 {
+                    0.0
+                } else {
+                    retired as f64 / t.page_visits as f64
                 },
                 t.exit_horizon,
                 t.exit_budget,

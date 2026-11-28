@@ -1,0 +1,479 @@
+== cargo check -p wasm-vm-cli --features zicsr-stub
+warning: methods `next_transition`, `reserve_transition`, and `advance` are never used
+   --> crates/core/src/session_clock.rs:209:12
+    |
+160 | impl SessionClock {
+    | ----------------- methods in this implementation
+...
+209 |     pub fn next_transition(&self) -> Option<u64> {
+    |            ^^^^^^^^^^^^^^^
+...
+260 |     pub fn reserve_transition(&self) -> Result<(), SessionError> {
+    |            ^^^^^^^^^^^^^^^^^^
+...
+272 |     pub fn advance(&mut self, transitions: u64, retired: u64) {
+    |            ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `Preparation` is never used
+   --> crates/core/src/session_clock.rs:523:17
+    |
+523 | pub(crate) enum Preparation {
+    |                 ^^^^^^^^^^^
+
+warning: methods `begin`, `end`, and `commit` are never used
+   --> crates/core/src/session_clock/sources.rs:357:12
+    |
+245 | impl ObservationHub {
+    | ------------------- methods in this implementation
+...
+357 |     pub fn begin(
+    |            ^^^^^
+...
+384 |     pub fn end(&mut self) {
+    |            ^^^
+...
+551 |     pub fn commit(&mut self, clock: Option<&mut SessionClock>) -> Result<(), SessionError> {
+    |            ^^^^^^
+
+warning: methods `begin_source_scope` and `commit_source_scope` are never used
+   --> crates/core/src/session_clock/sources.rs:789:19
+    |
+692 | impl crate::Machine {
+    | ------------------- methods in this implementation
+...
+789 |     pub(crate) fn begin_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+799 |     pub(crate) fn commit_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: method `sync_session_devices` is never used
+   --> crates/core/src/session_devices.rs:270:19
+    |
+269 | impl crate::Machine {
+    | ------------------- method in this implementation
+270 |     pub(crate) fn sync_session_devices(&mut self) {
+    |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: `wasm-vm-core` (lib) generated 5 warnings
+warning: struct `OsEntropy` is never constructed
+ --> crates/cli/src/os_entropy.rs:7:12
+  |
+7 | pub struct OsEntropy;
+  |            ^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `SeededEntropy` is never constructed
+  --> crates/cli/src/os_entropy.rs:21:12
+   |
+21 | pub struct SeededEntropy(pub u64);
+   |            ^^^^^^^^^^^^^
+
+warning: `wasm-vm-cli` (bin "wasm-vm") generated 2 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+exit 0
+== cargo check -p wasm-vm-jit-translate --tests --features wasm-vm-core/zicsr-stub
+warning: methods `next_transition`, `reserve_transition`, and `advance` are never used
+   --> crates/core/src/session_clock.rs:209:12
+    |
+160 | impl SessionClock {
+    | ----------------- methods in this implementation
+...
+209 |     pub fn next_transition(&self) -> Option<u64> {
+    |            ^^^^^^^^^^^^^^^
+...
+260 |     pub fn reserve_transition(&self) -> Result<(), SessionError> {
+    |            ^^^^^^^^^^^^^^^^^^
+...
+272 |     pub fn advance(&mut self, transitions: u64, retired: u64) {
+    |            ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `Preparation` is never used
+   --> crates/core/src/session_clock.rs:523:17
+    |
+523 | pub(crate) enum Preparation {
+    |                 ^^^^^^^^^^^
+
+warning: methods `begin`, `end`, and `commit` are never used
+   --> crates/core/src/session_clock/sources.rs:357:12
+    |
+245 | impl ObservationHub {
+    | ------------------- methods in this implementation
+...
+357 |     pub fn begin(
+    |            ^^^^^
+...
+384 |     pub fn end(&mut self) {
+    |            ^^^
+...
+551 |     pub fn commit(&mut self, clock: Option<&mut SessionClock>) -> Result<(), SessionError> {
+    |            ^^^^^^
+
+warning: methods `begin_source_scope` and `commit_source_scope` are never used
+   --> crates/core/src/session_clock/sources.rs:789:19
+    |
+692 | impl crate::Machine {
+    | ------------------- methods in this implementation
+...
+789 |     pub(crate) fn begin_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+799 |     pub(crate) fn commit_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: method `sync_session_devices` is never used
+   --> crates/core/src/session_devices.rs:270:19
+    |
+269 | impl crate::Machine {
+    | ------------------- method in this implementation
+270 |     pub(crate) fn sync_session_devices(&mut self) {
+    |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: `wasm-vm-core` (lib) generated 5 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+exit 0
+== cargo check -p wasm-vm-wasm --features zicsr-stub
+warning: methods `next_transition`, `reserve_transition`, and `advance` are never used
+   --> crates/core/src/session_clock.rs:209:12
+    |
+160 | impl SessionClock {
+    | ----------------- methods in this implementation
+...
+209 |     pub fn next_transition(&self) -> Option<u64> {
+    |            ^^^^^^^^^^^^^^^
+...
+260 |     pub fn reserve_transition(&self) -> Result<(), SessionError> {
+    |            ^^^^^^^^^^^^^^^^^^
+...
+272 |     pub fn advance(&mut self, transitions: u64, retired: u64) {
+    |            ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `Preparation` is never used
+   --> crates/core/src/session_clock.rs:523:17
+    |
+523 | pub(crate) enum Preparation {
+    |                 ^^^^^^^^^^^
+
+warning: methods `begin`, `end`, and `commit` are never used
+   --> crates/core/src/session_clock/sources.rs:357:12
+    |
+245 | impl ObservationHub {
+    | ------------------- methods in this implementation
+...
+357 |     pub fn begin(
+    |            ^^^^^
+...
+384 |     pub fn end(&mut self) {
+    |            ^^^
+...
+551 |     pub fn commit(&mut self, clock: Option<&mut SessionClock>) -> Result<(), SessionError> {
+    |            ^^^^^^
+
+warning: methods `begin_source_scope` and `commit_source_scope` are never used
+   --> crates/core/src/session_clock/sources.rs:789:19
+    |
+692 | impl crate::Machine {
+    | ------------------- methods in this implementation
+...
+789 |     pub(crate) fn begin_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+799 |     pub(crate) fn commit_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: method `sync_session_devices` is never used
+   --> crates/core/src/session_devices.rs:270:19
+    |
+269 | impl crate::Machine {
+    | ------------------- method in this implementation
+270 |     pub(crate) fn sync_session_devices(&mut self) {
+    |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: `wasm-vm-core` (lib) generated 5 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.04s
+exit 0
+== cargo check -p wasm-vm-cli --all-targets --features zicsr-stub
+    Checking zerocopy v0.8.52
+warning: methods `next_transition`, `reserve_transition`, and `advance` are never used
+   --> crates/core/src/session_clock.rs:209:12
+    |
+160 | impl SessionClock {
+    | ----------------- methods in this implementation
+...
+209 |     pub fn next_transition(&self) -> Option<u64> {
+    |            ^^^^^^^^^^^^^^^
+...
+260 |     pub fn reserve_transition(&self) -> Result<(), SessionError> {
+    |            ^^^^^^^^^^^^^^^^^^
+...
+272 |     pub fn advance(&mut self, transitions: u64, retired: u64) {
+    |            ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `Preparation` is never used
+   --> crates/core/src/session_clock.rs:523:17
+    |
+523 | pub(crate) enum Preparation {
+    |                 ^^^^^^^^^^^
+
+warning: methods `begin`, `end`, and `commit` are never used
+   --> crates/core/src/session_clock/sources.rs:357:12
+    |
+245 | impl ObservationHub {
+    | ------------------- methods in this implementation
+...
+357 |     pub fn begin(
+    |            ^^^^^
+...
+384 |     pub fn end(&mut self) {
+    |            ^^^
+...
+551 |     pub fn commit(&mut self, clock: Option<&mut SessionClock>) -> Result<(), SessionError> {
+    |            ^^^^^^
+
+warning: methods `begin_source_scope` and `commit_source_scope` are never used
+   --> crates/core/src/session_clock/sources.rs:789:19
+    |
+692 | impl crate::Machine {
+    | ------------------- methods in this implementation
+...
+789 |     pub(crate) fn begin_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+799 |     pub(crate) fn commit_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: method `sync_session_devices` is never used
+   --> crates/core/src/session_devices.rs:270:19
+    |
+269 | impl crate::Machine {
+    | ------------------- method in this implementation
+270 |     pub(crate) fn sync_session_devices(&mut self) {
+    |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: `wasm-vm-core` (lib) generated 5 warnings
+    Checking tokio v1.52.3
+    Checking tinytemplate v1.2.1
+    Checking ppv-lite86 v0.2.21
+    Checking half v2.7.1
+    Checking rand_chacha v0.3.1
+    Checking ciborium-ll v0.2.2
+    Checking rand v0.8.6
+    Checking ciborium v0.2.2
+    Checking criterion v0.5.1
+    Checking tungstenite v0.24.0
+    Checking tokio-tungstenite v0.24.0
+    Checking wasm-vm-slirp v0.0.0 (/Users/blamy/Documents/Codex/wasm-vm/crates/slirp)
+    Checking wasm-vm-cli v0.0.1 (/Users/blamy/Documents/Codex/wasm-vm/crates/cli)
+warning: struct `OsEntropy` is never constructed
+ --> crates/cli/src/os_entropy.rs:7:12
+  |
+7 | pub struct OsEntropy;
+  |            ^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `SeededEntropy` is never constructed
+  --> crates/cli/src/os_entropy.rs:21:12
+   |
+21 | pub struct SeededEntropy(pub u64);
+   |            ^^^^^^^^^^^^^
+
+warning: `wasm-vm-cli` (bin "wasm-vm") generated 2 warnings
+warning: `wasm-vm-cli` (bin "wasm-vm" test) generated 2 warnings (2 duplicates)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.58s
+exit 0
+== cargo test -p wasm-vm-jit-translate --test page_unit --release --features wasm-vm-core/zicsr-stub
+   Compiling wasm-vm-core v0.0.1 (/Users/blamy/Documents/Codex/wasm-vm/crates/core)
+warning: methods `next_transition`, `reserve_transition`, and `advance` are never used
+   --> crates/core/src/session_clock.rs:209:12
+    |
+160 | impl SessionClock {
+    | ----------------- methods in this implementation
+...
+209 |     pub fn next_transition(&self) -> Option<u64> {
+    |            ^^^^^^^^^^^^^^^
+...
+260 |     pub fn reserve_transition(&self) -> Result<(), SessionError> {
+    |            ^^^^^^^^^^^^^^^^^^
+...
+272 |     pub fn advance(&mut self, transitions: u64, retired: u64) {
+    |            ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `Preparation` is never used
+   --> crates/core/src/session_clock.rs:523:17
+    |
+523 | pub(crate) enum Preparation {
+    |                 ^^^^^^^^^^^
+
+warning: methods `begin`, `end`, and `commit` are never used
+   --> crates/core/src/session_clock/sources.rs:357:12
+    |
+245 | impl ObservationHub {
+    | ------------------- methods in this implementation
+...
+357 |     pub fn begin(
+    |            ^^^^^
+...
+384 |     pub fn end(&mut self) {
+    |            ^^^
+...
+551 |     pub fn commit(&mut self, clock: Option<&mut SessionClock>) -> Result<(), SessionError> {
+    |            ^^^^^^
+
+warning: methods `begin_source_scope` and `commit_source_scope` are never used
+   --> crates/core/src/session_clock/sources.rs:789:19
+    |
+692 | impl crate::Machine {
+    | ------------------- methods in this implementation
+...
+789 |     pub(crate) fn begin_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+799 |     pub(crate) fn commit_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: method `sync_session_devices` is never used
+   --> crates/core/src/session_devices.rs:270:19
+    |
+269 | impl crate::Machine {
+    | ------------------- method in this implementation
+270 |     pub(crate) fn sync_session_devices(&mut self) {
+    |                   ^^^^^^^^^^^^^^^^^^^^
+
+   Compiling wasm-vm-jit-translate v0.0.1 (/Users/blamy/Documents/Codex/wasm-vm/crates/jit-translate)
+warning: `wasm-vm-core` (lib) generated 5 warnings
+    Finished `release` profile [optimized + debuginfo] target(s) in 17.53s
+     Running tests/page_unit.rs (target/release/deps/page_unit-40140fcac8f4f7db)
+
+running 11 tests
+test a_tlb_flush_between_entries_sends_accesses_back_to_the_interpreter ... ok
+test bails_on_ops_it_does_not_compile_and_on_misaligned_accesses ... ok
+test generated_pages_match_the_interpreter_in_every_mode ... ok
+test compiled_c_matches_the_interpreter ... ok
+test verifier_blocks_ending_at_the_page_edge ... ok
+test small_budgets_and_horizons_stop_at_block_boundaries ... ok
+test verifier_jalr_link_order_odd_immediate_and_page_exit ... ok
+test self_modifying_stores_leave_with_the_code_write_and_invalidate ... ok
+test verifier_m_extension_corner_pairs_and_x0_destinations ... ok
+test verifier_op_cap_falls_through_inside_the_unit ... ok
+test verifier_without_a_fast_fetch_entry_a_unit_never_enters_a_second_block ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit 0
+== cargo check -p wasm-vm-jit-runtime --all-targets --features wasm-vm-core/zicsr-stub
+    Checking pulley-interpreter v35.0.0
+    Checking regalloc2 v0.12.2
+    Checking wasmparser v0.235.0
+    Checking wasm-vm-core v0.0.1 (/Users/blamy/Documents/Codex/wasm-vm/crates/core)
+    Checking serde_json v1.0.150
+    Checking wasm-vm-storage v0.0.1 (/Users/blamy/Documents/Codex/wasm-vm/crates/storage)
+warning: methods `next_transition`, `reserve_transition`, and `advance` are never used
+   --> crates/core/src/session_clock.rs:209:12
+    |
+160 | impl SessionClock {
+    | ----------------- methods in this implementation
+...
+209 |     pub fn next_transition(&self) -> Option<u64> {
+    |            ^^^^^^^^^^^^^^^
+...
+260 |     pub fn reserve_transition(&self) -> Result<(), SessionError> {
+    |            ^^^^^^^^^^^^^^^^^^
+...
+272 |     pub fn advance(&mut self, transitions: u64, retired: u64) {
+    |            ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `Preparation` is never used
+   --> crates/core/src/session_clock.rs:523:17
+    |
+523 | pub(crate) enum Preparation {
+    |                 ^^^^^^^^^^^
+
+warning: methods `begin`, `end`, and `commit` are never used
+   --> crates/core/src/session_clock/sources.rs:357:12
+    |
+245 | impl ObservationHub {
+    | ------------------- methods in this implementation
+...
+357 |     pub fn begin(
+    |            ^^^^^
+...
+384 |     pub fn end(&mut self) {
+    |            ^^^
+...
+551 |     pub fn commit(&mut self, clock: Option<&mut SessionClock>) -> Result<(), SessionError> {
+    |            ^^^^^^
+
+warning: methods `begin_source_scope` and `commit_source_scope` are never used
+   --> crates/core/src/session_clock/sources.rs:789:19
+    |
+692 | impl crate::Machine {
+    | ------------------- methods in this implementation
+...
+789 |     pub(crate) fn begin_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+799 |     pub(crate) fn commit_source_scope(&mut self) -> Result<(), SessionError> {
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: method `sync_session_devices` is never used
+   --> crates/core/src/session_devices.rs:270:19
+    |
+269 | impl crate::Machine {
+    | ------------------- method in this implementation
+270 |     pub(crate) fn sync_session_devices(&mut self) {
+    |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: `wasm-vm-core` (lib) generated 5 warnings
+    Checking wasm-vm-jit-translate v0.0.1 (/Users/blamy/Documents/Codex/wasm-vm/crates/jit-translate)
+    Checking wasmprinter v0.235.0
+    Checking cranelift-codegen v0.122.0
+    Checking wasmtime-environ v35.0.0
+    Checking cranelift-frontend v0.122.0
+    Checking cranelift-native v0.122.0
+    Checking wasmtime-internal-unwinder v35.0.0
+    Checking wasmtime-internal-cranelift v35.0.0
+    Checking wasmtime v35.0.0
+    Checking wasm-vm-jit-runtime v0.0.1 (/Users/blamy/Documents/Codex/wasm-vm/crates/jit-runtime)
+error[E0433]: cannot find `session_profile` in `wasm_vm_core`
+  --> crates/jit-runtime/tests/e9_deterministic_replay.rs:64:50
+   |
+64 |     let mut machine = Machine::new(wasm_vm_core::session_profile::RAM_BYTES);
+   |                                                  ^^^^^^^^^^^^^^^ could not find `session_profile` in `wasm_vm_core`
+   |
+note: found an item that was configured out
+  --> crates/core/src/lib.rs:61:9
+   |
+60 | #[cfg(not(feature = "zicsr-stub"))]
+   |          ------------------------ the item is gated here
+61 | pub mod session_profile;
+   |         ^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `install_full_software_session` found for struct `Machine` in the current scope
+  --> crates/jit-runtime/tests/e9_deterministic_replay.rs:66:10
+   |
+65 |       let uart = machine
+   |  ________________-
+66 | |         .install_full_software_session(
+   | |         -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `Machine`
+   | |_________|
+   |
+
+Some errors have detailed explanations: E0433, E0599.
+For more information about an error, try `rustc --explain E0433`.
+error: could not compile `wasm-vm-jit-runtime` (test "e9_deterministic_replay") due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+exit 101

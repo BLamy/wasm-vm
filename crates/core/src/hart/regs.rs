@@ -42,6 +42,23 @@ impl PartialEq for XRegs {
 impl Eq for XRegs {}
 
 impl XRegs {
+    /// E4-T40c2: host addresses of `x[0]` (32 little-endian `u64` words) and of the PC, where a
+    /// compiled page unit ([`crate::turbo_jit`]) reads and writes them in place.
+    #[cfg(not(feature = "zicsr-stub"))]
+    pub(crate) fn turbo_jit_addrs(&self) -> (usize, usize) {
+        (
+            self.regs.as_ptr() as usize,
+            core::ptr::addr_of!(self.pc) as usize,
+        )
+    }
+
+    /// E4-T40c2: a compiled page unit wrote registers in place, bypassing [`Self::write`]; bump the
+    /// mutation stamp as `write` would have.
+    #[cfg(not(feature = "zicsr-stub"))]
+    pub(crate) fn note_external_write(&mut self) {
+        self.jit_version = self.jit_version.wrapping_add(1);
+    }
+
     /// Read register `r`. `read(0)` is always 0.
     #[inline(always)]
     pub fn read(&self, r: u8) -> u64 {
