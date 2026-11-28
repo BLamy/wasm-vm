@@ -21,12 +21,12 @@ REPLAY_NETWORK bound ip=10.0.2.15 router=10.0.2.2 dns=10.0.2.3
 REPLAY_CHROMIUM_LAUNCH uptime=1.50
 REPLAY_SWAY_IPC uptime=1.95
 REPLAY_TERMINAL_MAPPED uptime=1.99
-REPLAY_CHROMIUM_TARGETS {"id":7,"result":{"targetInfos":[{"targetId":"493D7055C78A48A90FD7BC7309999D8F","type":"page","title":"Replay RISC-V PASS #1","url":"file:///opt/replay-chromium/smoke.html","attached":false,"canAccessOpener":false,"browserContextId":"BD7B787760D9F293580E2715BF0DEFE1"}]}} uptime=4.76
-REPLAY_CHROMIUM_PAGE {"id":900002,"result":{"result":{"type":"string","value":"pass {\n  \"pass\": true,\n  \"runs\": 1,\n  \"javascript\": 42,\n  \"webassembly\": 42,\n  \"pixel\": [\n    42,\n    128,\n    64,\n    255\n  ],\n  \"browser\": \"Chrome/108.0.0.0\"\n}"}},"sessionId":"E2FAA6BB41A8B8AAB516004C8F2B4400"} uptime=5.03
-REPLAY_RENDERER_SANDBOX pid=/proc/197 NoNewPrivs=1 Seccomp=2 NSpid=	197	9	1 uptime=5.17
-REPLAY_CHROMIUM_READY renderers=1 sandboxed=1 uptime=5.19
-REPLAY_CHROME_MAPPED uptime=5.32 "app_id": "chromium-browser (\/home\/desktop\/.config\/replay-chromium)"
-REPLAY_DESKTOP_READY uptime=5.33 mem_hwm_kib=159212
+REPLAY_CHROMIUM_TARGETS {"id":7,"result":{"targetInfos":[{"targetId":"2BD37CB269754ACBF7F59EB09B5B9BD8","type":"page","title":"Replay RISC-V PASS #1","url":"file:///opt/replay-chromium/smoke.html","attached":false,"canAccessOpener":false,"browserContextId":"840C92D25100741B826DF94767723E75"}]}} uptime=4.73
+REPLAY_CHROMIUM_PAGE {"id":900002,"result":{"result":{"type":"string","value":"pass {\n  \"pass\": true,\n  \"runs\": 1,\n  \"javascript\": 42,\n  \"webassembly\": 42,\n  \"pixel\": [\n    42,\n    128,\n    64,\n    255\n  ],\n  \"browser\": \"Chrome/108.0.0.0\"\n}"}},"sessionId":"9073622EB96F2A34991E069378178B86"} uptime=5.05
+REPLAY_RENDERER_SANDBOX pid=/proc/196 NoNewPrivs=1 Seccomp=2 NSpid=	196	9	1 uptime=5.15
+REPLAY_CHROMIUM_READY renderers=1 sandboxed=1 uptime=5.17
+REPLAY_CHROME_MAPPED uptime=5.30 "app_id": "chromium-browser (\/home\/desktop\/.config\/replay-chromium)"
+REPLAY_DESKTOP_READY uptime=5.31 mem_hwm_kib=158980
 cat > /tmp/compact.sh <<'COMPACT_EOF'
 > set -e
 > N=/usr/local/bin/node
@@ -36,7 +36,8 @@ cat > /tmp/compact.sh <<'COMPACT_EOF'
 > sleep 2
 > kill -USR1 $(pidof udhcpc)
 > i=0
-> while [ $(grep -c 'REPLAY_NETWORK bound' /run/replay-desktop/events) -lt 2 ]; 
+arm.mjs
+$N /tmp/warm.js >/dev/nu> while [ $(grep -c 'REPLAY_NETWORK bound' /run/replay-desktop/events) -lt 2 ]; 
 do i=$((i+1)); [ $i -lt 60 ]; sleep 1; done
 > i=0
 > while awk 'FNR > 1 { if ($4 == "01") n++ } END { exit (n == 0) }' /proc/net/tc
@@ -73,6 +74,6 @@ ime)
 root@replay-desktop# sh /tmp/compact.sh || poweroff -f
 REPLAY_CAPTURE_TCP_WAIT seconds=0
 REPLAY_NETWORK bound ip=10.0.2.15 router=10.0.2.2 dns=10.0.2.3
-REPLAY_DESKTOP_COMPACTED zeroed_mib=574 uptime=50.09
-wasm-vm: snapshot (358902977 bytes) written to target/e5-t46/work/replay-desktop-ready.snap at trigger "REPLAY_DESKTOP_COMPACTED zeroed_mib="
+REPLAY_DESKTOP_COMPACTED zeroed_mib=575 uptime=50.15
+root@replay-desktop# [6nwasm-vm: snapshot (358005651 bytes) written to target/e5-t46/work/replay-desktop-ready.snap at trigger "REPLAY_DESKTOP_COMPACTED zeroed_mib="
 wasm-vm: snapshot complete — exiting

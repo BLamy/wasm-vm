@@ -1,5 +1,5 @@
-[replay-snapshot] image_sha256=385acea9665e9b96491938cc17e89b720bc83d4494d02e9d7d7a977151223aa6 kernel_sha256=af7c4e471ed4dabdbe5a2717d81cc034b511d2b0f7706de66ad9e84e078c7cce
-[replay-snapshot] core_id=302e302e31000000000000000000000000000000000000000000000000000000 (version 0.0.1) base_id=3fadf567f568b1c4918eac5bc71db520b0a210c4cea75ff3c619f38e1a32afb1
+[replay-snapshot] image_sha256=55a9f307dfcface5c36c81695242f5217558267c61f4c4acf00c572dded35dd9 kernel_sha256=af7c4e471ed4dabdbe5a2717d81cc034b511d2b0f7706de66ad9e84e078c7cce
+[replay-snapshot] core_id=302e302e31000000000000000000000000000000000000000000000000000000 (version 0.0.1) base_id=a23a821d9de9dc4e610f862c4dc343e5389c06d6f090a76bc86fa63da25662d4
 [replay-snapshot] cold-booting to REPLAY_DESKTOP_COMPACTED zeroed_mib= (browser device topology)…
 wasm-vm: booting kernel=24208896 bytes @ 0x80200000 (footprint_end=0x8199e000), initrd=0 bytes @ none, dtb=2962 bytes @ 0xbfffb468, 1024 MiB RAM
 [    0.000000] Linux version 6.6.63 (wasmvm@wasmvm) (riscv64-linux-gnu-gcc (Debian 12.2.0-13) 12.2.0, GNU ld (GNU Binutils for Debian) 2.40) #1 SMP Thu Nov 14 2024
@@ -24,12 +24,12 @@ REPLAY_NETWORK bound ip=10.0.2.15 router=10.0.2.2 dns=10.0.2.3
 REPLAY_CHROMIUM_LAUNCH uptime=1.50
 REPLAY_SWAY_IPC uptime=1.95
 REPLAY_TERMINAL_MAPPED uptime=1.99
-REPLAY_CHROMIUM_TARGETS {"id":7,"result":{"targetInfos":[{"targetId":"493D7055C78A48A90FD7BC7309999D8F","type":"page","title":"Replay RISC-V PASS #1","url":"file:///opt/replay-chromium/smoke.html","attached":false,"canAccessOpener":false,"browserContextId":"BD7B787760D9F293580E2715BF0DEFE1"}]}} uptime=4.76
-REPLAY_CHROMIUM_PAGE {"id":900002,"result":{"result":{"type":"string","value":"pass {\n  \"pass\": true,\n  \"runs\": 1,\n  \"javascript\": 42,\n  \"webassembly\": 42,\n  \"pixel\": [\n    42,\n    128,\n    64,\n    255\n  ],\n  \"browser\": \"Chrome/108.0.0.0\"\n}"}},"sessionId":"E2FAA6BB41A8B8AAB516004C8F2B4400"} uptime=5.03
-REPLAY_RENDERER_SANDBOX pid=/proc/197 NoNewPrivs=1 Seccomp=2 NSpid=	197	9	1 uptime=5.17
-REPLAY_CHROMIUM_READY renderers=1 sandboxed=1 uptime=5.19
-REPLAY_CHROME_MAPPED uptime=5.32 "app_id": "chromium-browser (\/home\/desktop\/.config\/replay-chromium)"
-REPLAY_DESKTOP_READY uptime=5.33 mem_hwm_kib=159212
+REPLAY_CHROMIUM_TARGETS {"id":7,"result":{"targetInfos":[{"targetId":"2BD37CB269754ACBF7F59EB09B5B9BD8","type":"page","title":"Replay RISC-V PASS #1","url":"file:///opt/replay-chromium/smoke.html","attached":false,"canAccessOpener":false,"browserContextId":"840C92D25100741B826DF94767723E75"}]}} uptime=4.73
+REPLAY_CHROMIUM_PAGE {"id":900002,"result":{"result":{"type":"string","value":"pass {\n  \"pass\": true,\n  \"runs\": 1,\n  \"javascript\": 42,\n  \"webassembly\": 42,\n  \"pixel\": [\n    42,\n    128,\n    64,\n    255\n  ],\n  \"browser\": \"Chrome/108.0.0.0\"\n}"}},"sessionId":"9073622EB96F2A34991E069378178B86"} uptime=5.05
+REPLAY_RENDERER_SANDBOX pid=/proc/196 NoNewPrivs=1 Seccomp=2 NSpid=	196	9	1 uptime=5.15
+REPLAY_CHROMIUM_READY renderers=1 sandboxed=1 uptime=5.17
+REPLAY_CHROME_MAPPED uptime=5.30 "app_id": "chromium-browser (\/home\/desktop\/.config\/replay-chromium)"
+REPLAY_DESKTOP_READY uptime=5.31 mem_hwm_kib=158980
 cat > /tmp/compact.sh <<'COMPACT_EOF'
 > set -e
 > N=/usr/local/bin/node
@@ -39,7 +39,8 @@ cat > /tmp/compact.sh <<'COMPACT_EOF'
 > sleep 2
 > kill -USR1 $(pidof udhcpc)
 > i=0
-> while [ $(grep -c 'REPLAY_NETWORK bound' /run/replay-desktop/events) -lt 2 ]; 
+arm.mjs
+$N /tmp/warm.js >/dev/nu> while [ $(grep -c 'REPLAY_NETWORK bound' /run/replay-desktop/events) -lt 2 ]; 
 do i=$((i+1)); [ $i -lt 60 ]; sleep 1; done
 > i=0
 > while awk 'FNR > 1 { if ($4 == "01") n++ } END { exit (n == 0) }' /proc/net/tc
@@ -76,14 +77,14 @@ ime)
 root@replay-desktop# sh /tmp/compact.sh || poweroff -f
 REPLAY_CAPTURE_TCP_WAIT seconds=0
 REPLAY_NETWORK bound ip=10.0.2.15 router=10.0.2.2 dns=10.0.2.3
-REPLAY_DESKTOP_COMPACTED zeroed_mib=574 uptime=50.09
-wasm-vm: snapshot (358902977 bytes) written to target/e5-t46/work/replay-desktop-ready.snap at trigger "REPLAY_DESKTOP_COMPACTED zeroed_mib="
+REPLAY_DESKTOP_COMPACTED zeroed_mib=575 uptime=50.15
+root@replay-desktop# [6nwasm-vm: snapshot (358005651 bytes) written to target/e5-t46/work/replay-desktop-ready.snap at trigger "REPLAY_DESKTOP_COMPACTED zeroed_mib="
 wasm-vm: snapshot complete — exiting
-tools/build-replay-desktop-snapshot.sh: line 172: 56398 Terminated: 15          ( exec 3> "$STDIN_FIFO"; until grep -aq "$NODE_MARKER" "$BOOTLOG"; do
+tools/build-replay-desktop-snapshot.sh: line 172: 77855 Terminated: 15          ( exec 3> "$STDIN_FIFO"; until grep -aq "$NODE_MARKER" "$BOOTLOG"; do
     sleep 1;
 done; sleep 2; printf '%s\n' "cat > /tmp/compact.sh <<'COMPACT_EOF'" 1>&3; printf '%s\n' "$COMPACT_SCRIPT" 1>&3; printf '%s\n' "COMPACT_EOF" "sh /tmp/compact.sh || poweroff -f" 1>&3; exec sleep 86400 )
-[replay-snapshot] disk unchanged after capture: 385acea9665e9b96491938cc17e89b720bc83d4494d02e9d7d7a977151223aa6 (no overlay delta needed)
+[replay-snapshot] disk unchanged after capture: 55a9f307dfcface5c36c81695242f5217558267c61f4c4acf00c572dded35dd9 (no overlay delta needed)
 [privacy] OK: 1 file(s) scanned, no Replay backend material (12 markers, 11 driver digests)
 [privacy] OK: 1 file(s) scanned, no Replay backend material (12 markers, 11 driver digests)
-[replay-snapshot] RAM raw=358902977B gz=135862096B sha256=e246416fd2a2cdc7651b73b821f83337870c8caf2c426655be4e78a423ae7355 -> releases/boot-snapshot/replay-desktop-ready-e246416fd2a2.snap.gz (225 s capture)
+[replay-snapshot] RAM raw=358005651B gz=135649297B sha256=fb92f0d245e6d42df678a3839b902d812b6963970549eed6c73f90c02b57cc90 -> releases/boot-snapshot/replay-desktop-ready-fb92f0d245e6.snap.gz (218 s capture)
 [replay-snapshot] record: evidence/e5-t46/capture/snapshot.json — copy its url/sha256/size/uncompressed*/identity into web/artifacts-replay-desktop.json artifacts.bootSnapshot

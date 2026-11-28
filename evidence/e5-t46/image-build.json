@@ -1,26 +1,26 @@
 {
   "task": "E5-T34b",
-  "head": "99939efcd2f07068f5168af9b2231f81e3ca9c19",
+  "head": "280aecdf72508d8020fb21d0ecd388173b196a08",
   "image": {
     "file": "replay-desktop.ext4",
-    "bytes": 475004928,
-    "sha256": "385acea9665e9b96491938cc17e89b720bc83d4494d02e9d7d7a977151223aa6",
+    "bytes": 476053504,
+    "sha256": "55a9f307dfcface5c36c81695242f5217558267c61f4c4acf00c572dded35dd9",
     "fs": "ext4 (no journal), mounted read-only"
   },
   "imgGz": {
     "file": "replay-desktop.img.gz",
-    "bytes": 192408806,
-    "sha256": "83d58bb9beea7ab0183b5a18b0fe3a35f36fd7b1407129a98ac8d0c652246881"
+    "bytes": 192671224,
+    "sha256": "5a754de6a01939a116cb0144ce08ca45bb0757da26b2ab773a190426e8bbd655"
   },
   "chunkManifest": {
     "file": "chunked/manifest.json",
-    "sha256": "b81566a36d5b353249b04a2e0821ceff3324e7cd404973028119dc105d285d07",
+    "sha256": "aa3b4e7f93e3d4f05332645325913d1a1731c3f0d0853a2a8193ad771acaea4a",
     "chunk_size": 262144,
     "layout": "blob",
-    "chunks": 1812
+    "chunks": 1816
   },
-  "stagedRegularBytes": 440227221,
-  "stagedEntries": 1006,
+  "stagedRegularBytes": 440762861,
+  "stagedEntries": 1007,
   "packagesInAptClosure": 208,
   "packagesContributingFiles": [
     "bash",
@@ -218,7 +218,7 @@
     }
   },
   "privacy": {
-    "stage": "[privacy] OK: 709 file(s) scanned, no Replay backend material (12 markers, 11 driver digests)",
+    "stage": "[privacy] OK: 710 file(s) scanned, no Replay backend material (12 markers, 11 driver digests)",
     "image": "[privacy] OK: 1 file(s) scanned, no Replay backend material (12 markers, 11 driver digests)",
     "imgGz": "[privacy] OK: 1 file(s) scanned, no Replay backend material (12 markers, 11 driver digests)"
   }
