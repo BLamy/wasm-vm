@@ -7,28 +7,28 @@
       "size": 24208896
     },
     "chunkManifest": {
-      "url": "releases/rootfs/replay-desktop-55a9f307dfcf.chunks.json",
-      "sha256": "aa3b4e7f93e3d4f05332645325913d1a1731c3f0d0853a2a8193ad771acaea4a",
+      "url": "releases/rootfs/replay-desktop-0f83b665daea.chunks.json",
+      "sha256": "0e5bc06cf10814e9ad35b3590533b7805c166418c1868316f547e67d8771fba6",
       "size": 130859
     },
     "wholeImage": {
-      "url": "releases/rootfs/replay-desktop-55a9f307dfcf.img.gz",
-      "sha256": "5a754de6a01939a116cb0144ce08ca45bb0757da26b2ab773a190426e8bbd655",
-      "size": 192671224,
+      "url": "releases/rootfs/replay-desktop-0f83b665daea.img.gz",
+      "sha256": "c79c1df58ba936733043874670c0e967f0c40946d8d1fc33856e8190780b208d",
+      "size": 192671106,
       "uncompressedSize": 476053504,
-      "uncompressedSha256": "55a9f307dfcface5c36c81695242f5217558267c61f4c4acf00c572dded35dd9"
+      "uncompressedSha256": "0f83b665daea5df106e9963cb3df3fc7c3a4ed90ba7091788a5c52840a2c4500"
     },
     "bootSnapshot": {
-      "url": "releases/boot-snapshot/replay-desktop-ready-fb92f0d245e6.snap.gz",
-      "sha256": "fb92f0d245e6d42df678a3839b902d812b6963970549eed6c73f90c02b57cc90",
-      "size": 135649297,
-      "uncompressedSize": 358005651,
-      "uncompressedSha256": "eb9d5e1a9d920c6798ebf6e1eb3fd76a30a516a7939f1603289c3d01374d04b5",
+      "url": "releases/boot-snapshot/replay-desktop-ready-87508a394556.snap.gz",
+      "sha256": "87508a394556b030c48e8ab75fefa6dee30397f5ce1756b7c36f16ee308b4b9a",
+      "size": 135100903,
+      "uncompressedSize": 357066327,
+      "uncompressedSha256": "0838bc24906ddfd06906593926d905c193ab6d7b44b04821901b1728aab7d584",
       "identity": {
-        "imageSha256": "55a9f307dfcface5c36c81695242f5217558267c61f4c4acf00c572dded35dd9",
+        "imageSha256": "0f83b665daea5df106e9963cb3df3fc7c3a4ed90ba7091788a5c52840a2c4500",
         "kernelSha256": "af7c4e471ed4dabdbe5a2717d81cc034b511d2b0f7706de66ad9e84e078c7cce",
         "coreId": "302e302e31000000000000000000000000000000000000000000000000000000",
-        "baseId": "a23a821d9de9dc4e610f862c4dc343e5389c06d6f090a76bc86fa63da25662d4",
+        "baseId": "2047736a93905d971a8ab0ba8cff756569142321f9cb3ce866979f88c1766eac",
         "ramMib": 1024,
         "bootargs": "root=/dev/vda ro rootfstype=ext4 rootwait init=/sbin/init console=ttyS0 earlycon=sbi quiet loglevel=4",
         "guestClock": "icount",

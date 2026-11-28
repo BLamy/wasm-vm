@@ -1,0 +1,22 @@
+{
+ "startedAt": "2026-11-28T19:52:52.991Z",
+ "variants": {
+  "patched": {
+   "bin": "/usr/local/bin/sway",
+   "exe": "/usr/local/bin/sway\n7c9a3bac797d284fe95996ee42f44e826a7aff57521ae25359a3b76dd6375268  /usr/local/bin/sway\n",
+   "tree": " \"focused\": false,\n \"layout\": \"splith\",\n \"focused\": false,\n \"layout\": \"output\",\n \"focused\": false,\n \"layout\": \"splith\",\n \"focused\": false,\n \"layout\": \"output\",\n \"focused\": false,\n \"layout\": \"splith\",\n \"focused\": false,\n \"layout\": \"tabbed\",\n \"focused\": false,\n \"layout\": \"none\",\n \"app_id\": \"chromium-browser (\\/home\\/desktop\\/.config\\/replay-chromium)\",\n \"visible\": false,\n \"focused\": true,\n \"layout\": \"none\",\n \"app_id\": \"replay-terminal\",\n \"visible\": true,\n \"focused\": false,\n \"layout\": \"none\",\n \"app_id\": \"v2\",\n \"visible\": true,\n",
+   "v2": "549",
+   "pts": "/dev/pts/0",
+   "log": "00:01:10.091 [ERROR] [wlr] [types/xdg_shell/wlr_xdg_surface.c:169] A configure is scheduled for an uninitialized xdg_surface 0x555581692870\nwarn: render.c:2681: compositor is not releasing buffers immediately; expect lower rendering performance\n00:02:35.012 [ERROR] [wlr] [types/xdg_shell/wlr_xdg_surface.c:169] A configure is scheduled for an uninitialized xdg_surface 0x5555816b1a30\nxkbcommon: ERROR: couldn't find a Compose file for locale \"C.UTF-8\" (mapped to \"C.UTF-8\")\nwarn: input.c:565: failed to instantiate compose table; dead keys will not work\n"
+  },
+  "stock": {
+   "bin": "/usr/bin/sway",
+   "exe": "/usr/bin/sway\n8d6288f22cb806d2264028440c66601cb8973b35d94bbecd4a8fd1ab92444b32  /usr/bin/sway\n",
+   "tree": " \"focused\": false,\n \"layout\": \"splith\",\n \"focused\": false,\n \"layout\": \"output\",\n \"focused\": false,\n \"layout\": \"splith\",\n \"focused\": false,\n \"layout\": \"output\",\n \"focused\": false,\n \"layout\": \"splith\",\n \"focused\": false,\n \"layout\": \"tabbed\",\n \"focused\": false,\n \"layout\": \"none\",\n \"app_id\": \"chromium-browser (\\/home\\/desktop\\/.config\\/replay-chromium)\",\n \"visible\": false,\n \"focused\": true,\n \"layout\": \"none\",\n \"app_id\": \"replay-terminal\",\n \"visible\": true,\n \"focused\": false,\n \"layout\": \"none\",\n \"app_id\": \"v2\",\n \"visible\": true,\n",
+   "v2": "1177",
+   "pts": "/dev/pts/0",
+   "log": "warn: input.c:565: failed to instantiate compose table; dead keys will not work\nwarn: render.c:2681: compositor is not releasing buffers immediately; expect lower rendering performance\n00:02:41.294 [ERROR] [wlr] [types/xdg_shell/wlr_xdg_surface.c:169] A configure is scheduled for an uninitialized xdg_surface 0x55555f9d96c0\nxkbcommon: ERROR: couldn't find a Compose file for locale \"C.UTF-8\" (mapped to \"C.UTF-8\")\nwarn: input.c:565: failed to instantiate compose table; dead keys will not work\n"
+  }
+ },
+ "hostSeconds": 168.703
+}
