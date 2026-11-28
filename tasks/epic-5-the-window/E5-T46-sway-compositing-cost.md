@@ -67,3 +67,27 @@ Next routes: (1) make Chrome 108 drop its client-side frame and shadows (a polic
 ozone/Wayland; verify with the same probe: buffer = window geometry, opaque region = whole buffer); (2) patch the
 guest's wlroots so a buffer's opaque parts are copied and only the rest blended (split the render region), rebuilt
 for riscv64 with the image — larger, and it diverges from Ubuntu's package.
+
+### 2026-11-28 — worker — notes, round 3: the cause, and why an opaque Chrome does not help (no claim)
+
+- Chrome CAN be made opaque: with `browser.custom_chrome_frame: false` seeded into a fresh profile together with a
+  `Local State` (`chrome-frame-fresh/`; Preferences alone loses the key), Chrome asks for server-side decorations
+  (`set_mode(2)`), its buffers are 789x773 (the window) and its opaque region is the whole buffer
+  (`chrome-wayland-gen5/`). `--disable-features=WaylandWindowDecorations` alone does nothing (`chrome-wayland-feature/`).
+- It does not make clicks cheaper: generation 5 built that way (image `385acea9665e`, snapshot `e246416fd2a2`) measured
+  25.5-25.8 M instructions per click vs 26.0-26.1 M on generation 4, click 230-238 vs 243-247 ms (`browser/`, within
+  noise), and the pixman page still 43 % of a click (`concentration-gen5.json`; same `fast_composite_over_8888_8888` and
+  `fast_path_fill` offsets). Reverted (not deployed).
+- What sway actually does (`pixman-ops/result.json`: an LD_PRELOAD shim in a scratch image, not shipped, tallies sway's
+  pixman calls; 8 clicks on "Run again" through sway's IPC `seat seat0 cursor set/press/release`, title went to PASS #9):
+  per click about 4.1 M pixels of solid SRC fill onto the 1280x800 output (`op=1 src=0x0`, 288 calls) and about 2.4 M
+  pixels of OVER of Chrome's whole 789x773 buffer (`op=3`, 32 calls) — four whole-window frames per click, each
+  cleared and blended in full, although Chrome is opaque.
+- Why: sway 1.9 (Ubuntu 24.04, with wlroots 0.17) still renders with its own `desktop/render.c`, not the wlroots scene
+  graph: it clears every damaged region and composites every surface with the default premultiplied blend (OVER),
+  whatever the surface's opacity. wlroots 0.17's scene graph (copy for opaque, cull the background) is used by
+  sway from 1.10 on.
+
+Routes left: (1) sway 1.10 + wlroots 0.18 in the image (not in Ubuntu 24.04's archive; from Debian or built for
+riscv64); (2) less damage per click from Chrome (it commits whole-window damage for each of about four frames);
+(3) a faster pixman for RV64GC (none upstream without the V extension).
