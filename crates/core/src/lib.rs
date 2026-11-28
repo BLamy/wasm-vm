@@ -71,6 +71,8 @@ mod turbo;
 pub use turbo::TurboStats;
 #[cfg(all(test, not(feature = "zicsr-stub")))]
 mod turbo_equivalence_tests;
+#[cfg(not(feature = "zicsr-stub"))]
+pub mod turbo_jit;
 #[cfg(feature = "zicsr-stub")]
 pub mod zicsr_stub;
 
@@ -702,6 +704,11 @@ pub struct Machine {
     /// Diagnostics for the turbo run loop.
     #[cfg(not(feature = "zicsr-stub"))]
     turbo_stats: turbo::TurboStats,
+    /// E4-T40c2: the exit cell of compiled page units (`turbo_jit`): the frame of a store that
+    /// ended a unit call because it may have hit cached code. Boxed so its address does not move
+    /// with the machine.
+    #[cfg(not(feature = "zicsr-stub"))]
+    turbo_unit_exit: alloc::boxed::Box<core::cell::Cell<u64>>,
     /// Test-only control: route every mid-block op through the general loop body instead of the
     /// replay loop, so equivalence tests can compare both paths.
     #[cfg(all(test, not(feature = "zicsr-stub")))]
@@ -1158,6 +1165,8 @@ impl Machine {
             turbo_enabled: true,
             #[cfg(not(feature = "zicsr-stub"))]
             turbo_stats: turbo::TurboStats::default(),
+            #[cfg(not(feature = "zicsr-stub"))]
+            turbo_unit_exit: alloc::boxed::Box::new(core::cell::Cell::new(0)),
             #[cfg(all(test, not(feature = "zicsr-stub")))]
             replay_tail_off: false,
             #[cfg(all(test, not(feature = "zicsr-stub")))]

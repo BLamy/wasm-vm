@@ -465,6 +465,11 @@ impl DecodedBlock {
     /// Whether op `idx` is [`retire_deferrable`] (always `false` past the 128-op mask).
     #[cfg_attr(feature = "zicsr-stub", allow(dead_code))]
     #[inline(always)]
+    /// Whether the block is still resident in the cache (E4-T40f's liveness flag).
+    pub fn is_live(&self) -> bool {
+        self.live.get()
+    }
+
     pub(crate) fn op_deferrable(&self, idx: usize) -> bool {
         idx < 128 && (self.deferrable >> idx) & 1 != 0
     }
@@ -701,6 +706,33 @@ impl BlockCache {
             }
         }
         true
+    }
+
+    /// E4-T40c2: the live blocks whose entry lies in physical page `frame` (the units a page
+    /// compiler is given). Order is the cache's slot order.
+    pub fn live_blocks_in_frame(&self, frame: u64) -> alloc::vec::Vec<Rc<DecodedBlock>> {
+        let Some(page) = self.code_slots.get(&frame) else {
+            return alloc::vec::Vec::new();
+        };
+        page.slots
+            .iter()
+            .filter_map(|&index| {
+                let block = self.slots[index].block.as_ref()?;
+                (block.block_gen == self.generation
+                    && block.page_frame == frame
+                    && block.live.get())
+                .then(|| Rc::clone(block))
+            })
+            .collect()
+    }
+
+    /// E4-T40c2: where a compiled page unit finds the code-page filter: the host address of its
+    /// bit words (bucket `frame & mask`, word `bucket / 64`, bit `bucket % 64`) and the mask.
+    pub(crate) fn code_filter_addrs(&self) -> (usize, u64) {
+        (
+            self.code_filter.bits.as_ptr() as usize,
+            CODE_FILTER_MASK as u64,
+        )
     }
 
     /// Remove one indexed slot before replacing it. Retain the page entry even when its slot list
