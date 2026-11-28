@@ -99,7 +99,7 @@ Legend: `[ ]` pending · `[~]` in-progress · `[?]` implemented/evidence-needed 
 - [-] `0.3876635` [E5-T45](epic-5-the-window/E5-T45-replay-node-builtin-snapshot-and-code-cache.md) — Replay Node 26 with its built-in snapshot and code cache (first fetch, TLS and other built-ins load fast) *(deps: E5-T43h)*
 - [x] `0.3876636` [E5-T45a](epic-5-the-window/E5-T45a-node26-snapshot-code-cache-build.md) — Replay Node 26 for riscv64 built with its built-in startup snapshot and code cache *(deps: E5-T33)*
 - [x] `0.3876637` [E5-T45b](epic-5-the-window/E5-T45b-replay-desktop-with-node-code-cache.md) — Replay desktop with the code-cached Node (generation 4) *(deps: E5-T45a, E4-T40g)*
-- [!] `0.3876638` [E5-T46](epic-5-the-window/E5-T46-sway-compositing-cost.md) — Replay desktop — sway's pixman compositing is most of a click; cut the blended and filled area *(deps: E4-T40c1)*
+- [~] `0.3876638` [E5-T46](epic-5-the-window/E5-T46-sway-compositing-cost.md) — Replay desktop — sway's pixman compositing is most of a click; cut the blended and filled area *(deps: E4-T40c1)*
 - [ ] `0.38767` [E5-T44](epic-5-the-window/E5-T44-tailscale-stack-on-cloudflare.md) — Tailscale for the Replay desktop — own DERP relay, Headscale control plane and exit node on Cloudflare, as an opt-in provider *(deps: E5-T43f)*
 
 ## Epic 4 — `epic-4-acceleration`

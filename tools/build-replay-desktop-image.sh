@@ -24,7 +24,7 @@ NODE_TAR=local/node-26/replay-node-26-riscv64.tar.xz
 NODE_SHA=6d504bc599792a10b4abbc884a3a5c2d39ad8651aa5806878cf3d5effc6e4c39
 # E5-T46: sway 1.9 with tools/replay-desktop/sway/sway-1.9-render-opaque.patch (tools/replay-desktop/sway/build-sway.sh).
 SWAY_BIN=local/sway-1.9-opaque/sway
-SWAY_SHA=dfc9136b4bfcc2c415b3e79018b0ba4591219a9791fbabb6be1c5b5832af1bbf
+SWAY_SHA=7c9a3bac797d284fe95996ee42f44e826a7aff57521ae25359a3b76dd6375268
 CHUNK_SIZE=262144
 
 sha() { shasum -a 256 "$1" | awk '{print $1}'; }

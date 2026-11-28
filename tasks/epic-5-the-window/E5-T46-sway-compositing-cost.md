@@ -3,7 +3,7 @@ id: E5-T46
 epic: 5
 title: Replay desktop — sway's pixman compositing is most of a click; cut the blended and filled area
 priority: 0.3876638
-status: refuted
+status: in-progress
 depends_on: [E4-T40c1]
 estimate: S
 risk: medium

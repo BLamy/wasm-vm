@@ -513,7 +513,7 @@ if __name__ == "__main__":
     ap.add_argument("--in", dest="inp", default="/in")
     ap.add_argument("--out", default="/out")
     ap.add_argument("--keep-debs", action="store_true", help="dev loop: keep/reuse /scratch/debs")
-    ap.add_argument("--sway-sha256", default="dfc9136b4bfcc2c415b3e79018b0ba4591219a9791fbabb6be1c5b5832af1bbf")  # E5-T46
+    ap.add_argument("--sway-sha256", default="7c9a3bac797d284fe95996ee42f44e826a7aff57521ae25359a3b76dd6375268")  # E5-T46
     ap.add_argument("--node-sha256", default="8c19cbb6c9b1f3b2cca4685e91952e314d8a5825b2a0dfc56bdf748211d7c320")  # E5-T45a
     a = ap.parse_args()
     stage_phase(a) if a.phase == "stage" else pack_phase(a)

@@ -124,7 +124,7 @@
  
  		// Padding above
  		memcpy(&color, colors->background, sizeof(float) * 4);
-@@ -1090,11 +1156,21 @@
+@@ -1090,11 +1156,24 @@
  		render_unmanaged(ctx, &root->xwayland_unmanaged);
  #endif
  	} else {
@@ -133,7 +133,10 @@
 +		pixman_region32_t clear_region;
 +		pixman_region32_init(&clear_region);
 +		pixman_region32_copy(&clear_region, &transformed_damage);
-+		if (wlr_output->scale == 1.0f && wlr_output->transform == WL_OUTPUT_TRANSFORM_NORMAL) {
++		// The cull reads the requested layout (visibility, tiling lists) while this draws the
++		// applied one: only when no transaction is queued or pending are the two the same.
++		if (wlr_output->scale == 1.0f && wlr_output->transform == WL_OUTPUT_TRANSFORM_NORMAL
++				&& server.queued_transaction == NULL && server.pending_transaction == NULL) {
 +			struct opaque_cull_ctx cull = { .output = output, .region = &clear_region };
 +			workspace_for_each_container(workspace, cull_opaque_container, &cull);
 +		}
