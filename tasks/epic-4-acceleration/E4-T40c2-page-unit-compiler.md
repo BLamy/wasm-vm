@@ -3,7 +3,7 @@ id: E4-T40c2
 epic: 4
 title: Page-unit compiler — one wasm function per hot guest code page, differential-tested natively
 priority: 0.387691
-status: pending
+status: in-progress
 depends_on: [E4-T40c1]
 estimate: S
 risk: high
