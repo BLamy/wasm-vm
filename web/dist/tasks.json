@@ -1,8 +1,8 @@
 {
   "generated": "tools/gen-tasks-json.py",
   "headline": {
-    "verified": 596,
-    "total": 825
+    "verified": 595,
+    "total": 824
   },
   "epics": [
     {
@@ -16289,7 +16289,7 @@
       "epicKey": "4",
       "title": "Measure how concentrated the Replay desktop's interactive work is in code pages",
       "priority": null,
-      "status": "verified",
+      "status": "in-progress",
       "depends_on": [
         "E4-T40g"
       ],
@@ -16302,24 +16302,22 @@
       "criteria": [],
       "criteriaTotal": 0,
       "criteriaDone": 0,
-      "verificationLog": "### 2026-11-28 — worker — claim\n\nCommits: `fd66ea5de` (`getProfile(topK)` through the worker controller; with the profiler armed the turbo loop\nstands aside so every retirement can be sampled — `turbo_ok` gains `&& !self.profiling`; `tools/perf/code-page-concentration.mjs`),\n`a2bc0747f` (build id). Profiling is opt-in (`?profile=1`); with it off nothing changes (the only runtime change is the\nextra `!self.profiling` term, false by default).\n\n`node tools/perf/code-page-concentration.mjs --url http://127.0.0.1:8125 --app /app.html` (generation 4, `--query`\n`net=0`; `evidence/e4-t40c1/concentration.json`), share of sampled retirements in the hottest virtual pages:\n\n| scenario | samples | pages | top 1 | top 10 | top 100 | top 1000 | kernel |\n|---|---|---|---|---|---|---|---|\n| 8 clicks on \"Run again\" | 371,487 | 2,488 | 40.0 % | 65.5 % | 82.4 % | 98.5 % | 8.2 % |\n| 5 typed `echo hello` lines | 157,436 | 1,693 | 24.0 % | 50.2 % | 83.5 % | 99.3 % | 32.7 % |\n| 3 typed `node -e` | 254,807 | 1,342 | 5.0 % | 34.5 % | 84.7 % | 99.8 % | 69.4 % |\n\nSo a hundred page units would cover over 80 % of each, a thousand nearly all (E4-T40c2's premise holds).\n\nWho the hottest pages are (`whose-page.mjs`, the warm snapshot's mappings; `hot-regions-in-page.mjs`; symbols from\nUbuntu's debuginfod for libpixman build id `bb3d57b21ce7…`): the top page of clicks and typing (0x7fffadd3e000) is\nsway's `libpixman-1.so.0.42.2` +0x2d000; inside it, over 8 clicks, `fast_composite_over_8888_8888` (+0x5c0, +0x640:\n102,267 samples) and `fast_path_fill` (+0xdc0: 46,397) — about 150 M guest instructions, roughly 19 M of a click's\n~26 M. Next: Chrome's own code (`chrome` +0x3eef000 10.3 %, +0x3e7e000 5.6 %), libc (+0x87000, 3.1 %). `node -e` is\nmostly kernel (69 %: faulting in the 117 MB binary and the snapshot).\n\nLimits: pages are virtual (a library page shared by several processes counts once per address, and two processes'\ndifferent code at the same address count together — the libgobject/libpixman alias above was resolved by symbols);\nsampling is 1 in about 1,024.\n\n### 2026-11-28 — verifier — VERDICT: verified\n\nLow risk: direct-result inspection at head `3a46f316d` (8125 serves this head's web/dist: sha256 of loader.js, wasm,\nsw.js equal local). Predictions written first: `evidence/e4-t40c1/verifier/predictions.md`.\n- P1 profiling off by default — HELD. `profiling: false` (crates/core/src/lib.rs:1085); armed only via\n  `set_profiling`/`set_host_timer`, reached from `?profile=1` (web/loader.js:955, web/main.js:1316, test-only\n  web/desktop-resize.js:51) or CLI `--profile`; no production caller passes `profile: true`. With it off the new\n  `&& !self.profiling` term is `&& true`, so `turbo_ok` is unchanged; `getProfile(topK)` defaults to the old 10.\n  The acceptance's \"within noise with and without the profiler armed\" was not measured by the worker and cannot\n  hold literally (armed disables turbo by design); read as \"off path unchanged\", which holds by inspection.\n- P2 concentration rerun — HELD. `node tools/perf/code-page-concentration.mjs --url http://127.0.0.1:8125 --app\n  /app.html --out evidence/e4-t40c1/verifier/concentration.json`: click 353,029 samples/2,497 pages, top 1/10/100/1000\n  42.1/64.1/81.4/98.4 %, kernel 8.6 %; type 158,148/1,690, 23.9/50.3/83.3/99.3 %, kernel 34.2 %; node 233,548/1,300,\n  5.1/35.1/83.6/99.8 %, kernel 76.2 % (claim: 82.4/83.5/84.7 % at top 100). Top click page 7fffadd3e, 148,688 samples.\n- P3 attribution — HELD. `hot-regions-in-page.mjs ... 7fffadd3e` (verifier/hot-regions.log): +0x5c0 58,778,\n  +0xdc0 46,406, +0x640 43,478, +0xc40 773. target/e4-t40c1-libpixman.so and the debug file share build id\n  bb3d57b21ce79c6010f9560d0c25d2f3a50aacdf; PT_LOAD offset 0 = vaddr 0; `riscv64-linux-gnu-nm` (verifier/pixman-symbols.txt):\n  0x2d5c0, 0x2d640 in `fast_composite_over_8888_8888` [0x2d54a,0x2d690); 0x2ddc0 in `fast_path_fill` [0x2dd42,0x2e03e).\n- P4 owner — HELD. `whose-page.mjs` (verifier/whose-page.log): `83 sway r-xp libpixman-1.so.0.42.2 +0x2d000`, aliased\n  with chrome's libgobject-2.0 +0x13000 (the claim's stated virtual-page caveat). Not independently checked: that the\n  guest's libpixman file has the same build id as the target/ copy.\n- SUITE: discard — measurement with sampling noise; the curves are evidence, not a stable assertion.",
+      "verificationLog": "",
       "adversarial": "",
       "file": "tasks/epic-4-acceleration/E4-T40c1-desktop-code-page-concentration.md",
       "activity": [
         {
           "date": "2026-11-28",
-          "commits": 5,
+          "commits": 2,
           "labels": [
-            "E4-T40c1 verified: verifier",
-            "E4-T40c1 implemented: claim; E5-T46 filed (sway pixman compositing is most of a click)",
             "E4-T40c1 in-progress: code-page concentration measurement",
-            "E4-T40c1: generated build id"
+            "E4-T40c split into E4-T40c1-c4 (measure, page compiler, turbo integration, browser)"
           ]
         }
       ],
       "firstActivity": "2026-11-28",
       "lastActivity": "2026-11-28",
-      "commitCount": 5
+      "commitCount": 2
     },
     {
       "id": "E4-T40c2",
@@ -25284,44 +25282,6 @@
       "firstActivity": "2026-11-28",
       "lastActivity": "2026-11-28",
       "commitCount": 7
-    },
-    {
-      "id": "E5-T46",
-      "epic": "5",
-      "epicKey": "5",
-      "title": "Replay desktop — sway's pixman compositing is most of a click; cut the blended and filled area",
-      "priority": null,
-      "status": "in-progress",
-      "depends_on": [
-        "E4-T40c1"
-      ],
-      "decomposed_into": [],
-      "estimate": "S",
-      "capstone": false,
-      "goal": "",
-      "boundary": "",
-      "acceptanceContract": "## Deterministic acceptance\n\nSame bundle, interleaved: click result and key echo faster than generation 4; the pixman share of a click's samples\nlower (`tools/perf/code-page-concentration.mjs`); E5-T36b/E5-T43c/E5-T43f acceptances pass; nothing drawn wrong\n(screenshots).\n\n",
-      "criteria": [],
-      "criteriaTotal": 0,
-      "criteriaDone": 0,
-      "verificationLog": "### 2026-11-28 — worker — notes (in progress, no claim)\n\nFirst probe (`evidence/e5-t46/damage-probe.mjs`, `damage/`): native boot of generation 4, sway restarted with\n`WLR_SCENE_HIGHLIGHT_TRANSPARENT_REGION=1 WLR_SCENE_DEBUG_DAMAGE=highlight`, `grim` screenshots at rest and after\ntext written to foot's pty. The screenshots show no tint at all (`rest.png`, `after-foot-text.png`): either\nscreencopy captures the frame without the debug overlay, or the variables did not reach the restarted sway, or\nthis wlroots build names them differently. Not yet known: whether repaint is partial on this legacy-KMS swapchain,\nand whether Chrome's/foot's surfaces are opaque. What the profile already says (E4-T40c1): OVER blending\n(`fast_composite_over_8888_8888`) and fills (`fast_path_fill`) dominate, which in wlroots 0.17's scene renderer means\nsurfaces treated as non-opaque and the area under them cleared. Next: check sway's `/proc/<pid>/environ` and the\nwlroots strings for the variable names; `WAYLAND_DEBUG` on foot/Chrome for `set_opaque_region` and the damage\nrectangles they commit; Chrome's window translucency (client-side decorations with shadows).\n\n### 2026-11-28 — worker — notes, round 2 (no claim)\n\n- Damage is partial for foot: 100 one-character updates cost sway 3 ticks (`evidence/e5-t46/repaint-cost/result.json`).\n  (`WLR_SCENE_DEBUG_DAMAGE` does not appear among the guest wlroots' strings, so the `rerender` comparison there\n  proves nothing.)\n- Chrome's surface (`chrome-wayland/result.json`, `WAYLAND_DEBUG=client`): buffers are 821x815 ARGB8888 (format 0)\n  with client-side-decoration shadow margins (window geometry 16,10 789x773); it sets an opaque region of\n  (24,10 773x8)+(16,18 789x765) — the window minus its rounded top corners; it commits damage rectangles such as\n  (4,76 813x735) and (0,0 821x815) that reach into the margins. It asks for client-side decorations\n  (`zxdg_toplevel_decoration_v1.set_mode(1)`) and sway answers server-side (`configure(2)`), but Chrome keeps drawing\n  its own frame and shadows.\n- wlroots 0.17.1 `types/scene/wlr_scene.c` `scene_entry_render`: a node's damaged region is blended\n  (`WLR_RENDER_BLEND_MODE_PREMULTIPLIED`, pixman OVER) whenever any part of it lies outside the node's opaque region,\n  and the background under every non-opaque part is filled first. So each large Chrome repaint is filled and blended\n  whole — the `fast_path_fill` + `fast_composite_over_8888_8888` that E4-T40c1 measured.\n- Tried: seeding Chrome's `browser.custom_chrome_frame: false` into a fresh profile (system title bar → no shadows).\n  No effect (`chrome-wayland-ssd2/`: same 821x815 buffers, and the key is gone from Preferences after start); reverted.\n\nNext routes: (1) make Chrome 108 drop its client-side frame and shadows (a policy or switch that takes effect on\nozone/Wayland; verify with the same probe: buffer = window geometry, opaque region = whole buffer); (2) patch the\nguest's wlroots so a buffer's opaque parts are copied and only the rest blended (split the render region), rebuilt\nfor riscv64 with the image — larger, and it diverges from Ubuntu's package.",
-      "adversarial": "",
-      "file": "tasks/epic-5-the-window/E5-T46-sway-compositing-cost.md",
-      "activity": [
-        {
-          "date": "2026-11-28",
-          "commits": 5,
-          "labels": [
-            "E5-T46 notes: Chrome's CSD shadow margins make sway blend and fill each large repaint",
-            "E5-T46 in-progress: first damage probe (no debug tint captured) and next steps",
-            "E4-T40c1 implemented: claim; E5-T46 filed (sway pixman compositing is most of a click)",
-            "E5-T46: image 385acea9665e (built at 99939efcd)"
-          ]
-        }
-      ],
-      "firstActivity": "2026-11-28",
-      "lastActivity": "2026-11-28",
-      "commitCount": 5
     },
     {
       "id": "E5.5-T01a",
