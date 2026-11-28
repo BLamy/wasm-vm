@@ -1,0 +1,15 @@
+# E5-T46 verifier: patch provenance, rebuild, image contents, privacy (2026-11-28)
+container wasm-vm-sway-build (DOCKER_CONTEXT=colima-replay-chromium), fresh dir /verif:
+  apt-get source sway  -> sway_1.9-1build2 (pristine, Debian patches applied by dpkg-source)
+  patch -p1 --forward < tools/replay-desktop/sway/sway-1.9-render-opaque.patch  -> "patching file sway/desktop/render.c" (clean)
+  diff /verif/sway-1.9/sway/desktop/render.c /opt/sway-1.9/sway/desktop/render.c -> identical (worker tree = pristine + committed patch;
+    diff -rq of the trees differs only in render.c before patching)
+  meson setup build --cross-file /opt/rv64.cross <build-sway.sh options>; ninja -C build sway/sway; riscv64-linux-gnu-strip
+  sha256 /verif/sway.stripped = dfc9136b4bfcc2c415b3e79018b0ba4591219a9791fbabb6be1c5b5832af1bbf  (== pinned, == local/sway-1.9-opaque/sway)
+  (same container's sysroot and toolchain; the apt download / sysroot steps of build-sway.sh were not re-run from a fresh ubuntu:24.04)
+image target/e5-t46/image-sway/replay-desktop.ext4 (sha256 55a9f307dfcf…, == manifest imageSha256), debugfs in replay-node-26-x64:
+  /usr/local/bin/sway sha256 dfc9136b… ; /usr/bin/sway (Ubuntu) still present ; replay-chromium seeds custom_chrome_frame:false
+  session PATH=/usr/local/bin first; native boots confirm /proc/$(pidof sway)/exe = /usr/local/bin/sway dfc9136b… (visual4/result.json)
+releases: chunks.json aa3b4e7f…, img.gz 5a754de6…, snap.gz fb92f0d2… all match web/artifacts-replay-desktop.json
+privacy: python3 tools/privacy/check-no-replay-backend.py local/sway-1.9-opaque/sway -> OK (12 markers, 11 driver digests), exit 0
+         python3 tools/privacy/check-no-replay-backend.py tools/replay-desktop/sway -> OK, exit 0

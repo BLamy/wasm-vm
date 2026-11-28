@@ -1,0 +1,16 @@
+visual4/patched-8-hazard-before.png vs visual4/patched-9-hazard-during.png: 813548 differing pixels, bbox x 2-1277 y 7-797
+  (300,500) A=(45, 49, 56) B=(36, 42, 52)
+  (100,300) A=(45, 49, 56) B=(36, 42, 52)
+  (300,700) A=(45, 49, 56) B=(36, 42, 52)
+  (100,520) A=(45, 49, 56) B=(31, 38, 50)
+visual4/stock-8-hazard-before.png vs visual4/stock-9-hazard-during.png: 146 differing pixels, bbox x 81-155 y 7-233
+  (300,500) A=(45, 49, 56) B=(45, 49, 56)
+  (100,300) A=(45, 49, 56) B=(45, 49, 56)
+  (300,700) A=(45, 49, 56) B=(45, 49, 56)
+  (100,520) A=(45, 49, 56) B=(45, 49, 56)
+visual4/patched-9-hazard-during.png vs visual4/stock-9-hazard-during.png: 813492 differing pixels, bbox x 2-1277 y 25-797
+  (300,500) A=(36, 42, 52) B=(45, 49, 56)
+  (100,520) A=(31, 38, 50) B=(45, 49, 56)
+visual4/patched-10-hazard-after.png vs visual4/stock-10-hazard-after.png: 0 differing pixels
+visual3/patched-8-hazard-before.png vs visual3/patched-9-hazard-during.png: 0 differing pixels
+visual3/stock-8-hazard-before.png vs visual3/stock-9-hazard-during.png: 0 differing pixels

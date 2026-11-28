@@ -1,0 +1,18 @@
+{
+ "wlrNames": "WLR_DATA_OFFER_DRAG WLR_INPUT_DEVICE_TABLET_PAD WLR_RENDER_DRM_DEVICE WLR_XWAYLAND ",
+ "shipped": {
+  "tty": "/dev/pts/0",
+  "guestSeconds": 7.7,
+  "swayTicks": 3,
+  "footTicks": 10
+ },
+ "restart": "started\n",
+ "swayEnv": "WLR_SCENE_DEBUG_DAMAGE=rerender\nWLR_DRM_NO_ATOMIC=1\nWLR_RENDERER=pixman\n",
+ "rerender": {
+  "tty": "/dev/pts/0",
+  "guestSeconds": 10.01,
+  "swayTicks": 3,
+  "footTicks": 10
+ }
+}
+exit 0

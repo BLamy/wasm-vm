@@ -1,0 +1,11 @@
+{
+ "lines": "308",
+ "opaque": "wl_region@36.add(0, 0, 821, 815)\nset_opaque_region(wl_region@36)\nwl_region@45.add(6, 0, 809, 793)\nwl_region@46.add(24, 10, 773, 8)\nwl_region@46.add(16, 18, 789, 765)\nset_opaque_region(wl_region@46)\nwl_region@47.add(8, 0, 805, 8)\nwl_region@47.add(0, 8, 821, 807)\nset_opaque_region(wl_region@47)\n",
+ "formats": "create_buffer(new id wl_buffer@38, 0, 25, 25, 100, 0)\ncreate_buffer(new id wl_buffer@36, 0, 821, 815, 3284, 0)\ncreate_buffer(new id wl_buffer@46, 0, 821, 815, 3284, 0)\ncreate_buffer(new id wl_buffer@47, 0, 25, 25, 100, 0)\ncreate_buffer(new id wl_buffer@43, 4032, 10, 16, 40, 0)\ncreate_buffer(new id wl_buffer@49, 0, 821, 815, 3284, 0)\n",
+ "damage": "      2 damage_buffer(4, 76, 813, 735)\n      2 damage_buffer(0, 0, 821, 815)\n      2 damage(0, 0, 10, 16)\n      1 damage_buffer(36, 108, 537, 459)\n      1 damage_buffer(24, 13, 19, 25)\n      1 damage_buffer(0, 0, 821, 811)\n      1 damage_buffer(0, 0, 821, 256)\n      1 damage_buffer(0, 0, 817, 811)\n      1 damage(0, 0, 25, 25)\n",
+ "commits": "14",
+ "toplevel": "zxdg_toplevel_decoration_v1@42, xdg_toplevel@41)\nxdg_toplevel@41.configure(0, 0, array[0])\nset_window_geometry(16, 10, 789, 773)\nset_window_geometry(16, 10, 789, 773)\nxdg_toplevel@41.configure(789, 773, array[20])\nset_window_geometry(16, 10, 789, 773)\n",
+ "decoration": "[2147603.704] wl_registry@2.global(12, \"org_kde_kwin_server_decoration_manager\", 1)\n[2147603.729] wl_registry@2.global(13, \"zxdg_decoration_manager_v1\", 1)\n[2147603.754]  -> wl_registry@2.bind(13, \"zxdg_decoration_manager_v1\", 1, new id [unknown]@11)\n[2148457.919]  -> zxdg_decoration_manager_v1@11.get_toplevel_decoration(new id zxdg_toplevel_decoration_v1@42, xdg_toplevel@41)\n[2148459.073]  -> zxdg_toplevel_decoration_v1@42.set_mode(1)\n[2148538.123] zxdg_toplevel_decoration_v1@42.configure(2)\n",
+ "prefs": "{\"account_tracker_service_last_update\":\"13440360478644441\",\"alternate_error_pages\":{\"backup\":true},\"autocomplete\":{\"retention_policy_last_version\":108},\"autofill\":{\"orphan_rows_removed\":true},\"browser\":{\"has_seen_welcome_page\":false,\"window_placement\":{\"bottom\":815,\"left\":0,\"maximized\":false,\"right\":821,\"top\":0,\"work_area_bottom\":800,\"work_area_left\":0,\"work_area_right\":1280,\"work_area_top\":0}},\"c\n",
+ "swayConf": "5:default_border normal 2\n"
+}

@@ -1,0 +1,13 @@
+frozen/patched-0-rest.png vs frozen/stock-0-rest.png: 339 differing pixels, bbox x 22-116 y 34-89
+frozen/patched-1-float-translucent-before.png vs frozen/stock-1-float-translucent-before.png: 0 differing pixels
+frozen/patched-2-float-translucent-after-click.png vs frozen/stock-2-float-translucent-after-click.png: 0 differing pixels
+frozen/patched-3-split-before-freeze.png vs frozen/stock-3-split-before-freeze.png: 0 differing pixels
+frozen/patched-4-frozen-shrink-during.png vs frozen/stock-4-frozen-shrink-during.png: 0 differing pixels
+frozen/patched-5-frozen-shrink-after-timeout.png vs frozen/stock-5-frozen-shrink-after-timeout.png: 0 differing pixels
+frozen/patched-6-frozen-grow-during.png vs frozen/stock-6-frozen-grow-during.png: 0 differing pixels
+frozen/patched-7-frozen-grow-after-timeout.png vs frozen/stock-7-frozen-grow-after-timeout.png: 0 differing pixels
+frozen/patched-8-frozen-tabbed-terminal-during.png vs frozen/stock-8-frozen-tabbed-terminal-during.png: 0 differing pixels
+frozen/patched-9-frozen-tabbed-terminal-after.png vs frozen/stock-9-frozen-tabbed-terminal-after.png: 0 differing pixels
+frozen/patched-10-frozen-tabbed-chrome-during.png vs frozen/stock-10-frozen-tabbed-chrome-during.png: 0 differing pixels
+frozen/patched-11-frozen-tabbed-chrome-after.png vs frozen/stock-11-frozen-tabbed-chrome-after.png: 0 differing pixels
+frozen/patched-12-thawed.png vs frozen/stock-12-thawed.png: 0 differing pixels

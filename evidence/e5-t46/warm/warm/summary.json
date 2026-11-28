@@ -1,0 +1,96 @@
+{
+  "task": "E5-T34e",
+  "mode": "warm",
+  "url": "http://127.0.0.1:8125/app.html?guest=replay-desktop&desktop=1#ide",
+  "browser": "158.0.8127.88",
+  "budgetMs": 15000,
+  "nonce": "FB892AF5",
+  "command": "node -e \"console.log('E5T34E_FB892AF5', process.version)\" | tee -a /run/replay-desktop/events",
+  "times": {
+    "wholeImageFinishedMs": 1827,
+    "snapshotStartedMs": 813,
+    "snapshotFinishedMs": 1282,
+    "wholeImageStartedMs": 829,
+    "downloadsFinishedMs": 1827,
+    "desktopVisibleMs": 3599,
+    "downloadEndToDesktopMs": 1772,
+    "runAgainAnsweredMs": 5105,
+    "nodeAnswerAfterTypingMs": 19335
+  },
+  "states": [
+    {
+      "state": "fetching",
+      "at": 809.7850000858307
+    },
+    {
+      "state": "instantiating",
+      "at": 1822.3500000238419
+    },
+    {
+      "state": "restoring",
+      "at": 1990.3849999904633
+    },
+    {
+      "state": "restored",
+      "at": 3315.7750000953674
+    }
+  ],
+  "downloads": {
+    "wholeImage": {
+      "url": "http://127.0.0.1:8125/releases/rootfs/replay-desktop-55a9f307dfcf.img.gz",
+      "bytes": 192671224,
+      "declared": 192671224
+    },
+    "snapshot": {
+      "url": "http://127.0.0.1:8125/releases/boot-snapshot/replay-desktop-ready-fb92f0d245e6.snap.gz",
+      "bytes": 135649297,
+      "declared": 135649297
+    }
+  },
+  "counts": {
+    "total": 178,
+    "wholeImage": 1,
+    "snapshot": 1,
+    "chunkOrRange": 0,
+    "diskRelated": [
+      "http://127.0.0.1:8125/releases/boot-snapshot/replay-desktop-ready-fb92f0d245e6.snap.gz",
+      "http://127.0.0.1:8125/releases/rootfs/replay-desktop-55a9f307dfcf.img.gz"
+    ],
+    "chunkManifest": 1,
+    "bootDiskRelated": 2
+  },
+  "fetchStats": {
+    "fetches": 0,
+    "bytes": 0,
+    "localHits": 25,
+    "localBytes": 6553600,
+    "localImage": true,
+    "error": null,
+    "cache": {
+      "hits": 336,
+      "misses": 25,
+      "evictions": 0,
+      "residentBytes": 6553600,
+      "budgetBytes": 268435456
+    },
+    "prefetch": {
+      "issued": 0,
+      "used": 0,
+      "profileEntries": 0,
+      "accuracyPct": 0
+    }
+  },
+  "chrome": {
+    "runsBefore": 1,
+    "runsAfter": 2
+  },
+  "node": [
+    "root@replay-desktop# \u001b[6nE5T34E_FB892AF5 v26.13.1\r"
+  ],
+  "keyboard": {
+    "framesBefore": 0,
+    "framesAfter": 214,
+    "typedChars": 93
+  },
+  "consoleErrors": []
+}

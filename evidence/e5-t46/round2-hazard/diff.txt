@@ -1,0 +1,11 @@
+0-rest evidence/e5-t46/round2-hazard/patched-0-rest.png vs evidence/e5-t46/round2-hazard/stock-0-rest.png: 336 differing pixels, bbox x 22-116 y 34-89
+1-tabbed-terminal evidence/e5-t46/round2-hazard/patched-1-tabbed-terminal.png vs evidence/e5-t46/round2-hazard/stock-1-tabbed-terminal.png: 0 differing pixels
+2-tabbed-chrome evidence/e5-t46/round2-hazard/patched-2-tabbed-chrome.png vs evidence/e5-t46/round2-hazard/stock-2-tabbed-chrome.png: 0 differing pixels
+3-stacked-chrome evidence/e5-t46/round2-hazard/patched-3-stacked-chrome.png vs evidence/e5-t46/round2-hazard/stock-3-stacked-chrome.png: 625 differing pixels, bbox x 74-101 y 88-116
+4-terminal-fullscreen evidence/e5-t46/round2-hazard/patched-4-terminal-fullscreen.png vs evidence/e5-t46/round2-hazard/stock-4-terminal-fullscreen.png: 0 differing pixels
+5-terminal-floating evidence/e5-t46/round2-hazard/patched-5-terminal-floating.png vs evidence/e5-t46/round2-hazard/stock-5-terminal-floating.png: 0 differing pixels
+6-chrome-context-menu evidence/e5-t46/round2-hazard/patched-6-chrome-context-menu.png vs evidence/e5-t46/round2-hazard/stock-6-chrome-context-menu.png: 0 differing pixels
+7-terminal-opacity evidence/e5-t46/round2-hazard/patched-7-terminal-opacity.png vs evidence/e5-t46/round2-hazard/stock-7-terminal-opacity.png: 0 differing pixels
+8-hazard-before evidence/e5-t46/round2-hazard/patched-8-hazard-before.png vs evidence/e5-t46/round2-hazard/stock-8-hazard-before.png: 0 differing pixels
+9-hazard-during evidence/e5-t46/round2-hazard/patched-9-hazard-during.png vs evidence/e5-t46/round2-hazard/stock-9-hazard-during.png: 0 differing pixels
+10-hazard-after evidence/e5-t46/round2-hazard/patched-10-hazard-after.png vs evidence/e5-t46/round2-hazard/stock-10-hazard-after.png: 0 differing pixels

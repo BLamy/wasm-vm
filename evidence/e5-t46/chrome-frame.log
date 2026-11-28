@@ -1,0 +1,21 @@
+{
+ "baseline": {
+  "buffers": "1 create_buffer(new id wl_buffer@36, 0, 821, 815, 3284, 0)\n      1 create_buffer(new id wl_buffer@38, 0, 25, 25, 100, 0)\n      1 create_buffer(new id wl_buffer@45, 0, 25, 25, 100, 0)\n      1 create_buffer(new id wl_buffer@46, 0, 821, 815, 3284, 0)\n      1 create_buffer(new id wl_buffer@47, 4032, 10, 16, 40, 0)\n      1 create_buffer(new id wl_buffer@49, 0, 821, 815, 3284, 0)",
+  "decoration": "set_mode(1)\ndecoration_v1@42.configure(2)",
+  "geometry": "set_window_geometry(16, 10, 789, 773)",
+  "pref": ""
+ },
+ "prefFalse": {
+  "buffers": "1 create_buffer(new id wl_buffer@36, 0, 821, 815, 3284, 0)\n      1 create_buffer(new id wl_buffer@37, 0, 25, 25, 100, 0)\n      1 create_buffer(new id wl_buffer@37, 0, 821, 815, 3284, 0)\n      1 create_buffer(new id wl_buffer@38, 0, 25, 25, 100, 0)\n      1 create_buffer(new id wl_buffer@43, 0, 789, 773, 3156, 0)\n      1 create_buffer(new id wl_buffer@49, 0, 789, 773, 3156, 0)",
+  "decoration": "set_mode(2)\ndecoration_v1@42.configure(2)",
+  "geometry": "set_window_geometry(0, 0, 789, 773)",
+  "pref": "custom_chrome_frame\":false"
+ },
+ "noDecorFeature": {
+  "buffers": "1 create_buffer(new id wl_buffer@36, 0, 789, 773, 3156, 0)\n      1 create_buffer(new id wl_buffer@38, 0, 25, 25, 100, 0)\n      1 create_buffer(new id wl_buffer@45, 0, 789, 773, 3156, 0)\n      1 create_buffer(new id wl_buffer@46, 0, 789, 773, 3156, 0)\n      1 create_buffer(new id wl_buffer@47, 0, 25, 25, 100, 0)\n      1 create_buffer(new id wl_buffer@48, 4032, 10, 16, 40, 0)",
+  "decoration": "set_mode(2)\ndecoration_v1@42.configure(2)",
+  "geometry": "set_window_geometry(0, 0, 789, 773)",
+  "pref": "custom_chrome_frame\":false"
+ }
+}
+exit 0

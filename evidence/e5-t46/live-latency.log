@@ -1,0 +1,79 @@
+[desktop-latency 19:04:50.320] open https://wasm-vm.pages.dev/app?guest=replay-desktop&desktop=1#ide
+[desktop-latency 19:05:37.263] desktop ready after 46.9 s
+[desktop-latency 19:05:37.273] scenario click
+[desktop-latency 19:05:42.829] click #1: result 291.8 ms, pressed-state frame 108.5 ms, 27.5M instr @ 85.2 MIPS
+[desktop-latency 19:05:45.836] click #2: result 187.5 ms, pressed-state frame 104.4 ms, 20M instr @ 88.9 MIPS
+[desktop-latency 19:05:48.840] click #3: result 195.3 ms, pressed-state frame 79.7 ms, 20.9M instr @ 94.2 MIPS
+[desktop-latency 19:05:51.846] click #4: result 192.1 ms, pressed-state frame 110.5 ms, 20.5M instr @ 91.3 MIPS
+[desktop-latency 19:05:54.849] click #5: result 186.7 ms, pressed-state frame 105 ms, 20.8M instr @ 93.8 MIPS
+[desktop-latency 19:05:57.849] click #6: result 187 ms, pressed-state frame 104.3 ms, 20.7M instr @ 93.5 MIPS
+[desktop-latency 19:06:00.627] scenario type
+[desktop-latency 19:06:07.305] type #1: echo 57.1 ms
+[desktop-latency 19:06:08.871] type #2: echo 40 ms
+[desktop-latency 19:06:10.483] type #3: echo 45.9 ms
+[desktop-latency 19:06:12.096] type #4: echo 46.2 ms
+[desktop-latency 19:06:13.656] type #5: echo 36.3 ms
+[desktop-latency 19:06:15.217] type #6: echo 42.7 ms
+[desktop-latency 19:06:19.544] {"echoMs":{"n":6,"missing":0,"min":36.3,"median":45.9,"max":57.1}}
+[desktop-latency 19:06:19.544] scenario node
+[desktop-latency 19:06:34.541] node #1: prompt back 1305.8 ms after Enter, 192.4M instr @ 144.2 MIPS
+[desktop-latency 19:06:49.463] node #2: prompt back 1300.2 ms after Enter, 194.1M instr @ 145.5 MIPS
+[desktop-latency 19:07:04.389] node #3: prompt back 1303.4 ms after Enter, 195.8M instr @ 147.2 MIPS
+[desktop-latency 19:07:06.915] {"promptMs":{"n":3,"missing":0,"min":1300.2,"median":1303.4,"max":1305.8}}
+[desktop-latency 19:07:06.915] scenario idle
+[desktop-latency 19:07:39.462] {"wallMs":30004,"instructionsM":18.8,"mips":0.6,"inSlicePct":1,"guestSecondsPerSecond":1,"idleSleeps":640,"idleSleepMs":29077,"idleWakes":121,"clockMode":"paced-icount","framesReceived":0,"drawnPresents":0}
+[desktop-latency 19:07:39.466] SUMMARY {
+ "click": {
+  "resultMs": {
+   "n": 6,
+   "missing": 0,
+   "min": 186.7,
+   "median": 192.1,
+   "max": 291.8
+  },
+  "pointerArrivedMs": 132.7,
+  "pressedFrame": {
+   "seen": 6,
+   "none": 0,
+   "ms": {
+    "n": 6,
+    "missing": 0,
+    "min": 79.7,
+    "median": 105,
+    "max": 110.5
+   }
+  }
+ },
+ "type": {
+  "echoMs": {
+   "n": 6,
+   "missing": 0,
+   "min": 36.3,
+   "median": 45.9,
+   "max": 57.1
+  }
+ },
+ "node": {
+  "promptMs": {
+   "n": 3,
+   "missing": 0,
+   "min": 1300.2,
+   "median": 1303.4,
+   "max": 1305.8
+  }
+ },
+ "idle": {
+  "wallMs": 30004,
+  "instructionsM": 18.8,
+  "mips": 0.6,
+  "inSlicePct": 1,
+  "guestSecondsPerSecond": 1,
+  "idleSleeps": 640,
+  "idleSleepMs": 29077,
+  "idleWakes": 121,
+  "clockMode": "paced-icount",
+  "framesReceived": 0,
+  "drawnPresents": 0
+ }
+}
+[desktop-latency 19:07:39.532] wrote evidence/e5-t46/live-latency.json

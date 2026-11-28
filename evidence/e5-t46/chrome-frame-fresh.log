@@ -1,0 +1,17 @@
+{
+ "freshPrefsOnly": {
+  "buffers": "",
+  "decoration": "",
+  "geometry": "",
+  "pref": "",
+  "prefAfter": "custom_chrome_frame\":false"
+ },
+ "freshPrefsAndLocalState": {
+  "buffers": "1 create_buffer(new id wl_buffer@36, 0, 1050, 780, 4200, 0)\n      1 create_buffer(new id wl_buffer@37, 0, 1050, 780, 4200, 0)\n      1 create_buffer(new id wl_buffer@37, 0, 25, 25, 100, 0)\n      1 create_buffer(new id wl_buffer@38, 0, 25, 25, 100, 0)\n      1 create_buffer(new id wl_buffer@47, 0, 789, 773, 3156, 0)\n      1 create_buffer(new id wl_buffer@48, 4032, 10, 16, 40, 0)",
+  "decoration": "set_mode(2)\ndecoration_v1@42.configure(2)",
+  "geometry": "set_window_geometry(0, 0, 789, 773)",
+  "pref": "",
+  "prefAfter": "custom_chrome_frame\":false"
+ }
+}
+exit 0

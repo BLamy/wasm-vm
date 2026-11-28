@@ -1,0 +1,7 @@
+{
+  "waylandSocket": "replay-chromium        sway.log               wayland-1.lock\nsway-ipc.1000.76.sock  wayland-1\n",
+  "restart": "sway.log\nstarted\n",
+  "socketAfter": "replay-chromium         sway.log                wayland-1.lock\nsway-ipc.1000.250.sock  wayland-1\n",
+  "pts": "/dev/pts/0",
+  "foot": "[main]\nshell=/bin/sh\nlogin-shell=yes\nfont=DejaVu Sans Mono:size=10\npad=6x6\n[colors]\nbackground=1b2330\nforeground=e5e7eb\n"
+}

@@ -1,0 +1,11 @@
+{
+  "lines": "301",
+  "opaque": "wl_region@36.add(0, 0, 789, 773)\nset_opaque_region(wl_region@36)\n",
+  "formats": "create_buffer(new id wl_buffer@38, 0, 25, 25, 100, 0)\ncreate_buffer(new id wl_buffer@36, 0, 789, 773, 3156, 0)\ncreate_buffer(new id wl_buffer@37, 0, 789, 773, 3156, 0)\ncreate_buffer(new id wl_buffer@48, 0, 789, 773, 3156, 0)\ncreate_buffer(new id wl_buffer@49, 0, 25, 25, 100, 0)\ncreate_buffer(new id wl_buffer@50, 4032, 10, 16, 40, 0)\n",
+  "damage": "      4 damage_buffer(0, 0, 789, 773)\n      3 damage_buffer(0, 9, 789, 764)\n      3 damage_buffer(0, 72, 789, 701)\n      2 damage(0, 0, 10, 16)\n      1 damage(0, 0, 25, 25)\n",
+  "commits": "15",
+  "toplevel": "zxdg_toplevel_decoration_v1@42, xdg_toplevel@41)\nxdg_toplevel@41.configure(0, 0, array[0])\nset_window_geometry(0, 0, 789, 773)\nxdg_toplevel@41.configure(789, 773, array[20])\nset_window_geometry(0, 0, 789, 773)\n",
+  "decoration": "[1086473.035] wl_registry@2.global(12, \"org_kde_kwin_server_decoration_manager\", 1)\n[1086473.061] wl_registry@2.global(13, \"zxdg_decoration_manager_v1\", 1)\n[1086473.086]  -> wl_registry@2.bind(13, \"zxdg_decoration_manager_v1\", 1, new id [unknown]@11)\n[1087339.541]  -> zxdg_decoration_manager_v1@11.get_toplevel_decoration(new id zxdg_toplevel_decoration_v1@42, xdg_toplevel@41)\n[1087340.989]  -> zxdg_toplevel_decoration_v1@42.set_mode(2)\n[1087421.800] zxdg_toplevel_decoration_v1@42.configure(2)\n",
+  "prefs": "{\"account_tracker_service_last_update\":\"13440363712660567\",\"alternate_error_pages\":{\"backup\":true},\"autocomplete\":{\"retention_policy_last_version\":108},\"autofill\":{\"orphan_rows_removed\":true},\"browser\":{\"custom_chrome_frame\":false,\"window_placement\":{\"bottom\":773,\"left\":0,\"maximized\":false,\"right\":789,\"top\":0,\"work_area_bottom\":800,\"work_area_left\":0,\"work_area_right\":1280,\"work_area_top\":0}},\"com\ncustom_chrome_frame\":false\n",
+  "swayConf": "5:default_border normal 2\n"
+}

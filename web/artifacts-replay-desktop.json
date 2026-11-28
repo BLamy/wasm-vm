@@ -1,5 +1,5 @@
 {
-  "generated": "E5-T34c shared Replay Chrome 108 + Node 26 desktop: the E5-T34b image (tools/build-replay-desktop-image.sh) as a raw ext4 chunk manifest plus its whole-image .img.gz for the E5-T34a single-fetch prefill; generation 4 (E5-T45b; Replay Node with its built-in snapshot and code cache, E5-T45a) on generation 3 (E5-T43e/E5-T43f): the guest takes a DHCP lease, Chrome makes no start-up requests but its sign-in check, and NSS's root certificates are in the image; E5-T34e warm RAM/device bootSnapshot captured with the slirp NIC (the lease in it) after REPLAY_NODE_SNAPSHOT, 30 guest seconds of settling and a compaction that warms node's start paths and zeroes free memory, from the same image and browser device layout (tools/build-replay-desktop-snapshot.sh; read-only root, no disk delta), fetched in parallel with the whole image",
+  "generated": "E5-T34c shared Replay Chrome 108 + Node 26 desktop: the E5-T34b image (tools/build-replay-desktop-image.sh) as a raw ext4 chunk manifest plus its whole-image .img.gz for the E5-T34a single-fetch prefill; generation 5 (E5-T46: sway patched to copy opaque surfaces and skip the background under them; Chrome with server-side decorations) on generation 4 (E5-T45b; Replay Node with its built-in snapshot and code cache, E5-T45a) on generation 3 (E5-T43e/E5-T43f): the guest takes a DHCP lease, Chrome makes no start-up requests but its sign-in check, and NSS's root certificates are in the image; E5-T34e warm RAM/device bootSnapshot captured with the slirp NIC (the lease in it) after REPLAY_NODE_SNAPSHOT, 30 guest seconds of settling and a compaction that warms node's start paths and zeroes free memory, from the same image and browser device layout (tools/build-replay-desktop-snapshot.sh; read-only root, no disk delta), fetched in parallel with the whole image",
   "artifacts": {
     "kernel": {
       "url": "releases/kernel/6.6.63/Image",
@@ -7,28 +7,28 @@
       "size": 24208896
     },
     "chunkManifest": {
-      "url": "releases/rootfs/replay-desktop-89b526be8441.chunks.json",
-      "sha256": "85fac8bd581fe825cb31e5013aef016da7b1443ccf0c0ff7b4a084747d0e4f49",
-      "size": 130571
+      "url": "releases/rootfs/replay-desktop-0f83b665daea.chunks.json",
+      "sha256": "0e5bc06cf10814e9ad35b3590533b7805c166418c1868316f547e67d8771fba6",
+      "size": 130859
     },
     "wholeImage": {
-      "url": "releases/rootfs/replay-desktop-89b526be8441.img.gz",
-      "sha256": "2c142bff9f94f6afcfc39ad39cdea0560dba4e5915eb9308a75d590a8651f251",
-      "size": 192408629,
-      "uncompressedSize": 475004928,
-      "uncompressedSha256": "89b526be8441cb13ec5dc963a84a86ae48ed3db5c79854656815ae6195e3cd6d"
+      "url": "releases/rootfs/replay-desktop-0f83b665daea.img.gz",
+      "sha256": "c79c1df58ba936733043874670c0e967f0c40946d8d1fc33856e8190780b208d",
+      "size": 192671106,
+      "uncompressedSize": 476053504,
+      "uncompressedSha256": "0f83b665daea5df106e9963cb3df3fc7c3a4ed90ba7091788a5c52840a2c4500"
     },
     "bootSnapshot": {
-      "url": "releases/boot-snapshot/replay-desktop-ready-18d9473ca78c.snap.gz",
-      "sha256": "18d9473ca78c7be72766a6e7238f61eb0760c2dde8965431ada5e33b0e5c0e70",
-      "size": 135309357,
-      "uncompressedSize": 359537802,
-      "uncompressedSha256": "5832306db9e55dc5dc44510aa5f5ef6e166014f40308981acdca7e49e843b27f",
+      "url": "releases/boot-snapshot/replay-desktop-ready-87508a394556.snap.gz",
+      "sha256": "87508a394556b030c48e8ab75fefa6dee30397f5ce1756b7c36f16ee308b4b9a",
+      "size": 135100903,
+      "uncompressedSize": 357066327,
+      "uncompressedSha256": "0838bc24906ddfd06906593926d905c193ab6d7b44b04821901b1728aab7d584",
       "identity": {
-        "imageSha256": "89b526be8441cb13ec5dc963a84a86ae48ed3db5c79854656815ae6195e3cd6d",
+        "imageSha256": "0f83b665daea5df106e9963cb3df3fc7c3a4ed90ba7091788a5c52840a2c4500",
         "kernelSha256": "af7c4e471ed4dabdbe5a2717d81cc034b511d2b0f7706de66ad9e84e078c7cce",
         "coreId": "302e302e31000000000000000000000000000000000000000000000000000000",
-        "baseId": "fe301b3e1d373ae8940b9c212ca7c1d6858d3ca3f63a3ce13cc613918db38955",
+        "baseId": "2047736a93905d971a8ab0ba8cff756569142321f9cb3ce866979f88c1766eac",
         "ramMib": 1024,
         "bootargs": "root=/dev/vda ro rootfstype=ext4 rootwait init=/sbin/init console=ttyS0 earlycon=sbi quiet loglevel=4",
         "guestClock": "icount",
