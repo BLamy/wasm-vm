@@ -16394,8 +16394,9 @@
         },
         {
           "date": "2026-11-28",
-          "commits": 3,
+          "commits": 4,
           "labels": [
+            "E4-T40c3 verifier: refuted (zero-record sink loses callbacks with units off)",
             "E4-T40c3 implemented: claim",
             "E4-T40c3 in progress",
             "E4-T40c3: the turbo loop runs compiled page units"
@@ -16404,7 +16405,7 @@
       ],
       "firstActivity": "2026-09-01",
       "lastActivity": "2026-11-28",
-      "commitCount": 3
+      "commitCount": 4
     },
     {
       "id": "E4-T40c4",

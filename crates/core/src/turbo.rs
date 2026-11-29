@@ -348,6 +348,8 @@ impl Machine {
                 let at = usize::from(exit.op);
                 let Some(current) = blocks.get(usize::from(exit.block)).cloned() else {
                     debug_assert!(false, "a unit exit named a block it does not have");
+                    // Account for what retired before handing back (unreachable by contract).
+                    self.turbo_settle(deferred);
                     return UnitRun::Exit;
                 };
                 // The boundary of the block the unit stopped in is the one the `time` shadow
@@ -373,7 +375,11 @@ impl Machine {
                 }
                 UnitRun::Resume(current, at)
             }
-            _ => UnitRun::Exit,
+            _ => {
+                debug_assert!(false, "a unit returned an unknown status");
+                self.turbo_settle(deferred);
+                UnitRun::Exit
+            }
         }
     }
 
@@ -397,8 +403,9 @@ impl Machine {
         let result = match capture {
             RunCapture::Unit => self.turbo_loop(ctx, remaining_work, &mut UnitCaptures, &mut tally),
             // A zero-record sink may opt into compiled execution (`TraceSink::wants_records`):
-            // it observes nothing, so it runs exactly as the unit capture, page units included.
-            RunCapture::Traced(sink) if !sink.wants_records() => {
+            // with a page-unit host installed it runs as the unit capture, units included. Without
+            // one it keeps its callbacks (an observing traced path, `Hart::step_traced`).
+            RunCapture::Traced(sink) if !sink.wants_records() && self.page_units.is_some() => {
                 self.turbo_loop(ctx, remaining_work, &mut UnitCaptures, &mut tally)
             }
             RunCapture::Traced(sink) => self.turbo_loop(

@@ -72,6 +72,35 @@ fn words(ws: &[u32]) -> Vec<u8> {
 enum Mode {
     Machine,
     Supervisor,
+    /// M-mode with the machine timer interrupt enabled and taken: the handler at `INT` counts
+    /// interrupts at `IRQ_COUNT` and re-arms the deadline `REARM` ticks later.
+    MachineTimer,
+}
+
+const INT: u64 = DRAM + 0x900;
+const IRQ_COUNT: u64 = DRAM + 0xF00;
+const REARM: i32 = 137;
+
+/// The timer handler: t0/t1 saved in mscratch/sscratch, `mtimecmp = mtime + REARM`, the count
+/// incremented, registers restored, `mret`.
+fn timer_handler() -> Vec<u8> {
+    let count_off = (IRQ_COUNT - (INT + 7 * 4)) as i32;
+    words(&[
+        csrw(0x340, 5),                   // csrw mscratch, t0
+        csrw(0x140, 6),                   // csrw sscratch, t1
+        (0x200C << 12) | (5 << 7) | 0x37, // lui t0, 0x200C   (CLINT + 0xC000)
+        i_type(-8, 5, 3, 6, 0x03),        // ld t1, -8(t0)    (mtime at +0xBFF8)
+        i_type(REARM, 6, 0, 6, 0x13),     // addi t1, t1, REARM
+        (0x2004 << 12) | (5 << 7) | 0x37, // lui t0, 0x2004   (mtimecmp at +0x4000)
+        s_type(0, 6, 5, 3),               // sd t1, 0(t0)
+        0x0000_0297,                      // auipc t0, 0
+        i_type(count_off, 5, 3, 6, 0x03), // ld t1, count(t0)
+        i_type(1, 6, 0, 6, 0x13),         // addi t1, t1, 1
+        s_type(count_off, 6, 5, 3),       // sd t1, count(t0)
+        csrr(6, 0x140),                   // csrr t1, sscratch
+        csrr(5, 0x340),                   // csrr t0, mscratch
+        MRET,
+    ])
 }
 
 /// A machine at `entry` (in `mode`) with `code` at `CODE`, random data, and `setup` applied to
@@ -123,7 +152,16 @@ fn build_with(
         csrw(0x3A0, 11),
         csrw(0x306, 11),
     ];
-    if mode == Mode::Machine {
+    if mode == Mode::MachineTimer {
+        m.load_blob(INT, &timer_handler()).unwrap();
+        // mtvec = the handler, mie.MTIE, mstatus.MIE, then into the program.
+        stub.extend([
+            csrw(0x305, 9),
+            csrw(0x304, 13),
+            csrw(0x300, 14),
+            i_type(0, 7, 0, 0, 0x67),
+        ]);
+    } else if mode == Mode::Machine {
         stub.push(i_type(0, 7, 0, 0, 0x67));
     } else {
         stub.extend([
@@ -141,6 +179,9 @@ fn build_with(
         r.write(6, 1 << 11);
         r.write(7, CODE);
         r.write(8, TRAP);
+        r.write(9, INT);
+        r.write(13, 1 << 7);
+        r.write(14, 1 << 3);
         r.write(10, u64::MAX >> 10);
         r.write(11, 0x1F);
         r.pc = STUB;
@@ -203,7 +244,12 @@ struct Run {
 
 /// Run control and subject to `exit` with the budget sequence, comparing after every call.
 fn race(mut a: Box<Machine>, mut b: Box<Machine>, exit: u64, budgets: &[u64], label: &str) -> Run {
-    compare(&mut a, &mut b, label);
+    race_ref(&mut a, &mut b, exit, budgets, label)
+}
+
+/// [`race`] on borrowed machines (to inspect them afterwards).
+fn race_ref(a: &mut Machine, b: &mut Machine, exit: u64, budgets: &[u64], label: &str) -> Run {
+    compare(a, b, label);
     let mut k = 0usize;
     let mut calls = 0u64;
     while a.hart().regs.pc != exit && a.hart().regs.pc != TRAP {
@@ -216,7 +262,7 @@ fn race(mut a: Box<Machine>, mut b: Box<Machine>, exit: u64, budgets: &[u64], la
             a.hart().regs.pc
         );
         assert_eq!(ra, rb, "{at}: outcome");
-        compare(&mut a, &mut b, &at);
+        compare(a, b, &at);
         assert!(calls < 20_000_000, "{label}: no end");
     }
     assert_ne!(a.hart().regs.pc, TRAP, "{label}: the program trapped");
@@ -275,15 +321,38 @@ fn the_timer_horizon_stops_units_where_it_stops_the_loop() {
     if !wasm_vm_core::turbo_jit::COMPILED_TIER {
         return; // core built as zicsr-stub: no turbo loop
     }
-    // Deadlines inside the run: the turbo loop stops at the first block boundary at or past them
-    // (interrupts stay masked, so the run continues), with units and without.
-    for deadline in [500u64, 20_011, 60_000] {
+    // Timer interrupts taken every REARM ticks (4 retirements a tick), from a first deadline
+    // inside the run. The turbo loop must stop at the first block boundary at or past each
+    // deadline — with units exactly as without — or the interrupt is taken at another
+    // instruction (mepc, the interrupted registers, the handler's count) and the states differ.
+    for deadline in [500u64, 20_011] {
         let setup = work_setup(2);
-        let a = build(WORK, Mode::Supervisor, Some(deadline), false, &setup);
-        let b = build(WORK, Mode::Supervisor, Some(deadline), true, &setup);
-        let label = format!("work.bin deadline {deadline}");
-        let r = race(a, b, EXIT, &[50_000, 3, 999], &label);
-        assert!(r.unit_retired > 0, "{label}: no unit ran");
+        let a = build(WORK, Mode::MachineTimer, Some(deadline), false, &setup);
+        let b = build(WORK, Mode::MachineTimer, Some(deadline), true, &setup);
+        let label = format!("work.bin timer every {REARM} ticks from {deadline}");
+        let mut a2 = a;
+        let mut b2 = b;
+        let r = race_ref(&mut a2, &mut b2, EXIT, &[50_000, 3, 999], &label);
+        let mut count = [0u8; 8];
+        a2.bus_mut()
+            .ram()
+            .read_slice(IRQ_COUNT, &mut count)
+            .unwrap();
+        let taken = u64::from_le_bytes(count);
+        eprintln!(
+            "{label}: {taken} interrupts, {} of {} retired through units",
+            r.unit_retired, r.total_retired
+        );
+        assert!(
+            taken > 50,
+            "{label}: only {taken} timer interrupts were taken"
+        );
+        assert!(
+            r.unit_retired * 2 > r.total_retired,
+            "{label}: units ran {} of {}",
+            r.unit_retired,
+            r.total_retired
+        );
     }
 }
 
