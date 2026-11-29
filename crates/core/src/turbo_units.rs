@@ -55,6 +55,13 @@ pub trait PageUnitHost {
     /// The unit will not be called again.
     fn release(&mut self, handle: u32);
 
+    /// E4-T40c6: whether this host's units may call each other: a unit's `run` sits at index
+    /// `handle` of the function table units import as `env.table`, so a unit that leaves its page can
+    /// continue in the next page's unit (`TurboLayout::unit_table`).
+    fn chains(&self) -> bool {
+        false
+    }
+
     /// Handles are valid only while this stays the same: a host that must drop every unit at once
     /// (a runtime's instance limit) bumps it, and the machine compiles hot pages again.
     fn epoch(&self) -> u64 {
@@ -79,6 +86,10 @@ pub struct PageUnitStats {
     pub exit_code_write: u64,
     /// Calls that retired nothing (the entry block did not fit the budget).
     pub empty: u64,
+    /// E4-T40c6: times a unit continued in another page's unit inside a call.
+    pub chains: u64,
+    /// Whole-tier resets: the block cache flushed, the host's epoch or the layout key changed.
+    pub resets: u64,
 }
 
 enum Slot {
@@ -133,6 +144,16 @@ pub(crate) struct PageUnits {
     pages: U64Map<Slot>,
     /// Recompiles so far of a page being compiled again (consumed when its unit is installed).
     rebuilds: U64Map<u32>,
+    /// E4-T40c6: the frame → unit table (`TurboLayout::unit_table`), one entry per RAM frame from
+    /// `base_frame`: `handle + 1` of the frame's live unit, 0 for none. Empty when the host's units
+    /// do not chain. Units reach it in place, so its buffer never moves.
+    table: Vec<u32>,
+    base_frame: u64,
+    /// What every live unit was compiled under; a change drops them all at the next call from the
+    /// turbo loop (every chain of units starts there).
+    generation: u64,
+    epoch: u64,
+    key: Option<LayoutKey>,
     pub(crate) stats: PageUnitStats,
 }
 
@@ -147,7 +168,15 @@ pub(crate) enum Found {
 }
 
 impl PageUnits {
+    fn table_entry(&mut self, frame: u64) -> Option<&mut u32> {
+        let index = usize::try_from(frame.checked_sub(self.base_frame)?).ok()?;
+        self.table.get_mut(index)
+    }
+
     fn release_slot(&mut self, frame: u64) {
+        if let Some(entry) = self.table_entry(frame) {
+            *entry = 0;
+        }
         if let Some(Slot::Compiled { handle, epoch, .. }) = self.pages.remove(&frame) {
             // A handle from an earlier host epoch is already gone (and its number may be reused).
             if epoch == self.host.epoch() {
@@ -226,6 +255,29 @@ impl PageUnits {
         }
         self.pages = U64Map::new();
         self.rebuilds = U64Map::new();
+        self.table.iter_mut().for_each(|e| *e = 0);
+    }
+
+    /// Every unit was compiled for `generation`, the host's current epoch and layout `key`; if
+    /// any changed, drop them all (the table too, so no unit continues into a stale one).
+    fn check_world(&mut self, generation: u64, key: LayoutKey) {
+        let epoch = self.host.epoch();
+        if self.generation != generation || self.epoch != epoch || self.key != Some(key) {
+            if self.key.is_some() {
+                self.stats.resets += 1;
+            }
+            if self.epoch != epoch {
+                // The host dropped its units itself: forget them without releasing.
+                self.pages = U64Map::new();
+                self.rebuilds = U64Map::new();
+                self.table.iter_mut().for_each(|e| *e = 0);
+            } else {
+                self.clear();
+            }
+            self.generation = generation;
+            self.epoch = epoch;
+            self.key = Some(key);
+        }
     }
 
     fn compiled_frames(&self) -> Vec<u64> {
@@ -251,13 +303,26 @@ impl Machine {
         if let Some(mut old) = self.page_units.take() {
             old.clear();
         }
-        self.page_units = host.map(|host| PageUnits {
-            host,
-            threshold: threshold.max(1),
-            base,
-            pages: U64Map::new(),
-            rebuilds: U64Map::new(),
-            stats: PageUnitStats::default(),
+        let (_, ram_base, ram_len, _) = self.bus.ram().turbo_jit_addrs();
+        self.page_units = host.map(|host| {
+            let frames = if host.chains() {
+                (ram_len / 4096) as usize
+            } else {
+                0
+            };
+            PageUnits {
+                host,
+                threshold: threshold.max(1),
+                base,
+                pages: U64Map::new(),
+                rebuilds: U64Map::new(),
+                table: alloc::vec![0; frames],
+                base_frame: ram_base >> 12,
+                generation: 0,
+                epoch: 0,
+                key: None,
+                stats: PageUnitStats::default(),
+            }
         });
     }
 
@@ -278,6 +343,9 @@ impl Machine {
         let frame = block.page_frame;
         let offset = (entry_pc & 0xFFF) as u16;
         let generation = self.block_cache.current_generation();
+        // Every chain of units starts at this call: drop them all if what they were compiled under
+        // has changed, before any of them runs.
+        units.check_world(generation, self.unit_layout_key());
         match units.find(frame, offset, generation) {
             Found::Cold => None,
             Found::Unit(handle, key) => {
@@ -289,7 +357,17 @@ impl Machine {
                 Some(handle)
             }
             Found::Compile => {
-                let layout = self.turbo_layout(units.base)?;
+                let mut layout = self.turbo_layout(units.base)?;
+                if !units.table.is_empty() {
+                    let addr = (units.table.as_ptr() as usize)
+                        .checked_sub(units.base)
+                        .and_then(|a| u32::try_from(a).ok());
+                    layout.unit_table = addr.map(|addr| crate::turbo_jit::UnitTable {
+                        addr,
+                        frames: units.table.len() as u32,
+                        base_frame: units.base_frame,
+                    });
+                }
                 let blocks = self.block_cache.live_blocks_in_frame(frame);
                 let refs: Vec<&DecodedBlock> = blocks.iter().map(|b| &**b).collect();
                 let Some(page) = units.host.compile(frame, &refs, &layout) else {
@@ -298,6 +376,14 @@ impl Machine {
                     return None;
                 };
                 units.stats.compiled += 1;
+                if units.host.epoch() != units.epoch {
+                    // Compiling made the host drop every other unit (a fresh store): forget them.
+                    units.pages = U64Map::new();
+                    units.rebuilds = U64Map::new();
+                    units.table.iter_mut().for_each(|e| *e = 0);
+                    units.epoch = units.host.epoch();
+                    units.stats.resets += 1;
+                }
                 let unit_blocks: Vec<Rc<DecodedBlock>> = page
                     .sources
                     .iter()
@@ -321,6 +407,9 @@ impl Machine {
                         rebuilds: units.rebuilds.remove(&frame).unwrap_or(0),
                     },
                 );
+                if let Some(entry) = units.table_entry(frame) {
+                    *entry = handle + 1;
+                }
                 page.offsets.contains(&offset).then_some(handle)
             }
         }

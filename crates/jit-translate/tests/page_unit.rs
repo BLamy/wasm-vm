@@ -180,7 +180,7 @@ fn engine() -> &'static Engine {
     })
 }
 
-type RunFn = TypedFunc<(i32, i64, i64, i64, i64, i64, i64), i64>;
+type RunFn = TypedFunc<(i32, i64, i64, i64, i64, i64, i64, i64, i64, i32), i64>;
 
 struct Unit {
     store: Store<()>,
@@ -770,6 +770,9 @@ fn drive(
                     inputs.store_ctx as i64,
                     inputs.pmp_rev as i64,
                     inputs.fetch_ctx as i64,
+                    0,
+                    0,
+                    0,
                 ),
             )
             .expect("no trap");

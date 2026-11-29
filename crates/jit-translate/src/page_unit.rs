@@ -45,11 +45,22 @@
 //!
 //! The fast TLB entry a probe finds is required to map a page lying wholly in RAM (a fast entry
 //! only ever does), so an aligned access in it needs no further range check.
+//!
+//! # Continuing in another page's unit (E4-T40c6)
+//!
+//! With a frame → unit table in the layout, a transfer to another virtual page probes that page's
+//! fetch entry; if it is live and its RAM frame has a unit, the unit writes the machine state back
+//! (registers, hits, PC), counts the continuation in exit cell 2, and tail-calls the other unit
+//! through the imported `env.table` with its retired count and last completed block, flagged as a
+//! continuation so the callee enters its first block like a later one (horizon, fetch entry, fetch
+//! hit). Otherwise it leaves at the boundary as before. Every unit's exit tail records its own frame
+//! in exit cell 1, so the turbo loop resolves a bail or code write against the unit that stopped.
 
 use alloc::vec;
 use alloc::vec::Vec;
 use wasm_emit::{
-    BlockType, ExportKind, FuncBuilder, FuncType, Limits, MemType, ModuleBuilder, ValType,
+    BlockType, ExportKind, FuncBuilder, FuncType, Limits, MemType, ModuleBuilder, RefType,
+    TableType, ValType,
 };
 use wasm_vm_core::decode::Instr;
 use wasm_vm_core::dispatch::{DecodedBlock, MicroOp, is_terminator};
@@ -72,6 +83,29 @@ const P_LOAD_CTX: u32 = 3;
 const P_STORE_CTX: u32 = 4;
 const P_PMP_REV: u32 = 5;
 const P_FETCH_CTX: u32 = 6;
+/// E4-T40c6: what a chained call carries in: the retired count so far, the last completed block's
+/// `ops << 40 | block << 48` (0: none yet), and 1 when the call is a continuation (its first block is
+/// then entered like any later block: horizon, fetch entry and fetch hit).
+const P_RET0: u32 = 7;
+const P_LAST0: u32 = 8;
+const P_CHAINED: u32 = 9;
+
+/// Module type indices: the probe's, then `run`'s.
+const T_RUN: u32 = 1;
+
+/// `run`'s parameters (see the module docs and `P_*`).
+const RUN_PARAMS: [ValType; 10] = [
+    ValType::I32,
+    ValType::I64,
+    ValType::I64,
+    ValType::I64,
+    ValType::I64,
+    ValType::I64,
+    ValType::I64,
+    ValType::I64,
+    ValType::I64,
+    ValType::I32,
+];
 
 /// Module function indices: the shared probe, then `run`.
 const F_PROBE: u32 = 0;
@@ -243,6 +277,8 @@ struct Emitter<'a> {
     cur: usize,
     /// Control frames opened inside the current block's code (each `if` adds one).
     cur_depth_bias: u32,
+    /// E4-T40c6: transfers to another virtual page continue in that page's unit when it has one.
+    chains: bool,
 }
 
 impl Emitter<'_> {
@@ -302,8 +338,8 @@ impl Emitter<'_> {
         self.f.i64_const(packed as i64);
         self.f.i64_add();
         self.f.local_set(self.exit_code);
-        // The shared tail is just outside the loop.
-        let d = self.depth(true) + 1;
+        // The shared tail follows `$out`, outside the loop and the chain block.
+        let d = self.depth(true) + 2;
         self.f.br(d);
     }
 
@@ -328,6 +364,10 @@ impl Emitter<'_> {
             self.f.i32_const(target_off as i32);
             self.f.local_set(self.off);
             let d = self.depth(true);
+            self.f.br(d);
+        } else if self.chains && !(0..PAGE as i64).contains(&target_off) {
+            // Another virtual page: continue in its unit if there is one (`$chain`).
+            let d = self.depth(true) + 1;
             self.f.br(d);
         } else {
             let d = self.depth(false);
@@ -357,7 +397,12 @@ impl Emitter<'_> {
         self.f.br(d);
         self.cur_depth_bias -= 1;
         self.f.end();
-        let d = self.depth(false);
+        // Another virtual page: continue in its unit if there is one (`$chain`).
+        let d = if self.chains {
+            self.depth(true) + 1
+        } else {
+            self.depth(false)
+        };
         self.f.br(d);
     }
 
@@ -1076,16 +1121,7 @@ fn run_function(
     preload: u32,
     writeback: u32,
 ) -> (FuncBuilder, u32, u32) {
-    let params = [
-        ValType::I32,
-        ValType::I64,
-        ValType::I64,
-        ValType::I64,
-        ValType::I64,
-        ValType::I64,
-        ValType::I64,
-    ];
-    let mut f = FuncBuilder::new(&params);
+    let mut f = FuncBuilder::new(&RUN_PARAMS);
     let mut xr = [0u32; 32];
     for slot in xr.iter_mut().skip(1) {
         *slot = f.local(ValType::I64);
@@ -1147,6 +1183,7 @@ fn run_function(
         nblocks: chosen.len(),
         cur: 0,
         cur_depth_bias: 0,
+        chains: layout.unit_table.is_some(),
     };
 
     // The registers the code uses.
@@ -1200,11 +1237,19 @@ fn run_function(
     em.f.i64_extend_i32_u();
     em.f.i64_add();
     em.f.local_set(next);
-    em.f.i32_const(1);
+    // A continuation carries the retired count and the last completed block in, and enters its
+    // first block like a later one.
+    em.f.local_get(P_RET0);
+    em.f.local_set(ret);
+    em.f.local_get(P_LAST0);
+    em.f.local_set(last);
+    em.f.local_get(P_CHAINED);
+    em.f.i32_eqz();
     em.f.local_set(first);
 
     let n = chosen.len();
     em.f.block(BlockType::Empty); // $out: the shared tail follows it
+    em.f.block(BlockType::Empty); // $chain: continue in another page's unit (E4-T40c6)
     em.f.loop_(BlockType::Empty);
     em.f.block(BlockType::Empty); // the boundary exit
     for _ in 0..n {
@@ -1233,10 +1278,101 @@ fn run_function(
     em.f.local_get(last);
     em.f.i64_or();
     em.f.local_set(exit_code);
-    em.f.br(1);
+    em.f.br(2);
     em.f.end(); // loop
+    em.f.end(); // $chain: `next` is in another virtual page
+    if let Some(table) = layout.unit_table {
+        em.f.block(BlockType::Empty); // $nochain
+        // The target page's fetch entry: live (its hit is the callee's to count), and the RAM frame
+        // it maps to has a unit.
+        em.f.local_get(next);
+        em.f.i64_const(12);
+        em.f.i64_shr_u();
+        em.f.local_tee(v);
+        em.f.local_get(P_FETCH_CTX);
+        em.f.local_get(P_PMP_REV);
+        em.f.i64_const(KIND_FETCH as i64);
+        em.f.call(F_PROBE);
+        em.f.drop(); // arch
+        em.f.local_set(s); // ram_add
+        em.f.i32_eqz();
+        em.f.br_if(0);
+        // frame index = ((v << 12) + ram_add) >> 12, below the table's length
+        em.f.local_get(v);
+        em.f.i64_const(12);
+        em.f.i64_shl();
+        em.f.local_get(s);
+        em.f.i64_add();
+        em.f.i64_const(12);
+        em.f.i64_shr_u();
+        em.f.local_tee(a);
+        em.f.i64_const(i64::from(table.frames));
+        em.f.i64_ge_u();
+        em.f.br_if(0);
+        em.f.local_get(a);
+        em.f.i32_wrap_i64();
+        em.f.i32_const(2);
+        em.f.i32_shl();
+        em.f.i32_const(addr(table.addr));
+        em.f.i32_add();
+        em.f.i32_load(2, 0);
+        em.f.local_tee(e);
+        em.f.i32_eqz();
+        em.f.br_if(0);
+        // Leave the machine as the callee expects it: registers, the hit count, the PC.
+        tail_state(&mut em, writeback, layout, next);
+        // count the continuation (exit cell 2)
+        em.f.i32_const(addr(layout.exit_cell + 16));
+        em.f.i32_const(addr(layout.exit_cell + 16));
+        em.f.i64_load(3, 0);
+        em.f.i64_const(1);
+        em.f.i64_add();
+        em.f.i64_store(3, 0);
+        em.f.local_get(next);
+        em.f.i32_wrap_i64();
+        em.f.i32_const(PAGE as i32 - 1);
+        em.f.i32_and();
+        for p in [
+            P_BUDGET,
+            P_HORIZON,
+            P_LOAD_CTX,
+            P_STORE_CTX,
+            P_PMP_REV,
+            P_FETCH_CTX,
+        ] {
+            em.f.local_get(p);
+        }
+        em.f.local_get(ret);
+        em.f.local_get(last);
+        em.f.i32_const(1);
+        em.f.local_get(e);
+        em.f.i32_const(1);
+        em.f.i32_sub();
+        em.f.return_call_indirect(T_RUN, 0);
+        em.f.end(); // $nochain: leave at the boundary
+    }
+    em.f.local_get(next);
+    em.f.local_set(exit_pc);
+    em.f.local_get(ret);
+    em.f.i64_const(i64::from(UNIT_BOUNDARY) << 32);
+    em.f.i64_or();
+    em.f.local_get(last);
+    em.f.i64_or();
+    em.f.local_set(exit_code);
     em.f.end(); // $out
-    // The shared tail: registers, the hit count, the PC, the result.
+    // The shared tail: registers, the hit count, the PC, which unit the call ended in, the result.
+    tail_state(&mut em, writeback, layout, exit_pc);
+    em.f.i32_const(addr(layout.exit_cell + 8));
+    em.f.i64_const(frame as i64);
+    em.f.i64_store(3, 0);
+    em.f.local_get(exit_code);
+    let (used, written) = (em.used, em.written);
+    (em.f, used, written)
+}
+
+/// Store the registers in `writeback`, add the call's TLB hits to the counter, and store the PC
+/// from local `pc`.
+fn tail_state(em: &mut Emitter<'_>, writeback: u32, layout: &TurboLayout, pc: u32) {
     for r in 1..32u8 {
         if writeback & (1 << r) != 0 {
             em.f.i32_const(addr(layout.xregs + 8 * u32::from(r)));
@@ -1247,15 +1383,12 @@ fn run_function(
     em.f.i32_const(addr(layout.tlb.hits as u32));
     em.f.i32_const(addr(layout.tlb.hits as u32));
     em.f.i64_load(3, 0);
-    em.f.local_get(hits);
+    em.f.local_get(em.hits);
     em.f.i64_add();
     em.f.i64_store(3, 0);
     em.f.i32_const(addr(layout.pc));
-    em.f.local_get(exit_pc);
+    em.f.local_get(pc);
     em.f.i64_store(3, 0);
-    em.f.local_get(exit_code);
-    let (used, written) = (em.used, em.written);
-    (em.f, used, written)
 }
 
 /// Compile the blocks of physical page `frame` (each must lie in it) for `layout`. Blocks whose
@@ -1309,18 +1442,8 @@ pub fn compile_page(
         &[ValType::I64, ValType::I64, ValType::I64, ValType::I64],
         &[ValType::I32, ValType::I64, ValType::I64],
     ));
-    let run_ty = module.add_type(FuncType::new(
-        &[
-            ValType::I32,
-            ValType::I64,
-            ValType::I64,
-            ValType::I64,
-            ValType::I64,
-            ValType::I64,
-            ValType::I64,
-        ],
-        &[ValType::I64],
-    ));
+    let run_ty = module.add_type(FuncType::new(&RUN_PARAMS, &[ValType::I64]));
+    debug_assert_eq!(run_ty, T_RUN);
     module.import_memory(
         "env",
         "mem",
@@ -1328,6 +1451,17 @@ pub fn compile_page(
             limits: Limits::new(0),
         },
     );
+    if layout.unit_table.is_some() {
+        // E4-T40c6: the table the units' `run`s sit in, for continuing in another page's unit.
+        module.import_table(
+            "env",
+            "table",
+            TableType {
+                elem: RefType::FuncRef,
+                limits: Limits::new(0),
+            },
+        );
+    }
     let probe = module.add_function(probe_ty);
     debug_assert_eq!(probe, F_PROBE);
     let func = module.add_function(run_ty);

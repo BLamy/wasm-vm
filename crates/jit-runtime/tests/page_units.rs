@@ -195,7 +195,8 @@ fn build_with(
             .expect("wasmtime")
             .with_store_limit(limit);
         let base = host.base();
-        m.set_page_unit_host(Some(Box::new(host)), 2, base);
+        // In the arena: the machine's frame → unit table is read by units (E4-T40c6).
+        in_arena(|| m.set_page_unit_host(Some(Box::new(host)), 2, base));
     }
     m
 }
@@ -237,6 +238,7 @@ fn compare(a: &mut Machine, b: &mut Machine, at: &str) {
 
 struct Run {
     invalidated: u64,
+    chains: u64,
     calls: u64,
     unit_retired: u64,
     total_retired: u64,
@@ -269,6 +271,7 @@ fn race_ref(a: &mut Machine, b: &mut Machine, exit: u64, budgets: &[u64], label:
     let stats = b.page_unit_stats().expect("units on");
     Run {
         invalidated: stats.invalidated,
+        chains: stats.chains,
         calls,
         unit_retired: stats.retired,
         total_retired: b.irq_stats().retired,
@@ -299,13 +302,20 @@ fn compiled_c_runs_the_same_with_units_at_every_budget() {
             let label = format!("work.bin {mode:?} budgets {budgets:?}");
             let r = race(a, b, EXIT, budgets, &label);
             eprintln!(
-                "{label}: {} calls, {} of {} retired through units",
-                r.calls, r.unit_retired, r.total_retired
+                "{label}: {} calls, {} of {} retired through units, {} chains",
+                r.calls, r.unit_retired, r.total_retired, r.chains
             );
             // Whole blocks only fit large budgets; with budgets of a few instructions most of the
             // work is interpreted, but units still run.
             let majority =
                 budgets.iter().all(|&b| b >= 1000) || budgets.len() > 3 && budgets[3] >= 1000;
+            // E4-T40c6: the program's functions sit on four pages; with large budgets units continue in
+            // each other instead of returning to the turbo loop at every page change.
+            assert!(
+                !majority || r.chains > 50,
+                "{label}: only {} chains",
+                r.chains
+            );
             assert!(
                 r.unit_retired > 0 && (!majority || r.unit_retired * 2 > r.total_retired),
                 "{label}: units ran {} of {}",

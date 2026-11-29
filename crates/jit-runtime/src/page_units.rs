@@ -26,7 +26,7 @@ use wasm_vm_core::turbo_jit::TurboLayout;
 use wasm_vm_core::turbo_units::{CompiledPage, PageUnitHost, UnitArgs};
 use wasmtime::{
     Config, Engine, Instance, LinearMemory, Memory, MemoryCreator, MemoryType, Module, Store,
-    TypedFunc,
+    Table, TypedFunc,
 };
 
 /// The arena's size: guest RAM and the rest of a machine must fit (a wasm32 memory is at most
@@ -180,13 +180,14 @@ unsafe impl MemoryCreator for ArenaCreator {
     }
 }
 
-type RunFn = TypedFunc<(i32, i64, i64, i64, i64, i64, i64), i64>;
+type RunFn = TypedFunc<(i32, i64, i64, i64, i64, i64, i64, i64, i64, i32), i64>;
 
 /// Page units under wasmtime, in the arena (see the module docs).
 pub struct WasmtimePageUnits {
     engine: Engine,
     store: Store<()>,
     memory: Memory,
+    table: Table,
     units: Vec<Option<RunFn>>,
     free: Vec<u32>,
     /// Instances in `store` (a store never frees one), and how many times it was replaced.
@@ -200,7 +201,7 @@ pub struct WasmtimePageUnits {
 /// store takes over (the machine compiles its hot pages again).
 const STORE_INSTANCES: usize = 9_000;
 
-fn arena_store(engine: &Engine) -> anyhow::Result<(Store<()>, Memory)> {
+fn arena_store(engine: &Engine) -> anyhow::Result<(Store<()>, Memory, Table)> {
     let mut store = Store::new(engine, ());
     let pages = u32::try_from(ARENA_BYTES >> 16)?;
     let mut provider = wasm_emit::ModuleBuilder::new();
@@ -208,6 +209,12 @@ fn arena_store(engine: &Engine) -> anyhow::Result<(Store<()>, Memory)> {
         limits: wasm_emit::Limits::bounded(pages, pages),
     });
     provider.export("mem", wasm_emit::ExportKind::Memory, index);
+    // E4-T40c6: the table units call each other through (`env.table`); unit `h`'s run is entry `h`.
+    let table = provider.add_table(wasm_emit::TableType {
+        elem: wasm_emit::RefType::FuncRef,
+        limits: wasm_emit::Limits::new(0),
+    });
+    provider.export("table", wasm_emit::ExportKind::Table, table);
     let provider = Module::new(engine, provider.finish())?;
     let provider = Instance::new(&mut store, &provider, &[])?;
     let memory = provider
@@ -217,7 +224,10 @@ fn arena_store(engine: &Engine) -> anyhow::Result<(Store<()>, Memory)> {
         memory.data_ptr(&store) as usize == arena_base(),
         "the units' memory is not the arena"
     );
-    Ok((store, memory))
+    let table = provider
+        .get_table(&mut store, "table")
+        .ok_or_else(|| anyhow::anyhow!("provider exports no table"))?;
+    Ok((store, memory, table))
 }
 
 impl WasmtimePageUnits {
@@ -231,12 +241,15 @@ impl WasmtimePageUnits {
         // Units are large straight-line functions compiled once per hot page; natively the
         // optimizer's time dominates a run, and the code it would improve is not what is measured.
         config.cranelift_opt_level(wasmtime::OptLevel::None);
+        // E4-T40c6: a unit continues in another page's unit with `return_call_indirect`.
+        config.wasm_tail_call(true);
         let engine = Engine::new(&config)?;
-        let (store, memory) = arena_store(&engine)?;
+        let (store, memory, table) = arena_store(&engine)?;
         Ok(WasmtimePageUnits {
             engine,
             store,
             memory,
+            table,
             units: Vec::new(),
             free: Vec::new(),
             instances: 1,
@@ -267,9 +280,10 @@ impl PageUnitHost for WasmtimePageUnits {
     ) -> Option<CompiledPage> {
         let unit = compile_page(frame, blocks, layout)?;
         if self.instances >= self.store_limit {
-            let (store, memory) = arena_store(&self.engine).expect("a fresh unit store");
+            let (store, memory, table) = arena_store(&self.engine).expect("a fresh unit store");
             self.store = store;
             self.memory = memory;
+            self.table = table;
             self.units.clear();
             self.free.clear();
             self.instances = 1;
@@ -277,11 +291,18 @@ impl PageUnitHost for WasmtimePageUnits {
         }
         self.instances += 1;
         let module = Module::new(&self.engine, &unit.wasm).expect("a page unit compiles");
-        let instance = Instance::new(&mut self.store, &module, &[self.memory.into()])
-            .expect("a page unit instantiates");
-        let run: RunFn = instance
-            .get_typed_func(&mut self.store, "run")
+        // A unit that may continue in others imports the table as well as the memory.
+        let imports: Vec<wasmtime::Extern> = if module.imports().len() == 2 {
+            vec![self.memory.into(), self.table.into()]
+        } else {
+            vec![self.memory.into()]
+        };
+        let instance =
+            Instance::new(&mut self.store, &module, &imports).expect("a page unit instantiates");
+        let func = instance
+            .get_func(&mut self.store, "run")
             .expect("a page unit exports run");
+        let run: RunFn = func.typed(&self.store).expect("run has the unit signature");
         let handle = match self.free.pop() {
             Some(h) => {
                 self.units[h as usize] = Some(run);
@@ -292,6 +313,24 @@ impl PageUnitHost for WasmtimePageUnits {
                 (self.units.len() - 1) as u32
             }
         };
+        // Entry `handle` of the table is this unit's run (other units call it there).
+        let size = self.table.size(&self.store);
+        if u64::from(handle) >= size {
+            self.table
+                .grow(
+                    &mut self.store,
+                    u64::from(handle) + 1 - size,
+                    wasmtime::Ref::Func(None),
+                )
+                .expect("the unit table grows");
+        }
+        self.table
+            .set(
+                &mut self.store,
+                u64::from(handle),
+                wasmtime::Ref::Func(Some(func)),
+            )
+            .expect("a unit enters the table");
         Some(CompiledPage {
             handle,
             offsets: unit.offsets,
@@ -313,6 +352,9 @@ impl PageUnitHost for WasmtimePageUnits {
                 args.inputs.store_ctx as i64,
                 args.inputs.pmp_rev as i64,
                 args.inputs.fetch_ctx as i64,
+                0,
+                0,
+                0,
             ),
         )
         .expect("a page unit does not trap") as u64
@@ -325,5 +367,9 @@ impl PageUnitHost for WasmtimePageUnits {
 
     fn epoch(&self) -> u64 {
         self.epoch
+    }
+
+    fn chains(&self) -> bool {
+        true
     }
 }

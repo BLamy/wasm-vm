@@ -1,0 +1,67 @@
+head 0ae92010b
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 1.40s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 68.28s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+thread 'tests::unexpected_engine_trap_after_mmio_fails_closed_without_register_commit' (41296502) panicked at crates/jit-runtime/src/lib.rs:1016:21:
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+restore: units retired 70866 before the restore, 354156 in all; PageUnitStats { compiled: 21, declined: 0, invalidated: 16, calls: 243, retired: 354156, exit_boundary: 241, exit_bail: 2, exit_code_write: 0, empty: 17, chains: 0, resets: 1 }
+cache replaced: units retired 70892 before, 333210 in all; PageUnitStats { compiled: 83, declined: 0, invalidated: 43, calls: 244, retired: 333210, exit_boundary: 241, exit_bail: 3, exit_code_write: 0, empty: 13, chains: 0, resets: 42 }
+old-generation code page, budgets [1, 2, 3, 5]: PageUnitStats { compiled: 1, declined: 0, invalidated: 0, calls: 2999, retired: 0, exit_boundary: 2999, exit_bail: 0, exit_code_write: 0, empty: 2999, chains: 0, resets: 0 }
+old-generation code page, budgets [40, 7, 1000]: PageUnitStats { compiled: 2, declined: 0, invalidated: 0, calls: 3000, retired: 6752, exit_boundary: 46, exit_bail: 0, exit_code_write: 2954, empty: 45, chains: 0, resets: 0 }
+old-generation code page, budgets [100000]: PageUnitStats { compiled: 2, declined: 0, invalidated: 0, calls: 3000, retired: 87996, exit_boundary: 1, exit_bail: 0, exit_code_write: 2999, empty: 0, chains: 0, resets: 0 }
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.99s
+A stats Some(PageUnitStats { compiled: 0, declined: 0, invalidated: 0, calls: 0, retired: 0, exit_boundary: 0, exit_bail: 0, exit_code_write: 0, empty: 0, chains: 0, resets: 0 })
+B stats PageUnitStats { compiled: 1, declined: 0, invalidated: 0, calls: 1, retired: 29997, exit_boundary: 1, exit_bail: 0, exit_code_write: 0, empty: 0, chains: 0, resets: 0 } callbacks 0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+alias [1000000]: PageUnitStats { compiled: 2, declined: 0, invalidated: 0, calls: 2, retired: 999988, exit_boundary: 2, exit_bail: 0, exit_code_write: 0, empty: 0, chains: 0, resets: 0 } of 1000010
+alias [64, 1000, 5, 100000]: PageUnitStats { compiled: 2, declined: 0, invalidated: 0, calls: 6, retired: 101037, exit_boundary: 6, exit_bail: 0, exit_code_write: 0, empty: 2, chains: 0, resets: 0 } of 101079
+moved: units retired 70866 before the move, 333246 in all; PageUnitStats { compiled: 20, declined: 0, invalidated: 15, calls: 236, retired: 333246, exit_boundary: 235, exit_bail: 1, exit_code_write: 0, empty: 13, chains: 0, resets: 1 }
+swapped: PageUnitStats { compiled: 24, declined: 0, invalidated: 19, calls: 235, retired: 333254, exit_boundary: 233, exit_bail: 2, exit_code_write: 0, empty: 13, chains: 0, resets: 2 } / PageUnitStats { compiled: 24, declined: 0, invalidated: 19, calls: 383, retired: 617973, exit_boundary: 381, exit_bail: 2, exit_code_write: 0, empty: 23, chains: 0, resets: 2 }
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.94s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.66s
+work.bin Machine budgets [1, 2, 3, 7]: 75824 calls, 14967 of 246434 retired through units, 9 chains
+work.bin Machine budgets [64, 1000, 5, 100000]: 12 calls, 302397 of 303213 retired through units, 85 chains
+work.bin Machine budgets [1000000]: 1 calls, 999271 of 1000006 retired through units, 85 chains
+work.bin Supervisor budgets [1, 2, 3, 7]: 75824 calls, 14967 of 246438 retired through units, 9 chains
+work.bin Supervisor budgets [64, 1000, 5, 100000]: 12 calls, 302397 of 303217 retired through units, 85 chains
+work.bin Supervisor budgets [1000000]: 1 calls, 999271 of 1000010 retired through units, 85 chains
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 152.21s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.62s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test-riscv exit 0

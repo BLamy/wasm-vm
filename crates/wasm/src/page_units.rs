@@ -17,7 +17,7 @@ use wasm_vm_core::turbo_units::{CompiledPage, PageUnitHost, UnitArgs};
 /// (bounds the table and the engine's compiled code).
 pub const MAX_UNITS: usize = 4096;
 
-type RunFn = unsafe extern "C" fn(i32, i64, i64, i64, i64, i64, i64) -> i64;
+type RunFn = unsafe extern "C" fn(i32, i64, i64, i64, i64, i64, i64, i64, i64, i32) -> i64;
 
 pub struct BrowserPageUnits {
     table: WebAssembly::Table,
@@ -34,6 +34,8 @@ impl BrowserPageUnits {
         let table: WebAssembly::Table = wasm_bindgen::function_table().unchecked_into();
         let env = Object::new();
         Reflect::set(&env, &JsValue::from_str("mem"), &wasm_bindgen::memory())?;
+        // E4-T40c6: units continue in each other through this module's own table.
+        Reflect::set(&env, &JsValue::from_str("table"), &table)?;
         let imports = Object::new();
         Reflect::set(&imports, &JsValue::from_str("env"), &env)?;
         Ok(Self {
@@ -97,8 +99,15 @@ impl PageUnitHost for BrowserPageUnits {
                 args.inputs.store_ctx as i64,
                 args.inputs.pmp_rev as i64,
                 args.inputs.fetch_ctx as i64,
+                0,
+                0,
+                0,
             ) as u64
         }
+    }
+
+    fn chains(&self) -> bool {
+        true
     }
 
     fn release(&mut self, handle: u32) {
