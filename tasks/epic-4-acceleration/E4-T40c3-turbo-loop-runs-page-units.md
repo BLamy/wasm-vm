@@ -3,7 +3,7 @@ id: E4-T40c3
 epic: 4
 title: The turbo loop runs compiled page units
 priority: 0.387692
-status: in-progress
+status: implemented
 depends_on: [E4-T40c2]
 estimate: S
 risk: high
@@ -146,3 +146,26 @@ Commands: `cargo test -p wasm-vm-jit-runtime --test page_units --release` (4 pas
 --test retirement_capture_verifier`; promoted tests above; `cargo build --release -p wasm-vm-cli`;
 `UNITS=256 IMAGE=… bash tools/perf/turbo-equivalence.sh 300000000` (fresh) and 100000000 (coverage and S2
 sabotage binaries); `cargo fmt --all --check`; `cargo clippy --release` on both promoted test targets.
+
+### 2026-11-28 — worker — round 2 (response to the refutation)
+
+Commit `6b1055db9`. Runtime change, so the high-risk submission was rerun at this exact head (release CLI built
+after the commit from a tree with no other changes to crates/ or tools/perf; the logs record head and binary time).
+
+- Blocking finding (zero-record sink loses callbacks with units off) — fixed: `run_turbo` takes the unit-capture
+  path for a `wants_records() == false` sink only when `self.page_units.is_some()`. The verifier's
+  `crates/core/tests/e4_t40c3_verifier_false_sink.rs` passes.
+- Horizon test that could not fail — `the_timer_horizon_stops_units_where_it_stops_the_loop` now runs in M-mode
+  with the machine timer interrupt enabled and taken: a handler re-arms `mtimecmp = mtime + 137` and counts
+  interrupts in RAM (364 and 223 taken in the two runs, asserted > 50). Sabotage: deleting
+  `tally.retired += retired` now fails it (PC mismatch at the first call).
+- Unreachable exits settle — both now call `turbo_settle` before returning `Exit` (with a debug assertion).
+- Exact-head evidence — `evidence/e4-t40c3/turbo-equivalence-units-round2.log` (EQUIVALENT, 2 B, units 81.3 %,
+  same retired count and state digest `13965c3c…63db63` as turbo and ordinary) and
+  `evidence/e4-t40c3/decoded-cache-equivalence-units-round2.log` (CACHE-INDEPENDENT, 81.3 / 91.3 / 96.3 %).
+- Tests (`evidence/e4-t40c3/tests-round2.log`): jit-runtime all suites incl. page_units and the verifier's
+  invalidation tests, jit-translate all, the false-sink test, `make test-riscv` exit 0 — all pass. Core lib:
+  511 pass; `gpu_transfer_full_frame_native_budget` measured 5.03 ms against its 5 ms wall-clock limit on this
+  loaded host (it also failed without this task's changes earlier in this session; GPU transfer code is
+  untouched). fmt, clippy (core --lib, wasm --lib, cli --bins, jit-runtime/jit-translate --all-targets) and the
+  four zicsr-stub checks are clean.
