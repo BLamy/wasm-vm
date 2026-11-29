@@ -3,7 +3,7 @@ id: E4-T40c3
 epic: 4
 title: The turbo loop runs compiled page units
 priority: 0.387692
-status: implemented
+status: verified
 depends_on: [E4-T40c2]
 estimate: S
 risk: high
@@ -169,3 +169,47 @@ after the commit from a tree with no other changes to crates/ or tools/perf; the
   loaded host (it also failed without this task's changes earlier in this session; GPU transfer code is
   untouched). fmt, clippy (core --lib, wasm --lib, cli --bins, jit-runtime/jit-translate --all-targets) and the
   four zicsr-stub checks are clean.
+
+### 2026-11-28 — verifier (round 2) — VERDICT: verified
+
+Fresh session; wrote none of this code. Incremental scope `git diff 9c307b4b9..6b1055db9` (web/dist ignored):
+only `crates/core/src/turbo.rs` (the `run_turbo` zero-record-sink gate; `turbo_settle` before the two
+unreachable `Exit` arms) and `crates/jit-runtime/tests/page_units.rs` (horizon test) changed. Round-1 HELD
+results P5–P9 and COLD carry forward (their code is untouched); P2's method is rerun below at the current head.
+
+- R1 blocking finding (P1) — HELD. `cargo test -p wasm-vm-core --release --test e4_t40c3_verifier_false_sink`:
+  1 passed. With a host installed, a zero-record sink still runs units: the round-2 desktop logs (CLI counter-only
+  path) show `page units … retired=1624944775 share=81.3%`, and my 300M rerun below shows retired=241785258.
+- R2 horizon test falsifies — HELD. Sabotage S2 (line 337 `tally.retired += retired;` deleted) →
+  `the_timer_horizon_stops_units_where_it_stops_the_loop` FAILS at the first call ("timer every 137 ticks from 500
+  call 1 (budget 50000) at 0x80013024: PC", left 2147561508 / right 2147561512, page_units.rs:204). Restored from a
+  copy; `git diff -- crates` empty afterwards. Unsabotaged: 4 passed, 364 / 223 interrupts taken,
+  197176/202651 and 199136/202792 retired through units.
+- R3 exact-head evidence (P3) — HELD. Commit `6b1055db9` at 21:44:14; both round-2 logs record `head 6b1055db9`,
+  binary 21:48:34 (after the commit); only evidence/task files changed between `6b1055db9` and `2efd760bd`.
+  Bounded rerun: `cargo build --release -p wasm-vm-cli` at `2efd760bd` (binary 22:40:03), `UNITS=256
+  IMAGE=target/e5-t46/image-sway2/replay-desktop.ext4 bash tools/perf/turbo-equivalence.sh 300000000
+  target/units-eq-verify` → `EQUIVALENT`; turbo = ordinary fnv `598964cb68d9a1a6`, all three `trace
+  retired=299969291`, `state sha256=9b68d2a1…6ab0cc` (identical to round-1's 300M digests), units compiled=3110
+  calls=16492956 retired=241785258 share=80.6% code_write=0
+  (`evidence/e4-t40c3/verifier/round2-turbo-equivalence-units-300M.log`).
+- R4 `gpu_transfer_full_frame_native_budget` — waived (environment). `crates/core/src/dev/virtio/gpu/resources.rs`
+  is not in this task's diff (`d3814693e..6b1055db9`); the test asserts a 5 ms wall-clock bound on a 1280×800
+  copy. Three runs at this head: 5.43 ms FAIL, then pass, pass — host-load flake, not this change.
+- R5 gates — HELD. `cargo fmt --all --check` clean; `cargo clippy --release -- -D warnings` on `-p wasm-vm-core
+  --lib`, `-p wasm-vm-jit-runtime --all-targets`, `-p wasm-vm-cli --bins` clean; `--test page_units` 4 passed;
+  `--test e4_t40c3_verifier_invalidation` 4 passed.
+- R6 novel attack on the gate — HELD. Predicted: (A) host installed + observing sink (`wants_records()` true):
+  every callback, records equal to a no-host control, units never run; (B) host + zero-record sink: units run,
+  final hart equal to control; (C) host removed via `set_page_unit_host(None, …)` after units ran: a zero-record
+  sink regains every callback, records equal to the control's suffix. Observed: A stats calls=0 retired=0 with
+  30,000 equal records; B compiled=1 retired=29997, hart equal; C 15,000 callbacks, records equal, hart equal.
+  Sabotage (gate reverted to round-1 `if !sink.wants_records()`): C fails ("C callbacks after host removal");
+  restored, `git diff -- crates/core` empty.
+- Unreachable-exit settles — HELD by reading: both arms call `turbo_settle(deferred)` before `UnitRun::Exit`,
+  with `debug_assert!(false, …)`; unreachable by contract, so waived from execution coverage.
+- SUITE: promoted `crates/jit-runtime/tests/e4_t40c3_verifier_sink_gate.rs` (green; red with the gate
+  reverted; `evidence/e4-t40c3/verifier/round2-sink-gate-test.log`).
+
+Commands: those above, plus `cargo test -p wasm-vm-core --lib --release gpu_transfer_full_frame_native_budget`
+(×3) and `cargo test -p wasm-vm-jit-runtime --test e4_t40c3_verifier_sink_gate --release`.
