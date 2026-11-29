@@ -24,7 +24,7 @@ unit calls; in the browser's named profile `turbo_unit` alone was ~14% of the wo
 When a lookup finds the block's page still counting (or its entry missing from the page's unit), the block
 skips its next `S` entries with a single decrement, and each lookup counts `S + 1` entries (page count and
 unit misses), so thresholds keep their meaning. `S = min(threshold / 64, 63)` — 0 below a threshold of
-128, so small thresholds (the tests', the CLI's 256 → 4) behave as before or nearly. Skipping can only
+64 (corrected after verification: 64–127 give 1), so small thresholds (the tests', the CLI's 256 → 4) behave as before or nearly. Skipping can only
 delay when a unit takes over; units never change guest-visible state.
 
 ## Deterministic acceptance

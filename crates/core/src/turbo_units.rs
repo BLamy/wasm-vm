@@ -294,7 +294,7 @@ impl PageUnits {
 }
 
 /// E4-T40c12: lookups a block of a still-counting page skips: a 64th of the threshold, at most 63
-/// (none below a threshold of 128, so small thresholds count every entry exactly).
+/// (none below a threshold of 64, so small thresholds count every entry exactly).
 fn unit_skip(threshold: u32) -> u32 {
     (threshold / 64).min(63)
 }

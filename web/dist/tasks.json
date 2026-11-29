@@ -1,7 +1,7 @@
 {
   "generated": "tools/gen-tasks-json.py",
   "headline": {
-    "verified": 605,
+    "verified": 606,
     "total": 834
   },
   "epics": [
@@ -16398,7 +16398,7 @@
       "epicKey": "4",
       "title": "Blocks of uncompiled pages skip the page-unit lookup between counts",
       "priority": null,
-      "status": "in-progress",
+      "status": "verified",
       "depends_on": [
         "E4-T40c4"
       ],
@@ -16406,18 +16406,28 @@
       "estimate": "S",
       "capstone": false,
       "goal": "",
-      "boundary": "## Boundary\n\n`crates/core`: `DecodedBlock` gains a skip countdown (`unit_skip`, derived host state, never serialized).\nWhen a lookup finds the block's page still counting (or its entry missing from the page's unit), the block\nskips its next `S` entries with a single decrement, and each lookup counts `S + 1` entries (page count and\nunit misses), so thresholds keep their meaning. `S = min(threshold / 64, 63)` — 0 below a threshold of\n128, so small thresholds (the tests', the CLI's 256 → 4) behave as before or nearly. Skipping can only\ndelay when a unit takes over; units never change guest-visible state.\n\n",
+      "boundary": "## Boundary\n\n`crates/core`: `DecodedBlock` gains a skip countdown (`unit_skip`, derived host state, never serialized).\nWhen a lookup finds the block's page still counting (or its entry missing from the page's unit), the block\nskips its next `S` entries with a single decrement, and each lookup counts `S + 1` entries (page count and\nunit misses), so thresholds keep their meaning. `S = min(threshold / 64, 63)` — 0 below a threshold of\n64 (corrected after verification: 64–127 give 1), so small thresholds (the tests', the CLI's 256 → 4) behave as before or nearly. Skipping can only\ndelay when a unit takes over; units never change guest-visible state.\n\n",
       "acceptanceContract": "## Deterministic acceptance\n\n- jit-translate / jit-runtime page-unit suites and the core turbo suite pass.\n- `UNITS=256 tools/perf/turbo-equivalence.sh` and `decoded-cache-equivalence.sh` at 2 B: EQUIVALENT.\n- `node tools/perf/browser-units-digest.mjs` on the built bundle (thresholds 2, 256, 131072): EQUIVALENT.\n- Browser, same machine, interleaved against the E4-T40c4 bundle at the default threshold: click present\n  median lower by a stated margin; `node -e`, key echo and idle not worse.\n\n",
       "criteria": [],
       "criteriaTotal": 0,
       "criteriaDone": 0,
-      "verificationLog": "",
+      "verificationLog": "### 2026-11-29 — worker — implemented (claim)\n\nCommit `352d9f52a` (crates/core: `dispatch.rs` field, `turbo_units.rs` skip/weight, `turbo.rs` gate at the\ntop of `turbo_unit`; web/dist rebuilt by the hook).\n\n- `evidence/e4-t40c12/tests.log` — jit-runtime, jit-translate `page_unit` and the core turbo suite (100)\n  pass; fmt and clippy (`--lib`) clean.\n- `evidence/e4-t40c12/turbo-equivalence-units.log` — warm desktop, 2 B instructions, units 256 (skip 4):\n  EQUIVALENT, trace `45559d4d1d274649`, state `558c3f8d…f0cc18` (identical to E4-T40c9/c10). Turbo-loop\n  block entries 119.2 M (123.4 M at E4-T40c9). Units: share 77.7% (unchanged), calls 38.3 M (41.2 M),\n  compiled 6,415 (4,975) and invalidated 5,019 (3,790) — more recompiles, since a lookup now adds 5 to a\n  compiled page's miss count at once.\n- `evidence/e4-t40c12/decoded-cache-equivalence-units.log` — EQUIVALENT at 4096 / 16384 / 262144,\n  CACHE-INDEPENDENT.\n- `evidence/e4-t40c12/browser-units-digest.log` — this commit's web/dist pkg on V8: interpreter reproduces\n  itself; thresholds 2 (skip 0), 256 (skip 4), 131072 (skip 63) all MATCH `168c4697…c0c3f4`; at 131072 units\n  retire 1,281 M of 1.5 B (1,274 M before — no starvation).\n- Browser, interleaved against the E4-T40c4 bundle (`evidence/e4-t40c12/sab-{skip,c4}-{1,2}.{json,log}`,\n  `--scenarios click,type,node --n 15`, default threshold 131072): click present median 152.3 / 149.8 ms\n  against 159.8 / 155.8 (≈5% faster); `node -e` 791 / 791 ms against 859 / 859 (≈8% faster); key echo\n  present 17.3 / 16.9 against 16.4 / 17.8 (parity, one frame). Unit counters over each session comparable\n  (calls 17.0 / 17.1 M vs 16.9 / 17.0 M).\n\nDemonstrates: with page units on, block entries into uncompiled pages no longer pay the page lookup, which\nmakes clicks and Node faster in the browser without changing guest-visible state or starving units.\n\n### 2026-11-29 — verifier — VERDICT: verified\n\nFresh session against `352d9f52a` (HEAD `382787fe4`; `git diff 352d9f52a HEAD -- crates web/dist` empty). Predictions\nwritten first: `evidence/e4-t40c12/verifier/predictions.md`.\n\n- P1 guest invisibility — HELD. The gate (`turbo.rs:293-298`) returns `UnitRun::NotRun` before `resv`, `page_units`,\n  `remaining_work`, `tally` or `deferred` are touched, and the caller's `NotRun` arm is a no-op. `grep -rn unit_skip\n  crates/` hits only dispatch.rs:353/444 (field, ctor), turbo.rs:294/296 (gate), turbo_units.rs:298/326/362 — no\n  snapshot, restore, digest or trace code reads it. Stale blocks: a dropped block only lingers in a successor memo\n  that is used only while `live` in the current generation; even if re-entered, a skip only delays a unit.\n- P2 skip only on Cold — HELD. Set only on the `Found::Cold` arm of `page_unit_for` (turbo_units.rs:361-364);\n  `Found::Unit`, layout-key mismatch and `Found::Compile` (incl. declined) never set it. Cold comes from counting\n  below threshold, a generation mismatch (slot released, recount from 0) or an entry offset missing from the unit\n  (misses += S+1). The last can re-arm the skip on a compiled page's off-unit entry forever — those entries were\n  Cold before too. More recompiles from weighted misses (native 256: 6,415 vs 4,975; browser 131072: 225 compiled /\n  59 invalidated) carry no stated budget and units retire *more* (1,281 M vs 1,274 M); not a finding.\n- P3 skip values — FAILED (literal), immaterial. `unit_skip(t) = (t/64).min(63)` is 1 for t = 64..127, so the\n  Boundary text, the `unit_skip` doc comment and the adversarial angle \"threshold < 128: skip 0\" are wrong for that\n  range (true below 64). No caller uses it (thresholds in tree: 2 in every test, 256 CLI, 131072 browser) and it is\n  guest-invisible: threshold 64 digest MATCH (below). Follow-up: say \"below 64\" in the comment, or gate on\n  `t < 128` if exact counting up to 127 is wanted. Not a refutation of the product claim.\n- P4 deterministic tests — HELD. `cargo test -p wasm-vm-core --lib --release turbo`: 100 passed\n  (`verifier/core-turbo.log`); `cargo test -p wasm-vm-jit-runtime --release`: all suites ok, 0 failed\n  (`verifier/jit-runtime.log`; the one ignored test was already ignored).\n- P5 browser digest — HELD. `node tools/perf/browser-units-digest.mjs web/dist/pkg 1500000000 2,256,131072`\n  (`verifier/browser-units-digest.log`): all three MATCH `168c4697…c0c3f4`, byte-identical stats to the worker's log;\n  units retire 1,281,433,501 of 1.5 B at 131072. web/dist/pkg wasm did change in `352d9f52a` (2812412 -> 2812577 B).\n- P6 novel attack — HELD. Same script at 700 M with thresholds 64 / 128 / 8192 (skips 1, 2, 63-capped;\n  `verifier/novel-digest-700M.log`): all MATCH `ae876486…3823ea`; units retire 673.8 / 669.6 / 640.3 M of 700 M.\n- P7 sabotage — HELD (with a sufficiency gap, now closed). Gate made to return `NotRun` without decrementing: the\n  whole existing `page_units` suite still passes (threshold 2 → skip 0, the gate is never armed), so nothing caught\n  starvation. Promoted `crates/jit-runtime/tests/e4_t40c12_verifier.rs` (thresholds 128/256/1024/8192, state equal\n  to a no-unit control after every 100k call, `compiled >= 1` and units retire > half) fails under the sabotage\n  (\"threshold 128: nothing compiled\", `verifier/sabotage-no-decrement.log`) and passes restored (units retire\n  32.70–32.89 M of 32.90 M; `verifier/promoted-test.log`). turbo.rs restored byte-exact; `git diff crates/core` empty.\n- P8 browser — HELD. One interleaved pair, quiet machine, served wasm hashes confirmed (:8163 = HEAD's\n  web/dist `a24242cd…`, :8160 = E4-T40c4 `b34c2b81…`), `--scenarios click,node --n 15`: click present median 152.1\n  vs 162.4 ms (6% faster), `node -e` 792.1 vs 845.8 ms (`verifier/sab-{skip,c4}-v1.{json,log}`). Consistent with\n  the worker's two pairs.\n- COVERAGE — every hunk executed: the gate's decrement path and the `Found::Cold` set (any threshold ≥ 64 run\n  above, sabotage proves the gate path is live), weighted `Counting`/`misses` (compiles and invalidations at 128+),\n  `unit_skip()` at every threshold. The field/ctor and `cfg_attr` are declarations (waived).\n- SUITE — promoted the deterministic starvation/equivalence test above. Discarded the browser numbers (machine\n  dependent, no budget beyond \"lower\").",
       "adversarial": "- A block whose page compiles while the block is skipping must still reach the unit (after at most `S`\n  entries) — the unit share of retired instructions must not collapse.\n- Page invalidation / generation change while blocks hold skip counts.\n- Threshold < 128: identical counting to before (skip 0).",
       "file": "tasks/epic-4-acceleration/E4-T40c12-unit-lookup-skip.md",
-      "activity": [],
-      "firstActivity": null,
-      "lastActivity": null,
-      "commitCount": 0
+      "activity": [
+        {
+          "date": "2026-11-29",
+          "commits": 3,
+          "labels": [
+            "E4-T40c12 verified: skip countdown guest-invisible, units not starved; promoted starvation test",
+            "E4-T40c12 implemented: claim and evidence",
+            "E4-T40c12: blocks of uncompiled pages skip the page-unit lookup between counts"
+          ]
+        }
+      ],
+      "firstActivity": "2026-11-29",
+      "lastActivity": "2026-11-29",
+      "commitCount": 3
     },
     {
       "id": "E4-T40c2",
