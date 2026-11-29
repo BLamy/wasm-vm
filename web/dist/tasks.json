@@ -2,7 +2,7 @@
   "generated": "tools/gen-tasks-json.py",
   "headline": {
     "verified": 601,
-    "total": 828
+    "total": 829
   },
   "epics": [
     {
@@ -16559,7 +16559,7 @@
       "epicKey": "4",
       "title": "Page units faster than the interpreter in the browser — direct in-page branches, cheaper entries",
       "priority": null,
-      "status": "in-progress",
+      "status": "pending",
       "depends_on": [
         "E4-T40c6"
       ],
@@ -16578,8 +16578,10 @@
       "activity": [
         {
           "date": "2026-11-29",
-          "commits": 2,
+          "commits": 4,
           "labels": [
+            "E5-T47 in progress: a Replay desktop kernel without the defconfig's debugging; E4-T40c7 back to pending",
+            "E4-T40c7 (progress): boxed unit state, direct in-page forward branches; no browser gain yet",
             "E4-T40c7 in progress",
             "E4-T40c7 pending: units must beat the interpreter in the browser; E4-T40c4 blocked on it"
           ]
@@ -16587,7 +16589,7 @@
       ],
       "firstActivity": "2026-11-29",
       "lastActivity": "2026-11-29",
-      "commitCount": 2
+      "commitCount": 4
     },
     {
       "id": "E4-T40d",
@@ -25509,6 +25511,41 @@
       "firstActivity": "2026-11-28",
       "lastActivity": "2026-11-28",
       "commitCount": 18
+    },
+    {
+      "id": "E5-T47",
+      "epic": "5",
+      "epicKey": "5",
+      "title": "Replay desktop kernel without the defconfig's debugging (generation 6)",
+      "priority": null,
+      "status": "in-progress",
+      "depends_on": [
+        "E5-T46"
+      ],
+      "decomposed_into": [],
+      "estimate": "S",
+      "capstone": false,
+      "goal": "",
+      "boundary": "## Boundary\n\nA second kernel artifact, `releases/kernel/6.6.63-nodebug` (`configs/wasm-vm-nodebug.config` merged after\n`wasm-vm.config`), used only by the Replay desktop: the desktop manifest's kernel, a new warm snapshot\n(generation 6) captured with it, `web/roadmap.js`. Other guests keep `6.6.63`.\n\n",
+      "acceptanceContract": "## Deterministic acceptance\n\nThe desktop boots from the new snapshot in the browser (online acceptance `tools/verify/e5-t43f-replay-desktop-online.mjs`\npasses), and `tools/perf/desktop-latency.mjs` (click, type, node; same bundle, generation 5 vs 6 interleaved)\nshows `node -e` faster with no other scenario slower.\n\n",
+      "criteria": [],
+      "criteriaTotal": 0,
+      "criteriaDone": 0,
+      "verificationLog": "",
+      "adversarial": "",
+      "file": "tasks/epic-5-the-window/E5-T47-replay-desktop-kernel-without-debug.md",
+      "activity": [
+        {
+          "date": "2026-11-29",
+          "commits": 1,
+          "labels": [
+            "E5-T47 in progress: a Replay desktop kernel without the defconfig's debugging; E4-T40c7 back to pending"
+          ]
+        }
+      ],
+      "firstActivity": "2026-11-29",
+      "lastActivity": "2026-11-29",
+      "commitCount": 1
     },
     {
       "id": "E5.5-T01a",
