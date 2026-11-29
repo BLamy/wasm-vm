@@ -139,6 +139,9 @@ pub(crate) struct PageUnits {
     /// Block entries into a page before it is compiled (and entries the unit misses before it is
     /// compiled again with the page's current blocks).
     threshold: u32,
+    /// E4-T40c12: entries a block of a still-counting page skips between lookups (0 for small
+    /// thresholds); each lookup then counts `skip + 1` entries, so the threshold keeps its meaning.
+    skip: u32,
     /// The base of the memory units run in (see [`TurboLayout`]).
     base: usize,
     pages: U64Map<Slot>,
@@ -190,6 +193,7 @@ impl PageUnits {
     /// `generation`.
     pub(crate) fn find(&mut self, frame: u64, offset: u16, generation: u64) -> Found {
         let threshold = self.threshold;
+        let weight = self.skip + 1;
         let epoch = self.host.epoch();
         let slot = self.pages.get_or_insert_with(frame, || Slot::Counting(0));
         // The host dropped every unit: this handle is gone (nothing to release).
@@ -199,7 +203,7 @@ impl PageUnits {
         }
         match slot {
             Slot::Counting(n) => {
-                *n = n.saturating_add(1);
+                *n = n.saturating_add(weight);
                 if *n >= threshold {
                     Found::Compile
                 } else {
@@ -222,7 +226,7 @@ impl PageUnits {
                 if offsets.binary_search(&offset).is_ok() {
                     return Found::Unit(*handle, *key);
                 }
-                *misses = misses.saturating_add(1);
+                *misses = misses.saturating_add(weight);
                 if *misses >= threshold.saturating_mul(1 << (*rebuilds).min(20)) {
                     let rebuilds = *rebuilds + 1;
                     self.release_slot(frame);
@@ -289,6 +293,12 @@ impl PageUnits {
     }
 }
 
+/// E4-T40c12: lookups a block of a still-counting page skips: a 64th of the threshold, at most 63
+/// (none below a threshold of 128, so small thresholds count every entry exactly).
+fn unit_skip(threshold: u32) -> u32 {
+    (threshold / 64).min(63)
+}
+
 #[cfg(not(feature = "zicsr-stub"))]
 impl Machine {
     /// Give the turbo loop a host for compiled page units (`None` turns them off). A page is
@@ -313,6 +323,7 @@ impl Machine {
             Box::new(PageUnits {
                 host,
                 threshold: threshold.max(1),
+                skip: unit_skip(threshold),
                 base,
                 pages: U64Map::new(),
                 rebuilds: U64Map::new(),
@@ -347,7 +358,10 @@ impl Machine {
         // has changed, before any of them runs.
         units.check_world(generation, self.unit_layout_key());
         match units.find(frame, offset, generation) {
-            Found::Cold => None,
+            Found::Cold => {
+                block.unit_skip.set(units.skip);
+                None
+            }
             Found::Unit(handle, key) => {
                 // The layout can move (a dirty epoch replaces the bitmap; tracking toggles).
                 if self.unit_layout_key() != key {

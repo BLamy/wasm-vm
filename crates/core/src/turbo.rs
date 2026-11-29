@@ -290,6 +290,12 @@ impl Machine {
         deferred: &mut Deferred,
     ) -> UnitRun {
         use crate::turbo_jit::{TurboInputs, UNIT_BAIL, UNIT_BOUNDARY, UNIT_CODE_WRITE, UnitExit};
+        // E4-T40c12: a block of a page still counting skips the page lookup for a while.
+        let skip = block.unit_skip.get();
+        if skip != 0 {
+            block.unit_skip.set(skip - 1);
+            return UnitRun::NotRun;
+        }
         // A unit's stores do not clear an LR/SC reservation.
         if self.hart.resv.is_some() {
             return UnitRun::NotRun;

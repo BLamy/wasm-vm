@@ -1,4 +1,4 @@
 // Generated from actual worker/Wasm runtime bytes; never hand edit.
-export const GPU_CHECKPOINT_BUILD_ID="01a4c1b63c6de6be9c6f4f470daafb8fc2b28b0be5d1cc5f97a3a58cd4d87b14";
-export const SOFTWARE_CHECKPOINT_WASM_SHA256="b34c2b816f3fcbccfc474a12dfe9ceacaf2a24ba2eda2d16f098e7285bddc0d7";
-export const SOFTWARE_CHECKPOINT_WASM_BYTES=2812412;
+export const GPU_CHECKPOINT_BUILD_ID="d8a97d6d4c7463b35a0904f61c27115ea8935f1eb5c8660b4419d27f9e76d283";
+export const SOFTWARE_CHECKPOINT_WASM_SHA256="a24242cdc396edb8d3ed7961b78dd666e962c11a2f74c978bb7bb423ba702ac0";
+export const SOFTWARE_CHECKPOINT_WASM_BYTES=2812577;
