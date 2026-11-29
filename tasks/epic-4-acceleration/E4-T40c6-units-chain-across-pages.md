@@ -3,7 +3,7 @@ id: E4-T40c6
 epic: 4
 title: Page units continue in the next page's unit inside wasm
 priority: 0.3876928
-status: pending
+status: in-progress
 depends_on: [E4-T40c5]
 estimate: S
 risk: high
