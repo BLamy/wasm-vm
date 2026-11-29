@@ -33,7 +33,7 @@ shows `node -e` faster with no other scenario slower.
 
 ### 2026-11-29 — worker — implemented (claim)
 
-Commit `cc08044f5` (kernel build plumbing in `1ccd…` "E5-T47 in progress": `tools/build-kernel.sh` KOUT/KFRAGMENT2,
+Commit `cc08044f5` (kernel build plumbing in `c788209f7`: `tools/build-kernel.sh` KOUT/KFRAGMENT2,
 `configs/wasm-vm-nodebug.config`).
 
 - Kernel: `releases/kernel/6.6.63-nodebug/{Image,System.map,config,SHA256SUMS}` (Image sha256 `fac5d459…7939e`),
