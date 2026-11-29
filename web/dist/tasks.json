@@ -16433,15 +16433,16 @@
       "activity": [
         {
           "date": "2026-11-28",
-          "commits": 1,
+          "commits": 2,
           "labels": [
+            "E4-T40c4 (blocked): browser page units, off by default; measured slower than the interpreter",
             "E4-T40c4 in progress"
           ]
         }
       ],
       "firstActivity": "2026-11-28",
       "lastActivity": "2026-11-28",
-      "commitCount": 1
+      "commitCount": 2
     },
     {
       "id": "E4-T40c5",
