@@ -4238,6 +4238,11 @@ impl WasmLinux {
                 &JsValue::from_f64(value as f64),
             );
         }
+        let _ = js_sys::Reflect::set(
+            &obj,
+            &JsValue::from_str("compileMs"),
+            &JsValue::from_f64(page_units::COMPILE_MS.with(|c| c.get())),
+        );
         Ok(obj.into())
     }
 

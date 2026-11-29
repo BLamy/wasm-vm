@@ -1,8 +1,8 @@
 {
   "generated": "tools/gen-tasks-json.py",
   "headline": {
-    "verified": 603,
-    "total": 831
+    "verified": 604,
+    "total": 832
   },
   "epics": [
     {
@@ -16322,6 +16322,33 @@
       "commitCount": 5
     },
     {
+      "id": "E4-T40c10",
+      "epic": "4",
+      "epicKey": "4",
+      "title": "sstatus / sie / sscratch CSR ops retire inline in the turbo loop",
+      "priority": null,
+      "status": "in-progress",
+      "depends_on": [
+        "E4-T40c9"
+      ],
+      "decomposed_into": [],
+      "estimate": "S",
+      "capstone": false,
+      "goal": "",
+      "boundary": "## Boundary\n\n`Hart::turbo_step` retires CSRRW/RS/RC/RWI/RSI/RCI on `sstatus`, `sie` and `sscratch` from S or M\nmode inline, through the same `Csrs::access` call `execute` makes, writing the old value to `rd` and\nfinishing the capture with `(rd, old)` as `execute`'s tail does. The turbo loop then recomputes the\ndata-access context (`sstatus.SUM`/`MXR`), and leaves the loop at that boundary (as the ordinary path\ndid) when `Csrs::next_interrupt` reports a takeable interrupt (the op set `sstatus.SIE` or a `sie`\nbit with the line pending) or the context is unavailable. U mode, other CSRs and `time` stay on the\nordinary path. Diagnostics only: the browser page-unit stats gain `compileMs`, and\n`tools/perf/desktop-latency.mjs` logs per-click unit counter deltas.\n\n",
+      "acceptanceContract": "## Deterministic acceptance\n\n- `turbo_equivalence_tests::supervisor_csrs_retire_inline_and_restores_take_pending_interrupts`:\n  S mode, SBI timer deadlines falling due inside masked windows, every encoding, SUM set/clear,\n  `sscratch` swaps, `sie` clear/set — turbo equals the general loop under every slicing, traced and\n  untraced; CSR ops do not reach the ordinary executor. Sabotage: dropping the `next_interrupt` test,\n  or disabling the inline path, fails it.\n- Core lib and the core turbo suite pass; jit-translate and jit-runtime page-unit suites pass.\n- `UNITS=256 tools/perf/turbo-equivalence.sh` and `decoded-cache-equivalence.sh` on the warm desktop\n  at 2 B instructions: EQUIVALENT; fewer turbo entries and slow ops than E4-T40c9.\n- Browser steady-state click comparison, interpreter vs `pages=2048` (reported).\n\n",
+      "criteria": [],
+      "criteriaTotal": 0,
+      "criteriaDone": 0,
+      "verificationLog": "",
+      "adversarial": "- An interrupt that became takeable at the CSR op's boundary must be taken there, not one block later.\n- `rd == x0` with CSRRW (read suppressed: `old` = 0 recorded), `rs1 == x0` / `uimm == 0` (no write).\n- SUM/MXR change between a load before and after the CSR op under Sv39 (context recompute).\n- M mode and U mode (U must stay on the ordinary path and trap).\n- Debug triggers armed by the CSR op are impossible here (`tdata*` not inlined), but `turbo_ctx`\n  returning `None` must still leave the loop.",
+      "file": "tasks/epic-4-acceleration/E4-T40c10-supervisor-csrs-inline.md",
+      "activity": [],
+      "firstActivity": null,
+      "lastActivity": null,
+      "commitCount": 0
+    },
+    {
       "id": "E4-T40c2",
       "epic": "4",
       "epicKey": "4",
@@ -16639,7 +16666,7 @@
       "epicKey": "4",
       "title": "Page units compile AMOs (AMO*.W / AMO*.D) instead of bailing",
       "priority": null,
-      "status": "implemented",
+      "status": "verified",
       "depends_on": [
         "E4-T40c8"
       ],
@@ -16652,21 +16679,23 @@
       "criteria": [],
       "criteriaTotal": 0,
       "criteriaDone": 0,
-      "verificationLog": "### 2026-11-29 — worker — implemented (claim)\n\nCommit `4435f6301` (crates/jit-translate only: `page_unit.rs` +110, `tests/page_unit.rs` +16).\n\n- `evidence/e4-t40c9/page-unit-tests.log` — 12/12 page-unit tests pass; the generator now emits AMOs (20% of\n  memory ops: 9 ops x W/D x aq/rl at the data-page bases, all three modes). Sabotage: `(Min, true)` -> `i32_gt_s`\n  made `generated_pages_match_the_interpreter_in_every_mode` fail (assert_same, tests/page_unit.rs:650); restored.\n- `evidence/e4-t40c9/turbo-equivalence-units.log` — warm desktop, 2 B instructions, units 256: turbo, ordinary\n  and units EQUIVALENT (`trace fnv64=45559d4d1d274649`, state sha256 `558c3f8d…f0cc18`, identical to E4-T40c8).\n  Unit calls 41.2 M (44.8 M before), bails 8.25 M (13.0 M), share 77.7%; turbo slow ops 18.9 M (24.7 M).\n- `evidence/e4-t40c9/decoded-cache-equivalence-units.log` — EQUIVALENT at 4096 / 16384 / 262144, CACHE-INDEPENDENT.\n- `evidence/e4-t40c9/tests.log` — jit-runtime suites and the core turbo suite (100) pass. fmt and clippy clean.\n- Browser (bundle built from this tree, `evidence/e4-t40c9/browser-steady-*.{json,log}`, 30 clicks each):\n  interpreter present median 171.6 ms (clicks 21–30: 170.8); `pages=2048` 204.6 ms (21–30: 189.3, was 200 at\n  E4-T40c8), unit bails 5.41 M (6.4 M). Units still lose on clicks; the default stays off (E4-T40c4/E4-T40c7).\n\nDemonstrates: AMOs execute inside units with interpreter-identical architectural state, hit counts and memory\non the warm desktop and in the random differential, and cut unit bails by 37%.",
+      "verificationLog": "### 2026-11-29 — worker — implemented (claim)\n\nCommit `4435f6301` (crates/jit-translate only: `page_unit.rs` +110, `tests/page_unit.rs` +16).\n\n- `evidence/e4-t40c9/page-unit-tests.log` — 12/12 page-unit tests pass; the generator now emits AMOs (20% of\n  memory ops: 9 ops x W/D x aq/rl at the data-page bases, all three modes). Sabotage: `(Min, true)` -> `i32_gt_s`\n  made `generated_pages_match_the_interpreter_in_every_mode` fail (assert_same, tests/page_unit.rs:650); restored.\n- `evidence/e4-t40c9/turbo-equivalence-units.log` — warm desktop, 2 B instructions, units 256: turbo, ordinary\n  and units EQUIVALENT (`trace fnv64=45559d4d1d274649`, state sha256 `558c3f8d…f0cc18`, identical to E4-T40c8).\n  Unit calls 41.2 M (44.8 M before), bails 8.25 M (13.0 M), share 77.7%; turbo slow ops 18.9 M (24.7 M).\n- `evidence/e4-t40c9/decoded-cache-equivalence-units.log` — EQUIVALENT at 4096 / 16384 / 262144, CACHE-INDEPENDENT.\n- `evidence/e4-t40c9/tests.log` — jit-runtime suites and the core turbo suite (100) pass. fmt and clippy clean.\n- Browser (bundle built from this tree, `evidence/e4-t40c9/browser-steady-*.{json,log}`, 30 clicks each):\n  interpreter present median 171.6 ms (clicks 21–30: 170.8); `pages=2048` 204.6 ms (21–30: 189.3, was 200 at\n  E4-T40c8), unit bails 5.41 M (6.4 M). Units still lose on clicks; the default stays off (E4-T40c4/E4-T40c7).\n\nDemonstrates: AMOs execute inside units with interpreter-identical architectural state, hit counts and memory\non the warm desktop and in the random differential, and cut unit bails by 37%.\n\n### 2026-11-29 — verifier — VERDICT: verified\n\nFresh session; diff `git show 4435f6301 -- crates` read against `Hart::execute` AmoW/AmoD\n(crates/core/src/hart/mod.rs:1945-1977), `xlate_amo` (:586), `camoload32/64` (:861-869), `checked_store`\n/`fast_data` (:745, :798), `amo_w`/`amo_d` (:173, :214) and the unit-run guards (turbo.rs:293,\nturbo_jit.rs:212). Predictions written before running anything:\n\n- P1 hit accounting — HELD. Predicted: interpreter counts exactly two fast-TLB hits per AMO hit\n  (`xlate_amo` -> `fast_hit`, then `cstore` -> `fast_data` -> `fast_hit`, same FAST_STORE entry and\n  `ctx & STORE_CTX_MASK`); the emitter counts `probe(KIND_STORE)` + `tc[1].arch` = two. Observed: the\n  new directed test passes TLB-hit equality in Supervisor/SupervisorAlias; sabotage removing the second\n  hit fails it at `AMO corners Supervisor call 3 ... TLB hits` (tests/page_unit.rs:626,\n  `evidence/e4-t40c9/verifier/sabotage-one-hit.log`).\n- P2 operand order (rd==rs1, rd==rs2, rd==x0, rd==rs1==rs2) — HELD. Predicted: rs1 is consumed into\n  local `a` by `probe`, rs2 into `rhs` before `set(rd)`, and `set` emits nothing for x0. Observed: directed\n  `amoadd.w x4,x4,(x23)`, `amoswap.d x5,x2,(x5)`, `amomaxu.w x0,x2,(x6)`, `amoor.d x7,x7,(x7)` match an\n  independent Rust reference (memory and rd) for 121 operand pairs in all three modes.\n- P3 word semantics — HELD. Predicted: `.W` stores only the low 32 bits (`i64_store32`), MIN/MAX use\n  `i32_lt_s/gt_s`, MINU/MAXU `i32_lt_u/gt_u` on wrapped operands, rd = sext32(old). Observed: all 9 ops x\n  W/D over 11 sign-boundary values (0, 1, -1, i32::MIN sext, 0x8000_0000, 0x7FFF_FFFF, 0xFFFF_FFFF,\n  i64::MIN/MAX, 0x1_7FFF_FFFF, 0xFFFF_FFFF_0000_0001) match the reference, upper word preserved.\n  Sabotage `(Minu, true) -> i32_lt_s` fails the directed test (tests/page_unit.rs:650,\n  `evidence/e4-t40c9/verifier/sabotage-minu-w-signed.log`).\n- P4 code-page AMO — HELD. Predicted: `set(rd)` precedes `after_store`, so the CODE_WRITE exit leaves rd\n  written and retired count includes the AMO. Observed: 110 code-write exits / 110 page flushes per mode\n  (the other 11 iterations were first-touch bails whose remainder the interpreter ran), registers and RAM\n  equal after every exit.\n- P5 misaligned AMO and store-entry miss — HELD. Predicted: misaligned bails before the op (interpreter\n  raises StoreAddrMisaligned, mcause 6); a page with only a load fast entry bails on the store probe.\n  Observed: `verifier_amo_store_entry_miss_and_misaligned_bail` — 33 bail exits per mode (16 load misses,\n  16 store-entry misses, 1 misaligned), both machines at TRAP with mcause 6.\n- P6 reservation — HELD (by inspection). `turbo_unit` returns NotRun when `hart.resv.is_some()`\n  (turbo.rs:293), `turbo_unit_inputs` likewise (turbo_jit.rs:212); LR/SC stay uncompiled, so no\n  reservation can arise inside a call (chains included). Units run only under `UnitCaptures`, so the\n  skipped `capture.store` is not observable.\n- P7 warm-desktop equivalence — HELD. Re-ran `UNITS=256 bash tools/perf/turbo-equivalence.sh 2000000000\n  target/e4-t40c9/verifier-teq` with a release CLI built at d1f5d69a4: EQUIVALENT, turbo/ordinary\n  `fnv64=45559d4d1d274649`, all three `state sha256=558c3f8d…f0cc18`, units bail=8251498, calls 41210988 —\n  identical to the worker's log (`evidence/e4-t40c9/verifier/turbo-equivalence-units.log`).\n- COVERAGE — every changed emitter line executed: all 18 op x width encodings run compiled inside units\n  (directed test: < 40 bails per mode, so no AMO variant bails), the bail paths and code-write exit are\n  exercised. Note: the random generator's rd/base sets are disjoint, so it never produced rd==rs1; the\n  directed test closes that.\n- SUITE: promoted `verifier_amo_corners_aliasing_and_code_page_writes` and\n  `verifier_amo_store_entry_miss_and_misaligned_bail` (crates/jit-translate/tests/page_unit.rs); full\n  page_unit suite 14/14 (`evidence/e4-t40c9/verifier/page-unit-tests.log`). Sabotages restored;\n  `git diff crates/jit-translate/src` empty.\n\nCommands: `cargo test -p wasm-vm-jit-translate --release --test page_unit`; `cargo clippy -p\nwasm-vm-jit-translate --release --tests -- -D warnings`; `cargo build --release -p wasm-vm-cli`; the\nturbo-equivalence command above.",
       "adversarial": "- Hit accounting: an AMO counts two fast-TLB hits in the interpreter; a unit counting one (or three) diverges\n  in the arch counters — check `hits` in the differential.\n- `rd == rs1` / `rd == rs2` / `rd == x0`: the operands must be read before `rd` is written.\n- Word ops: upper half of the stored word is not written; MIN/MAX use signed 32-bit compares, MINU/MAXU\n  unsigned 32-bit; result sign-extended into rd.\n- AMO to a code page: CODE_WRITE exit after the op with rd already written.\n- Misaligned AMO and non-RAM / translation miss: bail before the op, interpreter traps/walks.",
       "file": "tasks/epic-4-acceleration/E4-T40c9-units-compile-amos.md",
       "activity": [
         {
           "date": "2026-11-29",
-          "commits": 1,
+          "commits": 3,
           "labels": [
+            "E4-T40c9 verified: fresh verifier sign-off (AMO corners, two-hit accounting, sabotage)",
+            "E4-T40c9 implemented: claim, evidence, web/dist with AMO units",
             "E4-T40c9: page units compile AMO*.W / AMO*.D"
           ]
         }
       ],
       "firstActivity": "2026-11-29",
       "lastActivity": "2026-11-29",
-      "commitCount": 1
+      "commitCount": 3
     },
     {
       "id": "E4-T40d",

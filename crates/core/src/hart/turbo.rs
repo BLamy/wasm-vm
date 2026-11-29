@@ -11,12 +11,15 @@
 //! access, misaligned access, page walk and trigger keeps its single implementation.
 
 use super::{Hart, RetirementCapture, STORE_CTX_MASK, data_ctx, ea, overlaps};
+use crate::csr::{CsrOp, Priv, SIE, SSCRATCH, SSTATUS};
 use crate::decode::Instr;
 use crate::mmio::SystemBus;
 use crate::tlb::{FAST_LOAD, FAST_STORE};
 
 /// The CSR inputs of a data access that are constant while the turbo loop runs inline ops: none
-/// of them can change without a CSR instruction, a trap or an xRET, all of which leave the loop.
+/// of them can change without a CSR instruction, a trap or an xRET. Traps and xRETs leave the
+/// loop; the CSR instructions retired inline ([`TurboStep::Csr`], E4-T40c10) make the loop
+/// recompute it.
 #[derive(Clone, Copy)]
 pub(crate) struct TurboCtx {
     load_ctx: u64,
@@ -30,6 +33,11 @@ pub(crate) enum TurboStep<O> {
     Retired(O),
     /// Retired inline after storing to RAM at this physical address (the access lies in one page).
     Stored(O, u64),
+    /// E4-T40c10: retired inline a CSR instruction on `sstatus`, `sie` or `sscratch`. It may
+    /// have changed the data-access context (`sstatus.SUM`/`MXR`) or made an interrupt takeable
+    /// (`sstatus.SIE`, `sie`): the caller recomputes the context and leaves the loop if the run
+    /// loop's next boundary would take an interrupt.
+    Csr(O),
     /// Not executed and nothing touched: run it through [`Hart::execute`].
     Slow,
 }
@@ -197,7 +205,78 @@ impl Hart {
                 self.regs.pc = target;
                 TurboStep::Retired(capture.finish(rd, pc_next))
             }
+            // E4-T40c10: the hot supervisor CSR accesses (interrupt save/restore, SUM toggling,
+            // the trap-entry `sscratch` swap), through the same `Csrs::access` as `execute`. Only
+            // from S or M, where these CSRs are accessible and writable, so the access cannot
+            // trap; `note_csr_access` acts on `satp` alone.
+            Csrrw { rd, rs1, csr } if turbo_csr(csr) && self.csr.mode != Priv::U => {
+                let src = self.regs.read(rs1);
+                self.turbo_csr_op(csr, CsrOp::Write, src, false, rd, pc_next, capture)
+            }
+            Csrrs { rd, rs1, csr } if turbo_csr(csr) && self.csr.mode != Priv::U => {
+                let src = self.regs.read(rs1);
+                self.turbo_csr_op(csr, CsrOp::Set, src, rs1 == 0, rd, pc_next, capture)
+            }
+            Csrrc { rd, rs1, csr } if turbo_csr(csr) && self.csr.mode != Priv::U => {
+                let src = self.regs.read(rs1);
+                self.turbo_csr_op(csr, CsrOp::Clear, src, rs1 == 0, rd, pc_next, capture)
+            }
+            Csrrwi { rd, uimm, csr } if turbo_csr(csr) && self.csr.mode != Priv::U => {
+                self.turbo_csr_op(csr, CsrOp::Write, uimm as u64, false, rd, pc_next, capture)
+            }
+            Csrrsi { rd, uimm, csr } if turbo_csr(csr) && self.csr.mode != Priv::U => self
+                .turbo_csr_op(
+                    csr,
+                    CsrOp::Set,
+                    uimm as u64,
+                    uimm == 0,
+                    rd,
+                    pc_next,
+                    capture,
+                ),
+            Csrrci { rd, uimm, csr } if turbo_csr(csr) && self.csr.mode != Priv::U => self
+                .turbo_csr_op(
+                    csr,
+                    CsrOp::Clear,
+                    uimm as u64,
+                    uimm == 0,
+                    rd,
+                    pc_next,
+                    capture,
+                ),
             _ => TurboStep::Slow,
         }
+    }
+}
+
+/// E4-T40c10: the CSRs [`Hart::turbo_step`] accesses inline.
+#[inline(always)]
+fn turbo_csr(csr: u16) -> bool {
+    matches!(csr, SSTATUS | SIE | SSCRATCH)
+}
+
+impl Hart {
+    /// One inline CSR instruction: `Csrs::access` and the retirement, exactly as `execute`'s arm
+    /// and shared tail (`rd` gets the old value, the capture finishes with it).
+    #[allow(clippy::too_many_arguments)]
+    #[inline(always)]
+    fn turbo_csr_op<C: RetirementCapture>(
+        &mut self,
+        csr: u16,
+        op: CsrOp,
+        src: u64,
+        src_is_zero: bool,
+        rd: u8,
+        pc_next: u64,
+        capture: &mut C,
+    ) -> TurboStep<C::Output> {
+        // Cannot fail from S or M on these CSRs; were it to, nothing has changed yet and the
+        // ordinary executor raises the trap with the instruction's own bits.
+        let Ok(old) = self.csr.access(csr, op, src, src_is_zero, rd == 0, 0) else {
+            return TurboStep::Slow;
+        };
+        self.regs.write(rd, old);
+        self.regs.pc = pc_next;
+        TurboStep::Csr(capture.finish(rd, old))
     }
 }
