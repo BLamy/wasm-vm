@@ -50,7 +50,8 @@ impl BrowserPageUnits {
         array.copy_from(bytes);
         let module = WebAssembly::Module::new(array.as_ref())?;
         let instance = WebAssembly::Instance::new(&module, &self.imports)?;
-        let run: Function = Reflect::get(&instance.exports(), &JsValue::from_str("run"))?.dyn_into()?;
+        let run: Function =
+            Reflect::get(&instance.exports(), &JsValue::from_str("run"))?.dyn_into()?;
         let slot = match self.free.pop() {
             Some(slot) => slot,
             None => self.table.grow(1)?,

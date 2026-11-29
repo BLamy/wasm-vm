@@ -4201,9 +4201,13 @@ impl WasmLinux {
         let host = page_units::BrowserPageUnits::new()
             .map_err(|e| JsError::new(&format!("page units unavailable: {e:?}")))?;
         if inner.machine.turbo_layout(0).is_none() {
-            return Err(JsError::new("page units: the machine is not addressable by units"));
+            return Err(JsError::new(
+                "page units: the machine is not addressable by units",
+            ));
         }
-        inner.machine.set_page_unit_host(Some(Box::new(host)), threshold, 0);
+        inner
+            .machine
+            .set_page_unit_host(Some(Box::new(host)), threshold, 0);
         Ok(())
     }
 
@@ -4226,7 +4230,11 @@ impl WasmLinux {
             ("exitCodeWrite", s.exit_code_write),
             ("empty", s.empty),
         ] {
-            let _ = js_sys::Reflect::set(&obj, &JsValue::from_str(key), &JsValue::from_f64(value as f64));
+            let _ = js_sys::Reflect::set(
+                &obj,
+                &JsValue::from_str(key),
+                &JsValue::from_f64(value as f64),
+            );
         }
         Ok(obj.into())
     }

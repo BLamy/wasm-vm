@@ -16466,10 +16466,18 @@
       "verificationLog": "",
       "adversarial": "",
       "file": "tasks/epic-4-acceleration/E4-T40c5-unit-in-call-caches.md",
-      "activity": [],
-      "firstActivity": null,
-      "lastActivity": null,
-      "commitCount": 0
+      "activity": [
+        {
+          "date": "2026-11-28",
+          "commits": 1,
+          "labels": [
+            "E4-T40c5: page units keep registers, translations and bookkeeping in locals"
+          ]
+        }
+      ],
+      "firstActivity": "2026-11-28",
+      "lastActivity": "2026-11-28",
+      "commitCount": 1
     },
     {
       "id": "E4-T40c6",
@@ -16493,10 +16501,18 @@
       "verificationLog": "",
       "adversarial": "",
       "file": "tasks/epic-4-acceleration/E4-T40c6-units-chain-across-pages.md",
-      "activity": [],
-      "firstActivity": null,
-      "lastActivity": null,
-      "commitCount": 0
+      "activity": [
+        {
+          "date": "2026-11-28",
+          "commits": 1,
+          "labels": [
+            "E4-T40c5: page units keep registers, translations and bookkeeping in locals"
+          ]
+        }
+      ],
+      "firstActivity": "2026-11-28",
+      "lastActivity": "2026-11-28",
+      "commitCount": 1
     },
     {
       "id": "E4-T40d",
