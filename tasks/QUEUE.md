@@ -108,7 +108,7 @@ Legend: `[ ]` pending · `[~]` in-progress · `[?]` implemented/evidence-needed 
 - [x] `0.38769` [E4-T40c1](epic-4-acceleration/E4-T40c1-desktop-code-page-concentration.md) — Measure how concentrated the Replay desktop's interactive work is in code pages *(deps: E4-T40g)*
 - [x] `0.387691` [E4-T40c2](epic-4-acceleration/E4-T40c2-page-unit-compiler.md) — Page-unit compiler — one wasm function per hot guest code page, differential-tested natively *(deps: E4-T40c1)*
 - [x] `0.387692` [E4-T40c3](epic-4-acceleration/E4-T40c3-turbo-loop-runs-page-units.md) — The turbo loop runs compiled page units *(deps: E4-T40c2)*
-- [~] `0.3876925` [E4-T40c5](epic-4-acceleration/E4-T40c5-unit-in-call-caches.md) — Page units keep registers, translations and bookkeeping in locals for the whole call *(deps: E4-T40c3)*
+- [?] `0.3876925` [E4-T40c5](epic-4-acceleration/E4-T40c5-unit-in-call-caches.md) — Page units keep registers, translations and bookkeeping in locals for the whole call *(deps: E4-T40c3)*
 - [ ] `0.3876928` [E4-T40c6](epic-4-acceleration/E4-T40c6-units-chain-across-pages.md) — Page units continue in the next page's unit inside wasm *(deps: E4-T40c5)*
 - [b] `0.387693` [E4-T40c4](epic-4-acceleration/E4-T40c4-browser-page-units.md) — Browser compiled page units — install, evict, measure, default *(deps: E4-T40c3, E4-T40c6)*
 
