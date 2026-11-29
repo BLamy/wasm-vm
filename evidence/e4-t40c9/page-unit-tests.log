@@ -1,0 +1,14 @@
+test unit_code_size_on_the_recorded_block_set ... ok
+test verifier_jalr_link_order_odd_immediate_and_page_exit ... ok
+test verifier_m_extension_corner_pairs_and_x0_destinations ... ok
+test verifier_op_cap_falls_through_inside_the_unit ... ok
+test verifier_without_a_fast_fetch_entry_a_unit_never_enters_a_second_block ... ok
+test bails_on_ops_it_does_not_compile_and_on_misaligned_accesses ... ok
+test compiled_c_matches_the_interpreter ... ok
+test verifier_blocks_ending_at_the_page_edge ... ok
+test generated_pages_match_the_interpreter_in_every_mode ... ok
+test small_budgets_and_horizons_stop_at_block_boundaries ... ok
+test self_modifying_stores_leave_with_the_code_write_and_invalidate ... ok
+test a_tlb_flush_between_entries_sends_accesses_back_to_the_interpreter has been running for over 60 seconds
+test a_tlb_flush_between_entries_sends_accesses_back_to_the_interpreter ... ok
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 62.95s

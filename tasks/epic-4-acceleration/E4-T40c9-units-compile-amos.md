@@ -3,7 +3,7 @@ id: E4-T40c9
 epic: 4
 title: Page units compile AMOs (AMO*.W / AMO*.D) instead of bailing
 priority: 0.38769294
-status: in-progress
+status: implemented
 depends_on: [E4-T40c8]
 estimate: S
 risk: high
@@ -48,3 +48,22 @@ runs with no LR/SC reservation live (existing contract), so the reservation need
 - Misaligned AMO and non-RAM / translation miss: bail before the op, interpreter traps/walks.
 
 ## Verification log
+
+### 2026-11-29 — worker — implemented (claim)
+
+Commit `4435f6301` (crates/jit-translate only: `page_unit.rs` +110, `tests/page_unit.rs` +16).
+
+- `evidence/e4-t40c9/page-unit-tests.log` — 12/12 page-unit tests pass; the generator now emits AMOs (20% of
+  memory ops: 9 ops x W/D x aq/rl at the data-page bases, all three modes). Sabotage: `(Min, true)` -> `i32_gt_s`
+  made `generated_pages_match_the_interpreter_in_every_mode` fail (assert_same, tests/page_unit.rs:650); restored.
+- `evidence/e4-t40c9/turbo-equivalence-units.log` — warm desktop, 2 B instructions, units 256: turbo, ordinary
+  and units EQUIVALENT (`trace fnv64=45559d4d1d274649`, state sha256 `558c3f8d…f0cc18`, identical to E4-T40c8).
+  Unit calls 41.2 M (44.8 M before), bails 8.25 M (13.0 M), share 77.7%; turbo slow ops 18.9 M (24.7 M).
+- `evidence/e4-t40c9/decoded-cache-equivalence-units.log` — EQUIVALENT at 4096 / 16384 / 262144, CACHE-INDEPENDENT.
+- `evidence/e4-t40c9/tests.log` — jit-runtime suites and the core turbo suite (100) pass. fmt and clippy clean.
+- Browser (bundle built from this tree, `evidence/e4-t40c9/browser-steady-*.{json,log}`, 30 clicks each):
+  interpreter present median 171.6 ms (clicks 21–30: 170.8); `pages=2048` 204.6 ms (21–30: 189.3, was 200 at
+  E4-T40c8), unit bails 5.41 M (6.4 M). Units still lose on clicks; the default stays off (E4-T40c4/E4-T40c7).
+
+Demonstrates: AMOs execute inside units with interpreter-identical architectural state, hit counts and memory
+on the warm desktop and in the random differential, and cut unit bails by 37%.
