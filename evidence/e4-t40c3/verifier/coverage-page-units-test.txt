@@ -1,0 +1,10 @@
+test compiled_c_runs_the_same_with_units_at_every_budget ... COVHIT boundary_empty
+COVHIT miss_rebuild
+COVHIT release_live
+COVHIT boundary_retired
+COVHIT bail_retired
+test the_timer_horizon_stops_units_where_it_stops_the_loop ... ok
+test time_reads_and_self_modifying_code_run_the_same_with_units ... COVHIT invalidate_from_drain
+COVHIT codewrite_exit
+test units_survive_their_store_being_replaced ... COVHIT find_epoch_mismatch
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 209.67s

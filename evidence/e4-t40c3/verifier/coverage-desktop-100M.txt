@@ -1,0 +1,11 @@
+COVHIT resv_notrun
+COVHIT bail_retired
+COVHIT boundary_retired
+COVHIT miss_rebuild
+COVHIT release_live
+COVHIT bail_zero
+COVHIT resume_dead_block
+COVHIT compiled_entry_missing
+COVHIT boundary_empty
+COVHIT declined
+COVHIT invalidate_from_drain
