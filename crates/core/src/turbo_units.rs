@@ -1,0 +1,338 @@
+//! E4-T40c3: the turbo loop's compiled tier — when and how it runs page units.
+//!
+//! A host (the browser module, or the native CLI under wasmtime) implements [`PageUnitHost`]: it
+//! compiles the decoded blocks of a physical code page into a unit (`jit_translate::page_unit`)
+//! and runs it. The machine decides everything else: it counts block entries per page, asks for
+//! a unit once a page is hot, keeps the unit only while its page's code, the block cache's
+//! generation and the machine's [`TurboLayout`] are the ones it was compiled for, and calls it
+//! from the turbo loop at a block entry (`turbo.rs`), accounting for what it retired exactly as
+//! for inline execution.
+//!
+//! Units are an execution strategy, not state: turning them on or off, or a host that declines
+//! every page, changes no guest-visible result. Core's quarantined `zicsr-stub` build has no
+//! turbo loop: there a host is accepted and never used.
+#![cfg_attr(feature = "zicsr-stub", allow(dead_code))]
+
+use crate::Machine;
+use crate::dispatch::{DecodedBlock, U64Map};
+use crate::turbo_jit::{TurboInputs, TurboLayout};
+use alloc::boxed::Box;
+use alloc::rc::Rc;
+use alloc::vec::Vec;
+
+/// A compiled page: the host's handle for it and, for each unit block, its page offset and its
+/// index in the block slice it was compiled from.
+#[derive(Debug, Clone)]
+pub struct CompiledPage {
+    pub handle: u32,
+    pub offsets: Vec<u16>,
+    pub sources: Vec<usize>,
+}
+
+/// The arguments of one unit call (see `turbo_jit`'s contract).
+#[derive(Debug, Clone, Copy)]
+pub struct UnitArgs {
+    pub entry_offset: u32,
+    pub budget: u64,
+    pub horizon: u64,
+    pub inputs: TurboInputs,
+}
+
+/// Compiles and runs page units for a machine.
+pub trait PageUnitHost {
+    /// Compile `blocks` (every one in physical page `frame`) for `layout`; `None` when nothing in
+    /// them can be compiled.
+    fn compile(
+        &mut self,
+        frame: u64,
+        blocks: &[&DecodedBlock],
+        layout: &TurboLayout,
+    ) -> Option<CompiledPage>;
+
+    /// Run unit `handle`: the unit function's packed result.
+    fn call(&mut self, handle: u32, args: &UnitArgs) -> u64;
+
+    /// The unit will not be called again.
+    fn release(&mut self, handle: u32);
+
+    /// Handles are valid only while this stays the same: a host that must drop every unit at once
+    /// (a runtime's instance limit) bumps it, and the machine compiles hot pages again.
+    fn epoch(&self) -> u64 {
+        0
+    }
+}
+
+/// Counters for the compiled tier (diagnostics only, never machine state).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PageUnitStats {
+    /// Pages compiled, and compile requests the host declined.
+    pub compiled: u64,
+    pub declined: u64,
+    /// Units dropped: their page was written, the block cache flushed, or the layout moved.
+    pub invalidated: u64,
+    /// Calls, and the instructions they retired.
+    pub calls: u64,
+    pub retired: u64,
+    /// Calls that stopped at a block boundary / handed an op over / ended after a code write.
+    pub exit_boundary: u64,
+    pub exit_bail: u64,
+    pub exit_code_write: u64,
+    /// Calls that retired nothing (the entry block did not fit the budget).
+    pub empty: u64,
+}
+
+enum Slot {
+    /// Block entries counted since the page was last compiled or dropped.
+    Counting(u32),
+    Compiled {
+        handle: u32,
+        /// The host epoch the handle belongs to.
+        epoch: u64,
+        generation: u64,
+        layout: TurboLayout,
+        offsets: Vec<u16>,
+        /// Unit block `k` is `blocks[k]`.
+        blocks: Vec<Rc<DecodedBlock>>,
+        /// Entries at offsets the unit has no block for (blocks decoded after it was compiled).
+        misses: u32,
+        /// Times this page was compiled again for missed entries: each doubles the misses the
+        /// next recompile waits for, so a page whose entries keep moving stops costing compiles.
+        rebuilds: u32,
+    },
+}
+
+impl Default for Slot {
+    fn default() -> Self {
+        Slot::Counting(0)
+    }
+}
+
+pub(crate) struct PageUnits {
+    host: Box<dyn PageUnitHost>,
+    /// Block entries into a page before it is compiled (and entries the unit misses before it is
+    /// compiled again with the page's current blocks).
+    threshold: u32,
+    /// The base of the memory units run in (see [`TurboLayout`]).
+    base: usize,
+    pages: U64Map<Slot>,
+    /// Recompiles so far of a page being compiled again (consumed when its unit is installed).
+    rebuilds: U64Map<u32>,
+    pub(crate) stats: PageUnitStats,
+}
+
+/// What a block entry found for its page.
+pub(crate) enum Found {
+    /// A unit that has a block at the entry offset: its handle, and its blocks.
+    Unit(u32, Vec<Rc<DecodedBlock>>),
+    /// Hot enough: compile now.
+    Compile,
+    /// Nothing to run.
+    Cold,
+}
+
+impl PageUnits {
+    fn release_slot(&mut self, frame: u64) {
+        if let Some(Slot::Compiled { handle, epoch, .. }) = self.pages.remove(&frame) {
+            // A handle from an earlier host epoch is already gone (and its number may be reused).
+            if epoch == self.host.epoch() {
+                self.host.release(handle);
+            }
+            self.stats.invalidated += 1;
+        }
+    }
+
+    /// A block entry at page offset `offset` of physical page `frame`, the block cache in
+    /// `generation`.
+    pub(crate) fn find(&mut self, frame: u64, offset: u16, generation: u64) -> Found {
+        let threshold = self.threshold;
+        let epoch = self.host.epoch();
+        let slot = self.pages.get_or_insert_with(frame, || Slot::Counting(0));
+        // The host dropped every unit: this handle is gone (nothing to release).
+        if matches!(slot, Slot::Compiled { epoch: e, .. } if *e != epoch) {
+            *slot = Slot::Counting(0);
+            self.stats.invalidated += 1;
+        }
+        match slot {
+            Slot::Counting(n) => {
+                *n = n.saturating_add(1);
+                if *n >= threshold {
+                    Found::Compile
+                } else {
+                    Found::Cold
+                }
+            }
+            Slot::Compiled {
+                generation: g,
+                offsets,
+                blocks,
+                handle,
+                misses,
+                rebuilds,
+                ..
+            } => {
+                if *g != generation {
+                    self.release_slot(frame);
+                    return Found::Cold;
+                }
+                if offsets.binary_search(&offset).is_ok() {
+                    return Found::Unit(*handle, blocks.clone());
+                }
+                *misses = misses.saturating_add(1);
+                if *misses >= threshold.saturating_mul(1 << (*rebuilds).min(20)) {
+                    let rebuilds = *rebuilds + 1;
+                    self.release_slot(frame);
+                    self.rebuilds.insert(frame, rebuilds);
+                    Found::Compile
+                } else {
+                    Found::Cold
+                }
+            }
+        }
+    }
+
+    /// The layout `frame`'s unit was compiled for.
+    fn layout(&self, frame: u64) -> Option<TurboLayout> {
+        match self.pages.get(&frame) {
+            Some(Slot::Compiled { layout, .. }) => Some(*layout),
+            _ => None,
+        }
+    }
+
+    /// Drop `frame`'s unit (its page was written).
+    pub(crate) fn invalidate(&mut self, frame: u64) {
+        self.release_slot(frame);
+    }
+
+    /// Drop every unit (the block cache was replaced or turned off).
+    pub(crate) fn clear(&mut self) {
+        for frame in self.compiled_frames() {
+            self.release_slot(frame);
+        }
+        self.pages = U64Map::new();
+        self.rebuilds = U64Map::new();
+    }
+
+    fn compiled_frames(&self) -> Vec<u64> {
+        self.pages
+            .keys()
+            .into_iter()
+            .filter(|frame| matches!(self.pages.get(frame), Some(Slot::Compiled { .. })))
+            .collect()
+    }
+}
+
+#[cfg(not(feature = "zicsr-stub"))]
+impl Machine {
+    /// Give the turbo loop a host for compiled page units (`None` turns them off). A page is
+    /// compiled after `threshold` block entries; units run in memory based at `base` (0 in the
+    /// browser). Every existing unit is dropped.
+    pub fn set_page_unit_host(
+        &mut self,
+        host: Option<Box<dyn PageUnitHost>>,
+        threshold: u32,
+        base: usize,
+    ) {
+        if let Some(mut old) = self.page_units.take() {
+            old.clear();
+        }
+        self.page_units = host.map(|host| PageUnits {
+            host,
+            threshold: threshold.max(1),
+            base,
+            pages: U64Map::new(),
+            rebuilds: U64Map::new(),
+            stats: PageUnitStats::default(),
+        });
+    }
+
+    /// Diagnostics for the compiled tier (`None` without a host).
+    pub fn page_unit_stats(&self) -> Option<PageUnitStats> {
+        self.page_units.as_ref().map(|u| u.stats)
+    }
+
+    /// The unit to run for a block entry into `block` at `entry_pc` now, compiling the page if
+    /// it just became hot: its handle and blocks, or `None`. Needs the units out of the machine
+    /// (`units`), so that compiling can read the block cache.
+    pub(crate) fn page_unit_for(
+        &mut self,
+        units: &mut PageUnits,
+        block: &DecodedBlock,
+        entry_pc: u64,
+    ) -> Option<(u32, Vec<Rc<DecodedBlock>>)> {
+        let frame = block.page_frame;
+        let offset = (entry_pc & 0xFFF) as u16;
+        let generation = self.block_cache.current_generation();
+        match units.find(frame, offset, generation) {
+            Found::Cold => None,
+            Found::Unit(handle, blocks) => {
+                // The layout can move (a dirty epoch replaces the bitmap; tracking toggles).
+                if self.turbo_layout(units.base) != units.layout(frame) {
+                    units.release_slot(frame);
+                    return None;
+                }
+                Some((handle, blocks))
+            }
+            Found::Compile => {
+                let layout = self.turbo_layout(units.base)?;
+                let blocks = self.block_cache.live_blocks_in_frame(frame);
+                let refs: Vec<&DecodedBlock> = blocks.iter().map(|b| &**b).collect();
+                let Some(page) = units.host.compile(frame, &refs, &layout) else {
+                    units.stats.declined += 1;
+                    units.pages.insert(frame, Slot::Counting(0));
+                    return None;
+                };
+                units.stats.compiled += 1;
+                let unit_blocks: Vec<Rc<DecodedBlock>> = page
+                    .sources
+                    .iter()
+                    .map(|&i| Rc::clone(&blocks[i]))
+                    .collect();
+                // `offsets` is searched, so it is kept sorted; the blocks stay in unit order (the
+                // order a unit's exit names them in).
+                let mut offsets = page.offsets.clone();
+                offsets.sort_unstable();
+                let handle = page.handle;
+                units.pages.insert(
+                    frame,
+                    Slot::Compiled {
+                        handle,
+                        epoch: units.host.epoch(),
+                        generation,
+                        layout,
+                        offsets,
+                        blocks: unit_blocks.clone(),
+                        misses: 0,
+                        rebuilds: units.rebuilds.remove(&frame).unwrap_or(0),
+                    },
+                );
+                if page.offsets.contains(&offset) {
+                    Some((handle, unit_blocks))
+                } else {
+                    None
+                }
+            }
+        }
+    }
+
+    /// Call unit `handle` with `args`, the units out of the machine.
+    pub(crate) fn page_unit_call(units: &mut PageUnits, handle: u32, args: &UnitArgs) -> u64 {
+        units.host.call(handle, args)
+    }
+}
+
+/// The `zicsr-stub` build: no turbo loop, so a host is never used.
+#[cfg(feature = "zicsr-stub")]
+impl Machine {
+    pub fn set_page_unit_host(
+        &mut self,
+        host: Option<Box<dyn PageUnitHost>>,
+        threshold: u32,
+        base: usize,
+    ) {
+        let _ = (host, threshold, base);
+    }
+
+    pub fn page_unit_stats(&self) -> Option<PageUnitStats> {
+        None
+    }
+}

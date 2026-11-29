@@ -32,6 +32,7 @@
 //! The browser executor mirrors this contract with `WebAssembly.Module`; both executors expose the
 //! same bounded host-side chaining and cache-lifecycle interface.
 
+pub mod page_units;
 use std::cell::Cell;
 use std::collections::hash_map::RandomState;
 use std::collections::{BTreeMap, HashMap, HashSet};

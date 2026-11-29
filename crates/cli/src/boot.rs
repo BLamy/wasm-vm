@@ -375,6 +375,13 @@ pub struct BootArgs {
     /// time differs.
     #[arg(long)]
     pub no_turbo: bool,
+
+    /// E4-T40c3: run the turbo loop's compiled tier — page units under wasmtime — compiling a
+    /// physical code page after THRESHOLD block entries into it (default 64). Guest-visible
+    /// results are identical with and without; per-instruction evidence is not available while
+    /// units run, so `--evidence` records the retired counter and the state digest only.
+    #[arg(long, value_name = "THRESHOLD", num_args = 0..=1, default_missing_value = "64")]
+    pub page_units: Option<u32>,
     /// Slots in the predecoded block cache (rounded up to a power of two; default 4096). Host
     /// configuration only: results are identical at any size, a larger cache re-decodes less.
     #[arg(long)]
@@ -1002,6 +1009,23 @@ pub fn boot(a: BootArgs) -> ExitCode {
                 path.display()
             );
         }
+        // E4-T40c3: the compiled tier, once the machine's buffers are where they will stay.
+        if let Some(threshold) = a.page_units {
+            match jit_runtime::page_units::WasmtimePageUnits::new() {
+                Ok(host) => {
+                    let base = host.base();
+                    if m.turbo_layout(base).is_none() {
+                        eprintln!("wasm-vm: --page-units: the machine is not in the unit arena");
+                        return ExitCode::from(2);
+                    }
+                    m.set_page_unit_host(Some(Box::new(host)), threshold, base);
+                }
+                Err(e) => {
+                    eprintln!("wasm-vm: --page-units: {e}");
+                    return ExitCode::from(2);
+                }
+            }
+        }
         // E4 boot-snapshot: stamp the coherence identity BEFORE the snapshot watcher can fire, so the
         // written blob's header binds to the intended build (`--snapshot-core-id`) and kernel+initramfs
         // (`--snapshot-base-id`). Off these flags the machine keeps its default all-zero identity (the
@@ -1087,9 +1111,10 @@ pub fn boot(a: BootArgs) -> ExitCode {
             // requests that record sink, so its hash/count are record-based even when --jit is
             // also supplied. The display workload remains counter-only.
             #[cfg(feature = "gpu-trace")]
-            let counter_only_evidence = !fp_hist && (a.jit || a.display_workload);
+            let counter_only_evidence =
+                !fp_hist && (a.jit || a.display_workload || a.page_units.is_some());
             #[cfg(not(feature = "gpu-trace"))]
-            let counter_only_evidence = !fp_hist && a.jit;
+            let counter_only_evidence = !fp_hist && (a.jit || a.page_units.is_some());
             if counter_only_evidence {
                 let mut jit_evidence = NullSink;
                 run_machine(
@@ -1221,6 +1246,25 @@ pub fn boot(a: BootArgs) -> ExitCode {
                 t.exit_boundary,
                 t.exit_trap,
             );
+            if let Some(u) = m.page_unit_stats() {
+                eprintln!(
+                    "page units: compiled={} declined={} invalidated={} calls={} retired={} share={:.1}% exits: boundary={} bail={} code_write={} empty={}",
+                    u.compiled,
+                    u.declined,
+                    u.invalidated,
+                    u.calls,
+                    u.retired,
+                    if retired == 0 {
+                        0.0
+                    } else {
+                        100.0 * u.retired as f64 / retired as f64
+                    },
+                    u.exit_boundary,
+                    u.exit_bail,
+                    u.exit_code_write,
+                    u.empty,
+                );
+            }
             // Decoded-cache diagnostics: how many block entries reused a resident block and how
             // many had to decode one (host-side counters; they vary with the cache size while
             // every digest stays the same).
@@ -1262,8 +1306,11 @@ pub fn boot(a: BootArgs) -> ExitCode {
             let display_workload_enabled = a.display_workload;
             #[cfg(not(feature = "gpu-trace"))]
             let display_workload_enabled = false;
-            let (evidence_mode, counter_only_evidence) =
-                evidence_mode(fp_hist, a.jit, display_workload_enabled);
+            let (evidence_mode, counter_only_evidence) = if a.page_units.is_some() && !fp_hist {
+                ("page-units-retired-counter-only", true)
+            } else {
+                evidence_mode(fp_hist, a.jit, display_workload_enabled)
+            };
             let evidence_retired = if counter_only_evidence {
                 m.irq_stats().retired
             } else {
@@ -1372,7 +1419,7 @@ fn open_drive_backend(spec: &str) -> Result<Box<dyn wasm_vm_core::block::BlockBa
 }
 
 type AssembledMachine = (
-    Machine,
+    Box<Machine>,
     Rc<std::cell::RefCell<wasm_vm_core::dev::uart16550::Uart16550>>,
     Option<Rc<std::cell::RefCell<wasm_vm_core::dev::virtio::console::ConsoleState>>>,
     Option<Rc<std::cell::RefCell<wasm_vm_core::dev::virtio::gpu::GpuState>>>,
@@ -1392,13 +1439,15 @@ fn assemble(
     console: &SharedStdout,
 ) -> Result<AssembledMachine, ExitCode> {
     let ram_bytes = a.ram_mib.saturating_mul(1024 * 1024);
-    let mut m = Machine::new(ram_bytes);
+    // E4-T40c3: with page units, the machine (and every buffer a unit touches) is allocated in the
+    // arena the units' wasm memory is based at.
+    let mut m = jit_runtime::page_units::in_arena(|| Box::new(Machine::new(ram_bytes)));
     m.set_storm_detect(!a.no_storm_detect); // E2-T20
     m.set_block_cache(a.block_cache); // E4-T05: default off; additive decode-cache toggle
     m.set_interrupt_batching(a.interrupt_batching); // E4-T05 Phase C: block-boundary interrupt poll
     m.set_turbo(!a.no_turbo);
     if let Some(entries) = a.decoded_cache_entries {
-        m.set_block_cache_capacity(entries);
+        jit_runtime::page_units::in_arena(|| m.set_block_cache_capacity(entries));
     }
     // E4-T29 (NATIVE): opt-in JIT. Construct the wasmtime executor exactly as the jit-runtime tests
     // do, then enable the JIT. `set_jit(true)` also turns the block cache on (discovery is the JIT's

@@ -25,6 +25,8 @@
 //! returns. It returns a packed [`UnitExit`]:
 //!
 //! * [`UNIT_BOUNDARY`] — stopped at a block boundary, before entering the block at `regs.pc`.
+//!   `block` and `op` name the last block the call completed and its op count (0 if none): the
+//!   retirements since that block's boundary, which the turbo loop's `time` shadow belongs to.
 //! * [`UNIT_BAIL`] — op `op` of unit block `block` needs the ordinary executor (an op the unit does
 //!   not compile, a misaligned access, a fast-TLB miss); `regs.pc` is its address and it has
 //!   touched nothing. Ops `0..op` of that block retired.

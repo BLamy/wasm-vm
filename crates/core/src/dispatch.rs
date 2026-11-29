@@ -89,6 +89,16 @@ impl<V: Default> U64Map<V> {
         }
     }
 
+    /// Every key, in no particular order (for a caller that treats all entries alike).
+    pub(crate) fn keys(&self) -> Vec<u64> {
+        self.slots
+            .iter()
+            .filter(|(k, _)| *k != U64MAP_EMPTY)
+            .map(|(k, _)| *k)
+            .chain(self.max_key.is_some().then_some(U64MAP_EMPTY))
+            .collect()
+    }
+
     /// Number of live entries.
     pub(crate) fn len(&self) -> usize {
         self.len + usize::from(self.max_key.is_some())
