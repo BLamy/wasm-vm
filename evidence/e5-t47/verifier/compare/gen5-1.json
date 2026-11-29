@@ -1,0 +1,425 @@
+{
+  "label": "run",
+  "url": "http://127.0.0.1:8150/app.html?guest=replay-desktop&desktop=1&net=0#ide",
+  "browser": "158.0.8127.88",
+  "startedAt": "2026-11-29T10:34:14.145Z",
+  "trials": 6,
+  "scenarios": {
+    "click": {
+      "resultMs": {
+        "n": 6,
+        "missing": 0,
+        "min": 190.9,
+        "median": 206.3,
+        "max": 274.5
+      },
+      "presentResultMs": {
+        "n": 6,
+        "missing": 0,
+        "min": 169.9,
+        "median": 175.9,
+        "max": 254.4
+      },
+      "pointerArrivedMs": 133.3,
+      "pressedFrame": {
+        "seen": 6,
+        "none": 0,
+        "ms": {
+          "n": 6,
+          "missing": 0,
+          "min": 105.5,
+          "median": 107.8,
+          "max": 113.6
+        }
+      },
+      "raw": {
+        "pressed": [
+          107.8,
+          105.5,
+          106.4,
+          113.6,
+          106.1,
+          108.5
+        ],
+        "answered": [
+          274.5,
+          206.4,
+          190.9,
+          197.4,
+          206.3,
+          192.1
+        ],
+        "presentAnswered": [
+          254.4,
+          181.7,
+          170.9,
+          175.9,
+          174.3,
+          169.9
+        ],
+        "rates": [
+          {
+            "wallMs": 326,
+            "instructionsM": 26.6,
+            "mips": 81.5,
+            "inSlicePct": 83.2,
+            "guestSecondsPerSecond": 0.54,
+            "idleSleeps": 5,
+            "idleSleepMs": 170,
+            "idleWakes": 4,
+            "clockMode": "paced-icount",
+            "framesReceived": 2,
+            "drawnPresents": 2
+          },
+          {
+            "wallMs": 222,
+            "instructionsM": 20.6,
+            "mips": 92.7,
+            "inSlicePct": 88.4,
+            "guestSecondsPerSecond": 0.61,
+            "idleSleeps": 3,
+            "idleSleepMs": 125,
+            "idleWakes": 3,
+            "clockMode": "paced-icount",
+            "framesReceived": 2,
+            "drawnPresents": 2
+          },
+          {
+            "wallMs": 226,
+            "instructionsM": 20,
+            "mips": 88.6,
+            "inSlicePct": 82.5,
+            "guestSecondsPerSecond": 0.67,
+            "idleSleeps": 4,
+            "idleSleepMs": 135,
+            "idleWakes": 3,
+            "clockMode": "paced-icount",
+            "framesReceived": 2,
+            "drawnPresents": 2
+          },
+          {
+            "wallMs": 221,
+            "instructionsM": 20.7,
+            "mips": 93.3,
+            "inSlicePct": 87.7,
+            "guestSecondsPerSecond": 0.67,
+            "idleSleeps": 4,
+            "idleSleepMs": 53,
+            "idleWakes": 3,
+            "clockMode": "paced-icount",
+            "framesReceived": 2,
+            "drawnPresents": 2
+          },
+          {
+            "wallMs": 227,
+            "instructionsM": 20.8,
+            "mips": 91.5,
+            "inSlicePct": 84.1,
+            "guestSecondsPerSecond": 0.64,
+            "idleSleeps": 3,
+            "idleSleepMs": 132,
+            "idleWakes": 3,
+            "clockMode": "paced-icount",
+            "framesReceived": 2,
+            "drawnPresents": 2
+          },
+          {
+            "wallMs": 225,
+            "instructionsM": 19.9,
+            "mips": 88.7,
+            "inSlicePct": 82.2,
+            "guestSecondsPerSecond": 0.66,
+            "idleSleeps": 3,
+            "idleSleepMs": 132,
+            "idleWakes": 3,
+            "clockMode": "paced-icount",
+            "framesReceived": 2,
+            "drawnPresents": 2
+          }
+        ]
+      }
+    },
+    "type": {
+      "echoMs": {
+        "n": 6,
+        "missing": 0,
+        "min": 38.2,
+        "median": 45.9,
+        "max": 59.5
+      },
+      "presentEchoMs": {
+        "n": 6,
+        "missing": 0,
+        "min": 12.8,
+        "median": 16.5,
+        "max": 27.1
+      },
+      "raw": {
+        "echo": [
+          59.5,
+          38.2,
+          50.6,
+          45,
+          41.1,
+          45.9
+        ],
+        "presentEcho": [
+          27.1,
+          15.9,
+          19.7,
+          12.8,
+          12.8,
+          16.5
+        ],
+        "rates": [
+          {
+            "wallMs": 98,
+            "instructionsM": 5.1,
+            "mips": 52.1,
+            "inSlicePct": 49.9,
+            "guestSecondsPerSecond": 1,
+            "idleSleeps": 3,
+            "idleSleepMs": 150,
+            "idleWakes": 3,
+            "clockMode": "paced-icount",
+            "framesReceived": 1,
+            "drawnPresents": 1
+          },
+          {
+            "wallMs": 57,
+            "instructionsM": 4,
+            "mips": 70.1,
+            "inSlicePct": 79.5,
+            "guestSecondsPerSecond": 0.88,
+            "idleSleeps": 2,
+            "idleSleepMs": 100,
+            "idleWakes": 2,
+            "clockMode": "paced-icount",
+            "framesReceived": 1,
+            "drawnPresents": 1
+          },
+          {
+            "wallMs": 103,
+            "instructionsM": 3.6,
+            "mips": 35.3,
+            "inSlicePct": 45.2,
+            "guestSecondsPerSecond": 1,
+            "idleSleeps": 4,
+            "idleSleepMs": 170,
+            "idleWakes": 3,
+            "clockMode": "paced-icount",
+            "framesReceived": 1,
+            "drawnPresents": 1
+          },
+          {
+            "wallMs": 96,
+            "instructionsM": 6.1,
+            "mips": 63.6,
+            "inSlicePct": 48.8,
+            "guestSecondsPerSecond": 1,
+            "idleSleeps": 4,
+            "idleSleepMs": 130,
+            "idleWakes": 4,
+            "clockMode": "paced-icount",
+            "framesReceived": 1,
+            "drawnPresents": 1
+          },
+          {
+            "wallMs": 59,
+            "instructionsM": 5,
+            "mips": 85.1,
+            "inSlicePct": 76.9,
+            "guestSecondsPerSecond": 0.8,
+            "idleSleeps": 2,
+            "idleSleepMs": 100,
+            "idleWakes": 2,
+            "clockMode": "paced-icount",
+            "framesReceived": 1,
+            "drawnPresents": 1
+          },
+          {
+            "wallMs": 98,
+            "instructionsM": 4.1,
+            "mips": 41.9,
+            "inSlicePct": 47.6,
+            "guestSecondsPerSecond": 1,
+            "idleSleeps": 3,
+            "idleSleepMs": 150,
+            "idleWakes": 3,
+            "clockMode": "paced-icount",
+            "framesReceived": 1,
+            "drawnPresents": 1
+          }
+        ]
+      }
+    },
+    "node": {
+      "promptMs": {
+        "n": 3,
+        "missing": 0,
+        "min": 1302.9,
+        "median": 1315.6,
+        "max": 1336.3
+      },
+      "raw": {
+        "done": [
+          1336.3,
+          1315.6,
+          1302.9
+        ],
+        "rates": [
+          {
+            "wallMs": 1388,
+            "instructionsM": 196.4,
+            "mips": 141.5,
+            "inSlicePct": 94,
+            "guestSecondsPerSecond": 0.32,
+            "idleSleeps": 4,
+            "idleSleepMs": 200,
+            "idleWakes": 3,
+            "clockMode": "paced-icount",
+            "framesReceived": 3,
+            "drawnPresents": 3
+          },
+          {
+            "wallMs": 1332,
+            "instructionsM": 196.1,
+            "mips": 147.2,
+            "inSlicePct": 96.7,
+            "guestSecondsPerSecond": 0.3,
+            "idleSleeps": 4,
+            "idleSleepMs": 200,
+            "idleWakes": 4,
+            "clockMode": "paced-icount",
+            "framesReceived": 3,
+            "drawnPresents": 3
+          },
+          {
+            "wallMs": 1331,
+            "instructionsM": 194.2,
+            "mips": 145.9,
+            "inSlicePct": 96.2,
+            "guestSecondsPerSecond": 0.3,
+            "idleSleeps": 3,
+            "idleSleepMs": 150,
+            "idleWakes": 3,
+            "clockMode": "paced-icount",
+            "framesReceived": 3,
+            "drawnPresents": 3
+          }
+        ]
+      }
+    }
+  },
+  "jit": {
+    "hasExecutor": false,
+    "compiledBlocks": 0,
+    "executedBlocks": 0,
+    "retiredViaJit": 0,
+    "directChainEntries": 0,
+    "directChainLinks": 0,
+    "dynamicLinkAttempts": 0,
+    "dynamicLinkHits": 0,
+    "dynamicLinkRefusals": 0,
+    "dynamicLinkRetargets": 0,
+    "dynamicLinkLiveEntries": 0,
+    "dynamicLinkInstalls": 0,
+    "entryCost": {
+      "timingEnabled": false,
+      "timerReads": 0,
+      "hostEntries": 0,
+      "stateCopyCalls": 0,
+      "stateCopyBytes": 0,
+      "stateCopyNs": 0,
+      "engineEntryNs": 0,
+      "indirectTableDispatches": 0,
+      "authorityChecks": 0,
+      "memorySplitExits": 0,
+      "deviceBoundaries": 0,
+      "deviceBoundaryNs": 0
+    },
+    "jitRegionChaining": false,
+    "jitDynamicChaining": false,
+    "guestRetired": 1473198317,
+    "jitEngineCalls": 0,
+    "jitLogicalBlocksPerEngineCall": 0,
+    "jitRetiredShare": 0,
+    "chainLinksMade": 0,
+    "chainLinksCut": 0,
+    "chainDispatchEntries": 0,
+    "chainMaxDepth": 0,
+    "chainLinksFollowed": 0,
+    "jitResidencyPolicy": "disabled",
+    "jitResidencyCap": 0,
+    "jitSubmittedMembers": 0,
+    "jitCompilePauseNs": 0,
+    "jitCompilePauseMaxNs": 0,
+    "jitCompilePauseSamples": 0,
+    "jitCacheInstalls": 0,
+    "jitCacheRetranslations": 0,
+    "jitCacheEvictions": 0,
+    "jitCacheBatches": 0,
+    "jitCacheCodeBytes": 0,
+    "compileQueue": {
+      "admitted": 0,
+      "droppedBackpressure": 0,
+      "cancelledStale": 0,
+      "popped": 0,
+      "queueHighWater": 0,
+      "queueDepth": 0,
+      "capacity": 256
+    },
+    "discovery": {
+      "nominated": 0,
+      "deduped": 0,
+      "droppedStale": 0,
+      "droppedOverflow": 0,
+      "countsDropped": 0,
+      "excluded": 0,
+      "queueDepth": 0,
+      "queueHighWater": 0,
+      "candidates": 0,
+      "generation": 21
+    },
+    "decodedCacheEntries": 262144,
+    "decodedBlocksDiscarded": 679,
+    "decodedCacheFlushes": 0,
+    "discoveryGeneration": 21,
+    "blockEntryHits": 243030461,
+    "blockBuilds": 514038,
+    "admissionProbe": false,
+    "coldCounterRecycling": {
+      "enabled": false,
+      "epochs": "0",
+      "discardedCounters": "0",
+      "threshold": 64,
+      "capacity": 65536
+    },
+    "turbo": {
+      "enabled": true,
+      "entries": 11368160,
+      "blocks": 243538490,
+      "inlineOps": 1450097922,
+      "slowOps": 23049189,
+      "exitHorizon": 657,
+      "exitBudget": 2867,
+      "exitBoundary": 11322074,
+      "exitTrap": 42562
+    }
+  },
+  "pageUnits": null,
+  "disk": {
+    "fetchWaits": 0,
+    "fetchRequestedChunks": 0,
+    "fetchWaitTotalMs": 0,
+    "localImage": true,
+    "localHits": 23,
+    "localBytes": 6029312,
+    "networkFetches": 0
+  },
+  "missing": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (File not found)"
+  ],
+  "finishedAt": "2026-11-29T10:35:44.584Z"
+}

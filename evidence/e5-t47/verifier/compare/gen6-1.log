@@ -1,0 +1,79 @@
+[desktop-latency 10:35:45.848] open http://127.0.0.1:8125/app.html?guest=replay-desktop&desktop=1&net=0#ide
+[desktop-latency 10:35:49.262] desktop ready after 3.4 s
+[desktop-latency 10:35:49.277] scenario click
+[desktop-latency 10:35:54.878] click #1: result 274.2 ms (present 248 ms), pressed-state frame 106.7 ms, 25.7M instr @ 79.7 MIPS
+[desktop-latency 10:35:57.915] click #2: result 191.8 ms (present 175.9 ms), pressed-state frame 108.2 ms, 20.1M instr @ 87.9 MIPS
+[desktop-latency 10:36:00.941] click #3: result 196.2 ms (present 175.9 ms), pressed-state frame 112.3 ms, 20.1M instr @ 89.5 MIPS
+[desktop-latency 10:36:03.968] click #4: result 196.6 ms (present 177.5 ms), pressed-state frame 95.7 ms, 20M instr @ 91.6 MIPS
+[desktop-latency 10:36:07.007] click #5: result 193 ms (present 170.3 ms), pressed-state frame 109.6 ms, 20.3M instr @ 91.5 MIPS
+[desktop-latency 10:36:10.008] click #6: result 174.8 ms (present 158 ms), pressed-state frame 109.8 ms, 22.3M instr @ 100.9 MIPS
+[desktop-latency 10:36:12.806] scenario type
+[desktop-latency 10:36:19.574] type #1: echo 53 ms (present 27.6 ms), 4.6M instr @ 46.4 MIPS
+[desktop-latency 10:36:21.212] type #2: echo 48.8 ms (present 18.3 ms), 4.1M instr @ 40.5 MIPS
+[desktop-latency 10:36:22.796] type #3: echo 33.9 ms (present 14.8 ms), 4.1M instr @ 78.7 MIPS
+[desktop-latency 10:36:24.397] type #4: echo 42.6 ms (present 14.1 ms), 4.1M instr @ 66.8 MIPS
+[desktop-latency 10:36:26.031] type #5: echo 44.6 ms (present 15.1 ms), 4.1M instr @ 42.4 MIPS
+[desktop-latency 10:36:27.663] type #6: echo 45.7 ms (present 13.8 ms), 4.6M instr @ 47.7 MIPS
+[desktop-latency 10:36:32.048] {"echoMs":{"n":6,"missing":0,"min":33.9,"median":45.7,"max":53},"presentEchoMs":{"n":6,"missing":0,"min":13.8,"median":15.1,"max":27.6}}
+[desktop-latency 10:36:32.049] scenario node
+[desktop-latency 10:36:47.183] node #1: prompt back 1259 ms after Enter, 184.8M instr @ 144.1 MIPS
+[desktop-latency 10:37:02.213] node #2: prompt back 1241.1 ms after Enter, 187.1M instr @ 146.6 MIPS
+[desktop-latency 10:37:17.258] node #3: prompt back 1230.3 ms after Enter, 185.2M instr @ 144.5 MIPS
+[desktop-latency 10:37:19.829] {"promptMs":{"n":3,"missing":0,"min":1230.3,"median":1241.1,"max":1259}}
+[desktop-latency 10:37:19.834] page units: null
+[desktop-latency 10:37:19.836] SUMMARY {
+ "click": {
+  "resultMs": {
+   "n": 6,
+   "missing": 0,
+   "min": 174.8,
+   "median": 196.2,
+   "max": 274.2
+  },
+  "presentResultMs": {
+   "n": 6,
+   "missing": 0,
+   "min": 158,
+   "median": 175.9,
+   "max": 248
+  },
+  "pointerArrivedMs": 100.3,
+  "pressedFrame": {
+   "seen": 6,
+   "none": 0,
+   "ms": {
+    "n": 6,
+    "missing": 0,
+    "min": 95.7,
+    "median": 109.6,
+    "max": 112.3
+   }
+  }
+ },
+ "type": {
+  "echoMs": {
+   "n": 6,
+   "missing": 0,
+   "min": 33.9,
+   "median": 45.7,
+   "max": 53
+  },
+  "presentEchoMs": {
+   "n": 6,
+   "missing": 0,
+   "min": 13.8,
+   "median": 15.1,
+   "max": 27.6
+  }
+ },
+ "node": {
+  "promptMs": {
+   "n": 3,
+   "missing": 0,
+   "min": 1230.3,
+   "median": 1241.1,
+   "max": 1259
+  }
+ }
+}
+[desktop-latency 10:37:19.975] wrote evidence/e5-t47/verifier/compare/gen6-1.json

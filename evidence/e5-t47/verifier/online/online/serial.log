@@ -1,0 +1,35 @@
+
+root@replay-desktop# [6nprintf '\n__WVBEGIN_mx1p8o3f0\n'; ip -4 -o addr show dev et
+h0 | awk '{print $4}'; ip -4 route | grep default; printf '\n__WVEND_mx1p8o3f0_%
+s\n' "$?"
+
+__WVBEGIN_mx1p8o3f0
+10.0.2.15/24
+default via 10.0.2.2 dev eth0 
+
+__WVEND_mx1p8o3f0_0
+root@replay-desktop# [6nprintf '\n__WVBEGIN_mx1p8wt31\n'; SWAYSOCK=$(ls /run/user/1
+000/sway-ipc.*.sock) swaymsg -t get_tree | grep -o '"name": "[^"]*Chromium"' | h
+ead -n 3; printf '\n__WVEND_mx1p8wt31_%s\n' "$?"
+
+__WVBEGIN_mx1p8wt31
+"name": "Replay RISC-V PASS #1 - Chromium"
+
+__WVEND_mx1p8wt31_0
+root@replay-desktop# [6nprintf '\n__WVBEGIN_mx1p925v2\n'; SWAYSOCK=$(ls /run/user/1
+000/sway-ipc.*.sock) swaymsg -t get_tree | grep -o '"name": "[^"]*Chromium"' | h
+ead -n 3; printf '\n__WVEND_mx1p925v2_%s\n' "$?"
+
+__WVBEGIN_mx1p925v2
+"name": "Replay RISC-V PASS #1 - Chromium"
+
+__WVEND_mx1p925v2_0
+root@replay-desktop# [6nprintf '\n__WVBEGIN_mx1p987k3\n'; SWAYSOCK=$(ls /run/user/1
+000/sway-ipc.*.sock) swaymsg -t get_tree | grep -o '"name": "[^"]*Chromium"' | h
+ead -n 3; printf '\n__WVEND_mx1p987k3_%s\n' "$?"
+
+__WVBEGIN_mx1p987k3
+"name": "Example Domain - Chromium"
+
+__WVEND_mx1p987k3_0
+root@replay-desktop# [6nE5T43F_02DBC426 200
