@@ -36,7 +36,6 @@ const SYSCON: u64 = platform::virt::TEST_BASE;
 const SSTATUS: u32 = 0x100;
 const SIE: u32 = 0x104;
 const STVEC: u32 = 0x105;
-const SSCRATCH: u32 = 0x140;
 const SEPC: u32 = 0x141;
 const SCAUSE: u32 = 0x142;
 const STVAL: u32 = 0x143;
@@ -3359,117 +3358,6 @@ fn fence_variants_retire_inline_between_inline_ops() {
                             "div={div}: FENCEs ended turbo runs: {stats:?}"
                         );
                     }
-                }
-            },
-        );
-    }
-}
-
-/// CSR instruction with `f3` (1 rw, 2 rs, 3 rc, 5 rwi, 6 rsi, 7 rci); `src` is rs1 or uimm.
-fn csr_op(f3: u32, rd: u32, csr: u32, src: u32) -> u32 {
-    (csr << 20) | (src << 15) | (f3 << 12) | (rd << 7) | 0x73
-}
-
-/// E4-T40c10: `sstatus`, `sie` and `sscratch` accesses retire inline in the turbo loop, as the
-/// kernel uses them: interrupt save (`csrrci sstatus, SIE`) and restore (`csrrs sstatus, flags`)
-/// around inline work while SBI timer deadlines fall due inside the masked window (so the
-/// restore itself makes STIP takeable and must be the boundary the interrupt is taken at),
-/// `SUM` set/clear around a load, the trap-entry `sscratch` swaps, `sie` cleared and set again
-/// with STIP pending, and every encoding (rw/rs/rc/rwi/rsi/rci, rd = x0, rs1 = x0) — under every
-/// slicing, against the general loop.
-#[test]
-fn supervisor_csrs_retire_inline_and_restores_take_pending_interrupts() {
-    const EID_TIME: u64 = 0x5449_4D45;
-    const PASSES: u32 = 500;
-    let mut a = Asm::new();
-    a.la_label(6, "handler");
-    a.w(csrrw(0, STVEC, 6));
-    a.la(8, DATA);
-    a.ws(&[addi(7, 0, 0x20), csrrs(0, SIE, 7)]); // STIE
-    a.ws(&[addi(7, 0, 0x2), csrrs(0, SSTATUS, 7)]); // SIE
-    a.w(lui(25, 0x40)); // SUM (bit 18)
-    a.w(addi(26, 0, 0x20)); // STIE
-    a.w(addi(9, 0, PASSES as i32));
-    a.la(17, EID_TIME); // a7
-    a.w(addi(16, 0, 0)); // a6 = set_timer
-    a.label("loop");
-    // Every 8th pass: a deadline 5 ticks ahead, which falls due inside the masked window below.
-    a.w(andi(20, 9, 7));
-    a.branch(BNE, 20, 0, "no_deadline");
-    a.ws(&[csrrs(10, TIME, 0), addi(10, 10, 5), ECALL]);
-    a.label("no_deadline");
-    a.ws(&[
-        csr_op(7, 11, SSTATUS, 2), // csrrci a1, sstatus, SIE: save and mask
-        addi(15, 15, 3),
-        sd(15, 8, 0),
-        ld(18, 8, 0),
-        add(19, 19, 18),
-        csr_op(2, 0, SSTATUS, 25), // csrs sstatus, SUM
-        ld(21, 8, 0),
-        csr_op(3, 0, SSTATUS, 25), // csrc sstatus, SUM
-        csr_op(1, 4, SSCRATCH, 4), // csrrw tp, sscratch, tp
-        addi(4, 4, 1),
-        csr_op(1, 4, SSCRATCH, 4),  // and back
-        csr_op(5, 0, SSCRATCH, 9),  // csrwi sscratch, 9
-        csr_op(2, 12, SSCRATCH, 0), // csrr a2, sscratch
-        add(22, 22, 12),
-        csr_op(2, 13, SSTATUS, 0), // csrr a3, sstatus (masked view)
-        add(23, 23, 13),
-    ]);
-    // Odd passes restore through `sie` (clear STIE, re-enable SIE, set STIE again), even passes
-    // with `csrrs sstatus, a1`.
-    a.w(andi(20, 9, 1));
-    a.branch(BEQ, 20, 0, "restore_status");
-    a.ws(&[
-        csr_op(3, 0, SIE, 26),    // csrc sie, STIE
-        csr_op(6, 0, SSTATUS, 2), // csrsi sstatus, SIE (nothing takeable: STIE off)
-        addi(24, 24, 1),
-        csr_op(2, 14, SIE, 26), // csrrs a4, sie, STIE: may make STIP takeable
-    ]);
-    a.jal(0, "restored");
-    a.label("restore_status");
-    a.w(csr_op(2, 0, SSTATUS, 11)); // csrs sstatus, a1: may make STIP takeable
-    a.label("restored");
-    a.ws(&[addi(27, 27, 1), addi(9, 9, -1)]);
-    a.branch(BNE, 9, 0, "loop");
-    a.poweroff();
-    a.org(BASE + 0x800);
-    a.label("handler");
-    a.ws(&[
-        csrrs(28, SEPC, 0),
-        slli(29, 30, 5),
-        add(30, 30, 29),
-        add(30, 30, 28), // x30 = x30 * 33 + sepc: where every interrupt was taken
-        addi(31, 31, 1),
-        addi(10, 0, -1),
-        ECALL, // no deadline until the next one is set
-        SRET,
-    ]);
-    let image = a.finish();
-    for div in [1, 3] {
-        equivalent(
-            "supervisor-csrs",
-            Cfg::s_mode(div),
-            &image,
-            600_000,
-            &|m, stats, slices| {
-                assert!(powered_off(m), "div={div}: the guest ran to its poweroff");
-                assert_eq!(x(m, 9), 0);
-                assert_eq!(x(m, 27), u64::from(PASSES));
-                assert!(
-                    x(m, 31) > 20,
-                    "div={div}: timer interrupts taken: {}",
-                    x(m, 31)
-                );
-                if slices == [1_000_000] {
-                    // Per pass 13 or 16 inline CSR ops; the ordinary executor keeps the deadline
-                    // setup (`rdtime`, `ecall`) and the handler (`csrr sepc`, `ecall`, `sret`).
-                    let csr_ops = u64::from(PASSES) * 13;
-                    assert!(
-                        stats.slow_ops < u64::from(PASSES) / 8 * 2 + 3 * x(m, 31) + 16,
-                        "div={div}: supervisor CSR ops went through the ordinary executor: {stats:?}"
-                    );
-                    assert!(stats.inline_ops > csr_ops, "div={div}: {stats:?}");
                 }
             },
         );

@@ -1,0 +1,50 @@
+head 989091c5c
+=== decoded cache 4096
+trace fnv64=45559d4d1d274649
+trace retired=1999755228
+trace mode=retirement-records
+state sha256=558c3f8df1e05b237d07d6ecdf07161083ee9d648bddc2b578f4784e5cf0cc18
+outcome=MaxInstrs
+--- units
+wasm-vm boot evidence v1
+trace fnv64=cbf29ce484222325
+trace retired=1999755228
+trace mode=page-units-retired-counter-only
+state sha256=558c3f8df1e05b237d07d6ecdf07161083ee9d648bddc2b578f4784e5cf0cc18
+outcome=MaxInstrs
+page units: compiled=4975 declined=20 invalidated=3790 calls=41210988 retired=1553504713 share=77.7% chains=50270137 resets=0 exits: boundary=32959490 bail=8251498 code_write=0 empty=192866
+EQUIVALENT (2000000000 instructions)
+block cache: entries=4096 entry_hits=342467435 builds=26522155
+=== decoded cache 16384
+trace fnv64=45559d4d1d274649
+trace retired=1999755228
+trace mode=retirement-records
+state sha256=558c3f8df1e05b237d07d6ecdf07161083ee9d648bddc2b578f4784e5cf0cc18
+outcome=MaxInstrs
+--- units
+wasm-vm boot evidence v1
+trace fnv64=cbf29ce484222325
+trace retired=1999755228
+trace mode=page-units-retired-counter-only
+state sha256=558c3f8df1e05b237d07d6ecdf07161083ee9d648bddc2b578f4784e5cf0cc18
+outcome=MaxInstrs
+page units: compiled=3239 declined=20 invalidated=2054 calls=19416042 retired=1908605602 share=95.4% chains=64191084 resets=0 exits: boundary=9706377 bail=9709665 code_write=0 empty=198109
+EQUIVALENT (2000000000 instructions)
+block cache: entries=16384 entry_hits=362985435 builds=6004155
+=== decoded cache 262144
+trace fnv64=45559d4d1d274649
+trace retired=1999755228
+trace mode=retirement-records
+state sha256=558c3f8df1e05b237d07d6ecdf07161083ee9d648bddc2b578f4784e5cf0cc18
+outcome=MaxInstrs
+--- units
+wasm-vm boot evidence v1
+trace fnv64=cbf29ce484222325
+trace retired=1999755228
+trace mode=page-units-retired-counter-only
+state sha256=558c3f8df1e05b237d07d6ecdf07161083ee9d648bddc2b578f4784e5cf0cc18
+outcome=MaxInstrs
+page units: compiled=1955 declined=20 invalidated=770 calls=14159202 retired=1955761918 share=97.8% chains=66372134 resets=0 exits: boundary=4136630 bail=10022572 code_write=0 empty=191496
+EQUIVALENT (2000000000 instructions)
+block cache: entries=262144 entry_hits=368610625 builds=378965
+CACHE-INDEPENDENT (4096 16384 262144; 2000000000 instructions)

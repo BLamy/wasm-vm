@@ -3,7 +3,7 @@ id: E4-T40c10
 epic: 4
 title: sstatus / sie / sscratch CSR ops retire inline in the turbo loop
 priority: 0.38769293
-status: in-progress
+status: cancelled
 depends_on: [E4-T40c9]
 estimate: S
 risk: high
@@ -52,3 +52,25 @@ ordinary path. Diagnostics only: the browser page-unit stats gain `compileMs`, a
   returning `None` must still leave the loop.
 
 ## Verification log
+
+### 2026-11-29 — worker — cancelled (measured no gain; change reverted)
+
+Commit `989091c5c` (inline `Hart::turbo_step` arms) was EQUIVALENT on the warm desktop at 2 B
+instructions (`evidence/e4-t40c10/turbo-equivalence-units.log`: fnv64 `45559d4d1d274649`, state
+`558c3f8d…f0cc18`; turbo entries 9.46 M → 2.56 M, ops per entry 211 → 782;
+`decoded-cache-equivalence-units.log` CACHE-INDEPENDENT; `tests.log` all pass), but in the browser it
+was slower with units off: interleaved A/B against the E4-T40c9 bundle, clicks 179/179 ms vs 172/172,
+`node -e` 1.27–1.33 s vs 1.18–1.19 s at identical instruction counts (Node 143 vs 149 MIPS). A build
+with the arms present but disabled (`black_box(false)`) was equally slow, so the cost is the extra code
+in the hot loop (the wasm grew 13 KB), not the behaviour.
+
+A second design kept the hot path untouched and continued the turbo loop only in the ordinary-executor
+branch after such a CSR op (wasm +1.2 KB). Equivalence test and both sabotages held, but the browser
+showed no gain: units off clicks 172/175.5 vs 170.5/169.8 ms, `node -e` 1.21/1.24 vs 1.21/1.18 s; units
+on (`pages=2048`) clicks 16–25 196/196 vs 196/190 ms, `node -e` 1.03/1.01 vs 1.05/1.03 s. Turbo-loop
+exits are cheap in the browser; they are not what makes clicks slow. Both core changes are reverted;
+the diagnostics stay (browser `compileMs`, per-click unit counter deltas in `desktop-latency.mjs`).
+
+Finding kept for E4-T40c7: per click in steady state units retire 93% of instructions (≈18 M of 19.5 M)
+in ≈160 K calls with ≈100 K bails and ≈25 compiles (≈7 ms compile), yet clicks are not faster than the
+interpreter — the per-instruction speed of unit code in V8 is the question to answer next.

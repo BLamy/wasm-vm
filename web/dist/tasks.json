@@ -16327,7 +16327,7 @@
       "epicKey": "4",
       "title": "sstatus / sie / sscratch CSR ops retire inline in the turbo loop",
       "priority": null,
-      "status": "in-progress",
+      "status": "cancelled",
       "depends_on": [
         "E4-T40c9"
       ],
@@ -16340,13 +16340,21 @@
       "criteria": [],
       "criteriaTotal": 0,
       "criteriaDone": 0,
-      "verificationLog": "",
+      "verificationLog": "### 2026-11-29 — worker — cancelled (measured no gain; change reverted)\n\nCommit `989091c5c` (inline `Hart::turbo_step` arms) was EQUIVALENT on the warm desktop at 2 B\ninstructions (`evidence/e4-t40c10/turbo-equivalence-units.log`: fnv64 `45559d4d1d274649`, state\n`558c3f8d…f0cc18`; turbo entries 9.46 M → 2.56 M, ops per entry 211 → 782;\n`decoded-cache-equivalence-units.log` CACHE-INDEPENDENT; `tests.log` all pass), but in the browser it\nwas slower with units off: interleaved A/B against the E4-T40c9 bundle, clicks 179/179 ms vs 172/172,\n`node -e` 1.27–1.33 s vs 1.18–1.19 s at identical instruction counts (Node 143 vs 149 MIPS). A build\nwith the arms present but disabled (`black_box(false)`) was equally slow, so the cost is the extra code\nin the hot loop (the wasm grew 13 KB), not the behaviour.\n\nA second design kept the hot path untouched and continued the turbo loop only in the ordinary-executor\nbranch after such a CSR op (wasm +1.2 KB). Equivalence test and both sabotages held, but the browser\nshowed no gain: units off clicks 172/175.5 vs 170.5/169.8 ms, `node -e` 1.21/1.24 vs 1.21/1.18 s; units\non (`pages=2048`) clicks 16–25 196/196 vs 196/190 ms, `node -e` 1.03/1.01 vs 1.05/1.03 s. Turbo-loop\nexits are cheap in the browser; they are not what makes clicks slow. Both core changes are reverted;\nthe diagnostics stay (browser `compileMs`, per-click unit counter deltas in `desktop-latency.mjs`).\n\nFinding kept for E4-T40c7: per click in steady state units retire 93% of instructions (≈18 M of 19.5 M)\nin ≈160 K calls with ≈100 K bails and ≈25 compiles (≈7 ms compile), yet clicks are not faster than the\ninterpreter — the per-instruction speed of unit code in V8 is the question to answer next.",
       "adversarial": "- An interrupt that became takeable at the CSR op's boundary must be taken there, not one block later.\n- `rd == x0` with CSRRW (read suppressed: `old` = 0 recorded), `rs1 == x0` / `uimm == 0` (no write).\n- SUM/MXR change between a load before and after the CSR op under Sv39 (context recompute).\n- M mode and U mode (U must stay on the ordinary path and trap).\n- Debug triggers armed by the CSR op are impossible here (`tdata*` not inlined), but `turbo_ctx`\n  returning `None` must still leave the loop.",
       "file": "tasks/epic-4-acceleration/E4-T40c10-supervisor-csrs-inline.md",
-      "activity": [],
-      "firstActivity": null,
-      "lastActivity": null,
-      "commitCount": 0
+      "activity": [
+        {
+          "date": "2026-11-29",
+          "commits": 1,
+          "labels": [
+            "E4-T40c10: sstatus/sie/sscratch CSR ops retire inline in the turbo loop"
+          ]
+        }
+      ],
+      "firstActivity": "2026-11-29",
+      "lastActivity": "2026-11-29",
+      "commitCount": 1
     },
     {
       "id": "E4-T40c2",

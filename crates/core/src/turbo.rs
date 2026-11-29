@@ -555,7 +555,6 @@ impl Machine {
                 }
                 let op = &ops[idx];
                 let pc = self.hart.regs.pc;
-                let mut csr_retired = false;
                 // `Some(frame)` after an inline store, `Some(None)` after any other inline op,
                 // `None` when the op must go through the ordinary executor.
                 let inline: Option<Option<u64>> = {
@@ -585,11 +584,6 @@ impl Machine {
                             TurboStep::Stored(output, pa) => {
                                 cap.retire(output, pc, op.raw);
                                 Some(Some(pa >> 12))
-                            }
-                            TurboStep::Csr(output) => {
-                                cap.retire(output, pc, op.raw);
-                                csr_retired = true;
-                                Some(None)
                             }
                             TurboStep::Slow => None,
                         }
@@ -638,20 +632,6 @@ impl Machine {
                 tally.retired += 1;
                 deferred.pending += 1;
                 idx += 1;
-                if csr_retired {
-                    // E4-T40c10: a CSR op ends its block. Its write may have changed the access
-                    // context, or made an interrupt takeable at this boundary, which only the
-                    // run loop delivers (the ordinary path left the loop here too).
-                    match self.hart.turbo_ctx() {
-                        Some(next) if self.hart.csr.next_interrupt().is_none() => ctx = next,
-                        _ => {
-                            self.turbo_settle(&mut deferred);
-                            self.block_cursor = None;
-                            self.turbo_stats.exit_boundary += 1;
-                            return None;
-                        }
-                    }
-                }
                 if let Some(frame) = stored
                     && self.bus.tracks_code_writes()
                     && self.block_cache.may_hold_code(frame)
