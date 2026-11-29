@@ -1,0 +1,64 @@
+[desktop-latency 18:17:11.391] open http://127.0.0.1:8163/app.html?guest=replay-desktop&desktop=1#ide
+[desktop-latency 18:17:15.014] desktop ready after 3.6 s
+[desktop-latency 18:17:15.029] scenario click
+[desktop-latency 18:17:20.657] click #1: result 282.3 ms (present 261.5 ms), pressed-state frame 99.5 ms, 25.4M instr @ 79.4 MIPS units Δ compiled=1 invalidated=0 calls=11208 retired=1195373 exitBail=1029 exitBoundary=10179 compileMs=0.4
+[desktop-latency 18:17:23.666] click #2: result 190.8 ms (present 162.6 ms), pressed-state frame 90.8 ms, 20.7M instr @ 94.3 MIPS units Δ compiled=4 invalidated=0 calls=41270 retired=7284282 exitBail=12210 exitBoundary=29060 compileMs=2.3
+[desktop-latency 18:17:26.667] click #3: result 171.4 ms (present 152.1 ms), pressed-state frame 105.4 ms, 20M instr @ 91.9 MIPS units Δ compiled=1 invalidated=0 calls=66656 retired=8139436 exitBail=27026 exitBoundary=39630 compileMs=0.6
+[desktop-latency 18:17:29.693] click #4: result 178.3 ms (present 147.7 ms), pressed-state frame 111.5 ms, 20M instr @ 91.8 MIPS units Δ compiled=4 invalidated=0 calls=91555 retired=8670144 exitBail=36514 exitBoundary=55041 compileMs=1.1
+[desktop-latency 18:17:32.719] click #5: result 189.8 ms (present 161.4 ms), pressed-state frame 106.5 ms, 20M instr @ 89.9 MIPS units Δ compiled=4 invalidated=0 calls=121471 retired=9163524 exitBail=38313 exitBoundary=83158 compileMs=1.1
+[desktop-latency 18:17:35.748] click #6: result 168.5 ms (present 147.7 ms), pressed-state frame 84.8 ms, 28M instr @ 122.9 MIPS units Δ compiled=4 invalidated=0 calls=191187 retired=13420088 exitBail=48779 exitBoundary=142408 compileMs=1.7
+[desktop-latency 18:17:38.779] click #7: result 175.2 ms (present 155.1 ms), pressed-state frame 108.8 ms, 19.8M instr @ 91.1 MIPS units Δ compiled=3 invalidated=0 calls=136316 retired=9938416 exitBail=39975 exitBoundary=96341 compileMs=1.8
+[desktop-latency 18:17:41.756] click #8: result 164.6 ms (present 148.9 ms), pressed-state frame 98 ms, 19.8M instr @ 118.1 MIPS units Δ compiled=2 invalidated=0 calls=136374 retired=10141233 exitBail=38411 exitBoundary=97963 compileMs=0.6
+[desktop-latency 18:17:44.783] click #9: result 174.1 ms (present 156.5 ms), pressed-state frame 106.7 ms, 20.1M instr @ 91.3 MIPS units Δ compiled=5 invalidated=0 calls=143468 retired=10357364 exitBail=41717 exitBoundary=101751 compileMs=1.9
+[desktop-latency 18:17:47.757] click #10: result 162.6 ms (present 144.9 ms), pressed-state frame 79.3 ms, 19.9M instr @ 118.8 MIPS units Δ compiled=3 invalidated=0 calls=141460 retired=10791986 exitBail=42410 exitBoundary=99050 compileMs=1.1
+[desktop-latency 18:17:50.790] click #11: result 180.2 ms (present 160.4 ms), pressed-state frame 113.6 ms, 22M instr @ 101.4 MIPS units Δ compiled=3 invalidated=0 calls=164866 retired=11805297 exitBail=49045 exitBoundary=115821 compileMs=1.1
+[desktop-latency 18:17:53.775] click #12: result 160.4 ms (present 143.4 ms), pressed-state frame 110.3 ms, 19.8M instr @ 118.8 MIPS units Δ compiled=1 invalidated=0 calls=149847 retired=11000131 exitBail=43509 exitBoundary=106338 compileMs=0.4
+[desktop-latency 18:17:56.790] click #13: result 181.6 ms (present 153.8 ms), pressed-state frame 98.2 ms, 20.3M instr @ 92.6 MIPS units Δ compiled=4 invalidated=0 calls=161800 retired=11649785 exitBail=48929 exitBoundary=112871 compileMs=1.4
+[desktop-latency 18:17:59.763] click #14: result 158.9 ms (present 135.3 ms), pressed-state frame 91.7 ms, 19.9M instr @ 117.6 MIPS units Δ compiled=1 invalidated=0 calls=153576 retired=11516236 exitBail=47702 exitBoundary=105874 compileMs=0.5
+[desktop-latency 18:18:02.755] click #15: result 165.1 ms (present 140.3 ms), pressed-state frame 99.4 ms, 19.2M instr @ 114.6 MIPS units Δ compiled=2 invalidated=0 calls=146087 retired=11269041 exitBail=44483 exitBoundary=101604 compileMs=1.1
+[desktop-latency 18:18:05.560] scenario node
+[desktop-latency 18:18:20.694] node #1: prompt back 1031.7 ms after Enter, 182.9M instr @ 170 MIPS
+[desktop-latency 18:18:34.991] node #2: prompt back 792.1 ms after Enter, 182.8M instr @ 223.7 MIPS
+[desktop-latency 18:18:49.264] node #3: prompt back 721.6 ms after Enter, 183.9M instr @ 239.4 MIPS
+[desktop-latency 18:18:51.830] {"promptMs":{"n":3,"missing":0,"min":721.6,"median":792.1,"max":1031.7}}
+[desktop-latency 18:18:51.843] page units: {"compiled":264,"declined":0,"invalidated":15,"calls":16065997,"retired":1379793803,"exitBoundary":9846405,"exitBail":6219592,"exitCodeWrite":0,"empty":25757,"chains":34790984,"resets":0,"compileMs":102.92000102996826}
+[desktop-latency 18:18:51.845] SUMMARY {
+ "click": {
+  "resultMs": {
+   "n": 15,
+   "missing": 0,
+   "min": 158.9,
+   "median": 174.1,
+   "max": 282.3
+  },
+  "presentResultMs": {
+   "n": 15,
+   "missing": 0,
+   "min": 135.3,
+   "median": 152.1,
+   "max": 261.5
+  },
+  "pointerArrivedMs": 132,
+  "pressedFrame": {
+   "seen": 15,
+   "none": 0,
+   "ms": {
+    "n": 15,
+    "missing": 0,
+    "min": 79.3,
+    "median": 99.5,
+    "max": 113.6
+   }
+  }
+ },
+ "node": {
+  "promptMs": {
+   "n": 3,
+   "missing": 0,
+   "min": 721.6,
+   "median": 792.1,
+   "max": 1031.7
+  }
+ }
+}
+[desktop-latency 18:18:52.008] wrote evidence/e4-t40c12/verifier/sab-skip-v1.json

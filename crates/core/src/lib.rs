@@ -711,7 +711,8 @@ pub struct Machine {
     turbo_unit_exit: alloc::boxed::Box<[core::cell::Cell<u64>; 3]>,
     /// E4-T40c3: the compiled tier's host and per-page state (`turbo_units`); `None` = off.
     #[cfg(not(feature = "zicsr-stub"))]
-    page_units: Option<turbo_units::PageUnits>,
+    /// Boxed: the turbo loop moves it out and back around every unit call.
+    page_units: Option<alloc::boxed::Box<turbo_units::PageUnits>>,
     /// Test-only control: route every mid-block op through the general loop body instead of the
     /// replay loop, so equivalence tests can compare both paths.
     #[cfg(all(test, not(feature = "zicsr-stub")))]

@@ -1,0 +1,11 @@
+   Compiling wasm-vm-core v0.0.1 (/Users/blamy/Documents/Codex/wasm-vm/crates/core)
+   Compiling wasm-vm-jit-translate v0.0.1 (/Users/blamy/Documents/Codex/wasm-vm/crates/jit-translate)
+   Compiling wasm-vm-jit-runtime v0.0.1 (/Users/blamy/Documents/Codex/wasm-vm/crates/jit-runtime)
+    Finished `release` profile [optimized + debuginfo] target(s) in 1m 09s
+     Running tests/e4_t40c12_verifier.rs (target/release/deps/e4_t40c12_verifier-7f7f5a9cb3af9d93)
+
+running 1 test
+test units_take_over_through_the_skip_countdown ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.22s
+

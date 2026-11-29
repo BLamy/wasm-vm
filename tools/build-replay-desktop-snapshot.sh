@@ -25,7 +25,7 @@ MAX_INSTRS="${MAX_INSTRS:-100000000000}"
 # slirp stack offers the same static lease (crates/slirp/src/dhcp.rs). `--net` is the loopback NIC.
 NIC="${REPLAY_DESKTOP_CAPTURE_NIC:---net-slirp}"
 # Must equal web/main.js REPLAY_DESKTOP_BOOTARGS (the browser cold boot's command line).
-APPEND="root=/dev/vda ro rootfstype=ext4 rootwait init=/sbin/init console=ttyS0 earlycon=sbi quiet loglevel=4"
+APPEND="${REPLAY_DESKTOP_APPEND:-root=/dev/vda ro rootfstype=ext4 rootwait init=/sbin/init console=ttyS0 earlycon=sbi quiet loglevel=4}"
 # The monitor prints REPLAY_DESKTOP_READY when the desktop is up (Node needs no per-boot snapshot
 # since E5-T45a: it carries its built-in one). The capture then types one command line
 # into the serial root shell and fires on the line it prints last:

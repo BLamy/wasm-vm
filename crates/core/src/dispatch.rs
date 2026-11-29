@@ -346,6 +346,11 @@ pub struct DecodedBlock {
     /// depends on it — never whether a lookup hits a resident block — so it shapes hit rate, not
     /// behaviour.
     referenced: Cell<bool>,
+    /// E4-T40c12: entries this block still skips before the compiled tier looks its page up again
+    /// (set when the page was found still counting; see `turbo_units`). Derived host state, never
+    /// serialized; only when a unit takes over depends on it, never what the guest sees.
+    #[cfg_attr(feature = "zicsr-stub", allow(dead_code))]
+    pub(crate) unit_skip: Cell<u32>,
     /// E4-T40f: the block entered after this one last time (its physical entry address and a weak
     /// handle). A prediction only: block entry still translates the PC and uses it only for the
     /// same physical address, while that block is live in the current generation.
@@ -436,6 +441,7 @@ impl DecodedBlock {
             disc: Cell::new(DiscMemo::default()),
             live: Cell::new(true),
             referenced: Cell::new(false),
+            unit_skip: Cell::new(0),
             successor: core::cell::RefCell::new(None),
         }
     }

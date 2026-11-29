@@ -62,7 +62,7 @@ use wasm_emit::{
     BlockType, ExportKind, FuncBuilder, FuncType, Limits, MemType, ModuleBuilder, RefType,
     TableType, ValType,
 };
-use wasm_vm_core::decode::Instr;
+use wasm_vm_core::decode::{AmoOp, Instr};
 use wasm_vm_core::dispatch::{DecodedBlock, MicroOp, is_terminator};
 use wasm_vm_core::turbo_jit::{TurboLayout, UNIT_BAIL, UNIT_BOUNDARY, UNIT_CODE_WRITE};
 
@@ -193,6 +193,9 @@ pub fn unit_compiles(instr: &Instr) -> bool {
             | Bgeu { .. }
             | Jal { .. }
             | Jalr { .. }
+            | Fence { .. }
+            | AmoW { .. }
+            | AmoD { .. }
     )
 }
 
@@ -361,10 +364,22 @@ impl Emitter<'_> {
             && self.index_of[(target_off as usize) >> 1].is_some()
             && target_off & 1 == 0;
         if in_page {
-            self.f.i32_const(target_off as i32);
-            self.f.local_set(self.off);
-            let d = self.depth(true);
-            self.f.br(d);
+            // E4-T40c7: a later block's code starts at the end of its label (`$b_m` encloses this
+            // block's code), and every block's code is a loop, so a branch to this block or to a
+            // later one is direct; only an earlier block needs the dispatch.
+            let m = self.index_of[(target_off as usize) >> 1].unwrap() as usize;
+            if m == self.cur {
+                let d = self.cur_depth_bias - 1;
+                self.f.br(d);
+            } else if m > self.cur {
+                let d = self.cur_depth_bias + (m - self.cur - 1) as u32;
+                self.f.br(d);
+            } else {
+                self.f.i32_const(target_off as i32);
+                self.f.local_set(self.off);
+                let d = self.depth(true);
+                self.f.br(d);
+            }
         } else if self.chains && !(0..PAGE as i64).contains(&target_off) {
             // Another virtual page: continue in its unit if there is one (`$chain`).
             let d = self.depth(true) + 1;
@@ -602,6 +617,105 @@ impl Emitter<'_> {
             }
             self.cur_depth_bias -= 1;
             self.f.end();
+        }
+    }
+
+    // ── A extension (E4-T40c9) ───────────────────────────────────────────────────────────────
+
+    /// An AMO at `x[rs1]`, as `Hart::execute` performs it on a fast-TLB hit: the read half is
+    /// translated as a store (`xlate_amo`: the store fast entry, one hit), then the write half
+    /// (`cstore`: the same entry, a second hit); `rd` gets the old value (sign-extended for the
+    /// word form); the store marks the dirty page and is tested against the code filter like any
+    /// store. A misaligned address or a fast-TLB miss bails (the interpreter traps or walks). The
+    /// LR/SC reservation needs no handling: a unit only runs while none is live.
+    #[allow(clippy::too_many_arguments)]
+    fn amo(
+        &mut self,
+        op: AmoOp,
+        rd: u8,
+        rs1: u8,
+        rs2: u8,
+        dword: bool,
+        index: u32,
+        off: i64,
+        next: i64,
+    ) {
+        let width = if dword { 8 } else { 4 };
+        self.probe(KIND_STORE, rs1, 0, width, index, off);
+        let arch = self.tc[1].arch;
+        self.f.local_get(self.hits);
+        self.f.local_get(arch);
+        self.f.i64_add();
+        self.f.local_set(self.hits);
+        let (old, rhs) = (self.m[0], self.m[1]);
+        self.ram_addr();
+        if dword {
+            self.f.i64_load(3, 0);
+        } else {
+            self.f.i64_load32_u(2, 0);
+        }
+        self.f.local_set(old);
+        self.reg(rs2);
+        self.f.local_set(rhs);
+        // mem = op(old, rhs)
+        self.ram_addr();
+        if dword {
+            self.amo_value(op, old, rhs, false);
+            self.f.i64_store(3, 0);
+        } else {
+            self.amo_value(op, old, rhs, true);
+            self.f.i64_store32(2, 0);
+        }
+        self.set(rd, |e| {
+            e.f.local_get(old);
+            if !dword {
+                e.f.i32_wrap_i64();
+                e.f.i64_extend_i32_s();
+            }
+        });
+        self.after_store(index, next);
+    }
+
+    /// Push `op(old, rhs)` (locals, i64) as an i64; `word`: on the low 32 bits, with 32-bit
+    /// comparisons (the result's upper bits are not stored).
+    fn amo_value(&mut self, op: AmoOp, old: u32, rhs: u32, word: bool) {
+        use AmoOp::*;
+        let get = |e: &mut Self, l: u32| {
+            e.f.local_get(l);
+            if word {
+                e.f.i32_wrap_i64();
+            }
+        };
+        match op {
+            Swap => self.f.local_get(rhs),
+            Add | Xor | And | Or => {
+                self.f.local_get(old);
+                self.f.local_get(rhs);
+                match op {
+                    Add => self.f.i64_add(),
+                    Xor => self.f.i64_xor(),
+                    And => self.f.i64_and(),
+                    _ => self.f.i64_or(),
+                }
+            }
+            Min | Max | Minu | Maxu => {
+                // select(old, rhs, old <cmp> rhs)
+                self.f.local_get(old);
+                self.f.local_get(rhs);
+                get(self, old);
+                get(self, rhs);
+                match (op, word) {
+                    (Min, false) => self.f.i64_lt_s(),
+                    (Max, false) => self.f.i64_gt_s(),
+                    (Minu, false) => self.f.i64_lt_u(),
+                    (Maxu, false) => self.f.i64_gt_u(),
+                    (Min, true) => self.f.i32_lt_s(),
+                    (Max, true) => self.f.i32_gt_s(),
+                    (Minu, true) => self.f.i32_lt_u(),
+                    _ => self.f.i32_gt_u(),
+                }
+                self.f.select();
+            }
         }
     }
 
@@ -968,6 +1082,20 @@ impl Emitter<'_> {
             Bltu { rs1, rs2, imm } => branch!(rs1, rs2, imm, i64_lt_u),
             Bgeu { rs1, rs2, imm } => branch!(rs1, rs2, imm, i64_ge_u),
 
+            // E4-T40c9: AMOs, as `Hart::execute` performs them on a fast-TLB hit.
+            AmoW {
+                op, rd, rs1, rs2, ..
+            } => self.amo(op, rd, rs1, rs2, false, index, off, next),
+            AmoD {
+                op, rd, rs1, rs2, ..
+            } => self.amo(op, rd, rs1, rs2, true, index, off, next),
+            // E4-T40c8: FENCE is a no-op that ends the block (`Hart::turbo_step`).
+            Fence { .. } => {
+                self.retire(nops);
+                self.goto_static(next);
+                self.f.unreachable();
+                return true;
+            }
             Jal { rd, imm } => {
                 self.set(rd, |e| e.va(next));
                 self.retire(nops);
@@ -994,8 +1122,17 @@ impl Emitter<'_> {
         false
     }
 
-    /// The code of unit block `k`.
+    /// The code of unit block `k`: a loop (so the block can branch to its own start) around its
+    /// checks and ops, which always leave by a branch.
     fn block(&mut self, k: usize, off: u16, ops: &[MicroOp]) {
+        self.f.loop_(BlockType::Empty);
+        self.cur_depth_bias += 1;
+        self.block_body(k, off, ops);
+        self.cur_depth_bias -= 1;
+        self.f.end();
+    }
+
+    fn block_body(&mut self, k: usize, off: u16, ops: &[MicroOp]) {
         self.cur = k;
         // Ops compiled: up to the first one with no transcription.
         let n = ops.iter().take_while(|op| unit_compiles(&op.instr)).count();
@@ -1418,6 +1555,14 @@ pub fn compile_page(
     }
     if chosen.is_empty() || chosen.len() > usize::from(u16::MAX) {
         return None;
+    }
+    // E4-T40c7: unit blocks in page order, so a transfer to a later address is a direct branch.
+    let mut order: Vec<usize> = (0..chosen.len()).collect();
+    order.sort_by_key(|&k| chosen[k].phys_start);
+    let chosen: Vec<&DecodedBlock> = order.iter().map(|&k| chosen[k]).collect();
+    let sources: Vec<usize> = order.iter().map(|&k| sources[k]).collect();
+    for (k, b) in chosen.iter().enumerate() {
+        index_of[((b.phys_start & (PAGE - 1)) as usize) >> 1] = Some(k as u16);
     }
     // Once to learn the registers the code uses and writes, then with them loaded and stored.
     let (_, used, written) = run_function(frame, &chosen, index_of.clone(), layout, 0, 0);

@@ -1,0 +1,30 @@
+[desktop-latency 16:26:55.905] open http://127.0.0.1:8125/app.html?guest=replay-desktop&desktop=1#ide
+[desktop-latency 16:26:59.551] desktop ready after 3.6 s
+[desktop-latency 16:26:59.572] scenario click
+[desktop-latency 16:27:05.191] click #1: result 297.8 ms (present 278.7 ms), pressed-state frame 112.5 ms, 25.6M instr @ 78.3 MIPS units Δ compiled=1 invalidated=0 calls=11088 retired=1183608 exitBail=1054 exitBoundary=10034 compileMs=0.4
+[desktop-latency 16:27:08.217] click #2: result 183.2 ms (present 165 ms), pressed-state frame 82.8 ms, 20.8M instr @ 94 MIPS units Δ compiled=5 invalidated=0 calls=43730 retired=7187956 exitBail=13965 exitBoundary=29765 compileMs=2.3
+[desktop-latency 16:27:11.217] click #3: result 179.8 ms (present 157.3 ms), pressed-state frame 95.9 ms, 19.8M instr @ 90.4 MIPS units Δ compiled=1 invalidated=0 calls=64980 retired=8105515 exitBail=26758 exitBoundary=38222 compileMs=0.4
+[desktop-latency 16:27:14.231] click #4: result 186.7 ms (present 157.4 ms), pressed-state frame 104.4 ms, 20.1M instr @ 89.4 MIPS units Δ compiled=4 invalidated=0 calls=88851 retired=8620494 exitBail=35654 exitBoundary=53197 compileMs=0.9
+[desktop-latency 16:27:17.251] click #5: result 180.4 ms (present 160.4 ms), pressed-state frame 81.7 ms, 19.8M instr @ 89.6 MIPS units Δ compiled=4 invalidated=0 calls=114053 retired=9011755 exitBail=36843 exitBoundary=77210 compileMs=1.3
+[desktop-latency 16:27:20.262] click #6: result 171.1 ms (present 140.2 ms), pressed-state frame 71 ms, 19.9M instr @ 90.1 MIPS units Δ compiled=0 invalidated=0 calls=124430 retired=9505484 exitBail=37908 exitBoundary=86522 compileMs=0
+[desktop-latency 16:27:23.276] click #7: result 173.7 ms (present 150.4 ms), pressed-state frame 90.3 ms, 19.8M instr @ 89.5 MIPS units Δ compiled=3 invalidated=0 calls=131831 retired=9772685 exitBail=38373 exitBoundary=93458 compileMs=1.3
+[desktop-latency 16:27:26.294] click #8: result 172.2 ms (present 154.6 ms), pressed-state frame 105.5 ms, 19.8M instr @ 88.4 MIPS units Δ compiled=3 invalidated=0 calls=136690 retired=9990183 exitBail=39261 exitBoundary=97429 compileMs=1
+[desktop-latency 16:27:29.308] click #9: result 191.3 ms (present 162.6 ms), pressed-state frame 107.5 ms, 20.5M instr @ 92.5 MIPS units Δ compiled=3 invalidated=0 calls=144886 retired=10444118 exitBail=40713 exitBoundary=104173 compileMs=1.4
+[desktop-latency 16:27:32.330] click #10: result 188 ms (present 161.6 ms), pressed-state frame 105.6 ms, 19.8M instr @ 88.1 MIPS units Δ compiled=6 invalidated=0 calls=144952 retired=10665291 exitBail=43704 exitBoundary=101248 compileMs=2.3
+[desktop-latency 16:27:35.351] click #11: result 180.3 ms (present 155.3 ms), pressed-state frame 78.3 ms, 20.6M instr @ 93.6 MIPS units Δ compiled=2 invalidated=0 calls=157787 retired=11285139 exitBail=47982 exitBoundary=109805 compileMs=0.6
+[desktop-latency 16:27:38.372] click #12: result 177 ms (present 152.1 ms), pressed-state frame 108.9 ms, 19.8M instr @ 89 MIPS units Δ compiled=3 invalidated=0 calls=152274 retired=11020890 exitBail=43899 exitBoundary=108375 compileMs=1.2
+[desktop-latency 16:27:41.383] click #13: result 196.9 ms (present 166.4 ms), pressed-state frame 81.5 ms, 20M instr @ 91.1 MIPS units Δ compiled=7 invalidated=0 calls=160908 retired=11522000 exitBail=48284 exitBoundary=112624 compileMs=2.4
+[desktop-latency 16:27:44.395] click #14: result 170.3 ms (present 137.3 ms), pressed-state frame 87 ms, 19.9M instr @ 90.2 MIPS units Δ compiled=0 invalidated=0 calls=153863 retired=11518697 exitBail=46887 exitBoundary=106976 compileMs=0
+[desktop-latency 16:27:45.918] SUMMARY {}
+[desktop-latency 16:27:45.919] wrote evidence/e4-t40c4/verifier/browser-units.json
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.waitForTimeout: Target page, context or browser has been closed
+    at sleep (/Users/blamy/Documents/Codex/wasm-vm/tools/perf/desktop-latency.mjs:154:28)
+    at settle (/Users/blamy/Documents/Codex/wasm-vm/tools/perf/desktop-latency.mjs:196:11)
+    at async Object.click (/Users/blamy/Documents/Codex/wasm-vm/tools/perf/desktop-latency.mjs:268:7)
+    at /Users/blamy/Documents/Codex/wasm-vm/async file:/Users/blamy/Documents/Codex/wasm-vm/tools/perf/desktop-latency.mjs:363:5
+
+Node.js v24.20.0

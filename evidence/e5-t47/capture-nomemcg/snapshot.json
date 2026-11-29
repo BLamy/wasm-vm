@@ -1,0 +1,22 @@
+{
+  "task": "E5-T46",
+  "nic": "--net-slirp",
+  "url": "releases/boot-snapshot/replay-desktop-ready-9cc10a8aae9e.snap.gz",
+  "sha256": "9cc10a8aae9e945b56261ef6bf871ea1e77e6ae91c8b77a49200553e24280c25",
+  "size": 135280287,
+  "uncompressedSize": 356592664,
+  "uncompressedSha256": "84f4e4f11019114caf99013553fee0bca7c9edbe0824b3434bfbcae3f0a5bb6a",
+  "identity": {
+    "imageSha256": "0f83b665daea5df106e9963cb3df3fc7c3a4ed90ba7091788a5c52840a2c4500",
+    "kernelSha256": "fac5d459fc6dc2639d3aa9973f6c13087427be6d0682bc905a38ef8869a7939e",
+    "coreId": "302e302e31000000000000000000000000000000000000000000000000000000",
+    "baseId": "2047736a93905d971a8ab0ba8cff756569142321f9cb3ce866979f88c1766eac",
+    "ramMib": 1024,
+    "bootargs": "root=/dev/vda ro rootfstype=ext4 rootwait init=/sbin/init console=ttyS0 earlycon=sbi quiet loglevel=4 cgroup_disable=memory",
+    "guestClock": "icount",
+    "icountDivider": 64,
+    "deviceLayout": "browser-topology",
+    "readOnlyRoot": true
+  },
+  "captureHostSeconds": 165
+}

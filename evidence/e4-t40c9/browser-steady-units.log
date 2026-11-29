@@ -1,0 +1,65 @@
+[desktop-latency 13:05:44.215] open http://127.0.0.1:8150/app.html?guest=replay-desktop&desktop=1&pages=2048#ide
+[desktop-latency 13:05:47.585] desktop ready after 3.4 s
+[desktop-latency 13:05:47.596] scenario click
+[desktop-latency 13:05:53.849] click #1: result 806.1 ms (present 779.6 ms), pressed-state frame 238 ms, 25.9M instr @ 30.6 MIPS
+[desktop-latency 13:05:57.282] click #2: result 491.7 ms (present 468.3 ms), pressed-state frame 190.7 ms, 19.7M instr @ 37.1 MIPS
+[desktop-latency 13:06:00.735] click #3: result 373 ms (present 349.1 ms), pressed-state frame 173.1 ms, 19M instr @ 49.8 MIPS
+[desktop-latency 13:06:04.171] click #4: result 330.2 ms (present 305.8 ms), pressed-state frame 131.5 ms, 19.7M instr @ 52.4 MIPS
+[desktop-latency 13:06:07.298] click #5: result 318.4 ms (present 291.9 ms), pressed-state frame 135.4 ms, 19.4M instr @ 59.5 MIPS
+[desktop-latency 13:06:10.445] click #6: result 296.4 ms (present 268.2 ms), pressed-state frame 145.9 ms, 19.3M instr @ 58.2 MIPS
+[desktop-latency 13:06:13.565] click #7: result 302.8 ms (present 279.8 ms), pressed-state frame 136.4 ms, 19.7M instr @ 60.6 MIPS
+[desktop-latency 13:06:16.628] click #8: result 270 ms (present 240 ms), pressed-state frame 103.9 ms, 20.3M instr @ 74.4 MIPS
+[desktop-latency 13:06:19.695] click #9: result 254.9 ms (present 228.9 ms), pressed-state frame 121 ms, 19.5M instr @ 70.8 MIPS
+[desktop-latency 13:06:22.763] click #10: result 250.4 ms (present 230.3 ms), pressed-state frame 117.5 ms, 19.4M instr @ 71 MIPS
+[desktop-latency 13:06:25.828] click #11: result 254.3 ms (present 231.4 ms), pressed-state frame 137.6 ms, 19.5M instr @ 71.2 MIPS
+[desktop-latency 13:06:28.892] click #12: result 240 ms (present 213.3 ms), pressed-state frame 107 ms, 20M instr @ 73 MIPS
+[desktop-latency 13:06:31.965] click #13: result 247.3 ms (present 220.1 ms), pressed-state frame 112.9 ms, 19.5M instr @ 72.3 MIPS
+[desktop-latency 13:06:35.033] click #14: result 236 ms (present 214.5 ms), pressed-state frame 119 ms, 19.9M instr @ 71.6 MIPS
+[desktop-latency 13:06:38.103] click #15: result 228.4 ms (present 197 ms), pressed-state frame 111.6 ms, 19.5M instr @ 71.2 MIPS
+[desktop-latency 13:06:41.176] click #16: result 224 ms (present 201.6 ms), pressed-state frame 108.6 ms, 19.4M instr @ 70.1 MIPS
+[desktop-latency 13:06:44.194] click #17: result 219.9 ms (present 200.6 ms), pressed-state frame 102 ms, 19.5M instr @ 87.4 MIPS
+[desktop-latency 13:06:47.211] click #18: result 218.3 ms (present 200.2 ms), pressed-state frame 103 ms, 19.4M instr @ 86.9 MIPS
+[desktop-latency 13:06:50.228] click #19: result 218.9 ms (present 199.6 ms), pressed-state frame 117.4 ms, 19.9M instr @ 89.7 MIPS
+[desktop-latency 13:06:53.244] click #20: result 219.8 ms (present 191.8 ms), pressed-state frame 102.8 ms, 19M instr @ 85.1 MIPS
+[desktop-latency 13:06:56.311] click #21: result 235.7 ms (present 206.9 ms), pressed-state frame 119.8 ms, 19.9M instr @ 72.4 MIPS
+[desktop-latency 13:06:59.378] click #22: result 221.2 ms (present 197.6 ms), pressed-state frame 119.9 ms, 20M instr @ 72.9 MIPS
+[desktop-latency 13:07:02.396] click #23: result 202.9 ms (present 189 ms), pressed-state frame 104.1 ms, 19.5M instr @ 86.3 MIPS
+[desktop-latency 13:07:05.464] click #24: result 231.2 ms (present 200.3 ms), pressed-state frame 112.6 ms, 20.3M instr @ 74.8 MIPS
+[desktop-latency 13:07:08.483] click #25: result 210.5 ms (present 187.6 ms), pressed-state frame 110.8 ms, 19.6M instr @ 88.5 MIPS
+[desktop-latency 13:07:11.495] click #26: result 215.2 ms (present 187.1 ms), pressed-state frame 115.1 ms, 19.2M instr @ 87.3 MIPS
+[desktop-latency 13:07:14.510] click #27: result 219.5 ms (present 202.2 ms), pressed-state frame 102.8 ms, 21.8M instr @ 97.7 MIPS
+[desktop-latency 13:07:17.518] click #28: result 207.9 ms (present 189.5 ms), pressed-state frame 107.4 ms, 19.7M instr @ 89.3 MIPS
+[desktop-latency 13:07:20.535] click #29: result 207.4 ms (present 181.9 ms), pressed-state frame 106.1 ms, 19.6M instr @ 89.4 MIPS
+[desktop-latency 13:07:23.553] click #30: result 208.6 ms (present 186.4 ms), pressed-state frame 107.4 ms, 19.9M instr @ 89.3 MIPS
+[desktop-latency 13:07:26.344] page units: {"compiled":3035,"declined":0,"invalidated":394,"calls":9286041,"retired":1277262417,"exitBoundary":3875444,"exitBail":5410597,"exitCodeWrite":0,"empty":65917,"chains":31963987,"resets":0}
+[desktop-latency 13:07:26.345] SUMMARY {
+ "click": {
+  "resultMs": {
+   "n": 30,
+   "missing": 0,
+   "min": 202.9,
+   "median": 235.7,
+   "max": 806.1
+  },
+  "presentResultMs": {
+   "n": 30,
+   "missing": 0,
+   "min": 181.9,
+   "median": 206.9,
+   "max": 779.6
+  },
+  "pointerArrivedMs": 283.3,
+  "pressedFrame": {
+   "seen": 30,
+   "none": 0,
+   "ms": {
+    "n": 30,
+    "missing": 0,
+    "min": 102,
+    "median": 115.1,
+    "max": 238
+   }
+  }
+ }
+}
+[desktop-latency 13:07:26.448] wrote /private/tmp/claude-501/-Users-blamy-Documents-Codex-wasm-vm/358f3812-2a26-47fa-96c6-985caf0a6f11/scratchpad/amo-steady-units.json

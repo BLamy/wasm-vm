@@ -1,10 +1,10 @@
 {
-  "generated": "E5-T34c shared Replay Chrome 108 + Node 26 desktop: the E5-T34b image (tools/build-replay-desktop-image.sh) as a raw ext4 chunk manifest plus its whole-image .img.gz for the E5-T34a single-fetch prefill; generation 5 (E5-T46: sway patched to copy opaque surfaces and skip the background under them; Chrome with server-side decorations) on generation 4 (E5-T45b; Replay Node with its built-in snapshot and code cache, E5-T45a) on generation 3 (E5-T43e/E5-T43f): the guest takes a DHCP lease, Chrome makes no start-up requests but its sign-in check, and NSS's root certificates are in the image; E5-T34e warm RAM/device bootSnapshot captured with the slirp NIC (the lease in it) after REPLAY_NODE_SNAPSHOT, 30 guest seconds of settling and a compaction that warms node's start paths and zeroes free memory, from the same image and browser device layout (tools/build-replay-desktop-snapshot.sh; read-only root, no disk delta), fetched in parallel with the whole image",
+  "generated": "E5-T34c shared Replay Chrome 108 + Node 26 desktop: the E5-T34b image (tools/build-replay-desktop-image.sh) as a raw ext4 chunk manifest plus its whole-image .img.gz for the E5-T34a single-fetch prefill; generation 5 (E5-T46: sway patched to copy opaque surfaces and skip the background under them; Chrome with server-side decorations) on generation 4 (E5-T45b; Replay Node with its built-in snapshot and code cache, E5-T45a) on generation 3 (E5-T43e/E5-T43f): the guest takes a DHCP lease, Chrome makes no start-up requests but its sign-in check, and NSS's root certificates are in the image; E5-T34e warm RAM/device bootSnapshot captured with the slirp NIC (the lease in it) after REPLAY_NODE_SNAPSHOT, 30 guest seconds of settling and a compaction that warms node's start paths and zeroes free memory, from the same image and browser device layout (tools/build-replay-desktop-snapshot.sh; read-only root, no disk delta), fetched in parallel with the whole image; generation 6 (E5-T47): the Replay desktop kernel without the RISC-V defconfig's debugging (releases/kernel/6.6.63-nodebug, configs/wasm-vm-nodebug.config) and its warm snapshot",
   "artifacts": {
     "kernel": {
-      "url": "releases/kernel/6.6.63/Image",
-      "sha256": "af7c4e471ed4dabdbe5a2717d81cc034b511d2b0f7706de66ad9e84e078c7cce",
-      "size": 24208896
+      "url": "releases/kernel/6.6.63-nodebug/Image",
+      "sha256": "fac5d459fc6dc2639d3aa9973f6c13087427be6d0682bc905a38ef8869a7939e",
+      "size": 24128000
     },
     "chunkManifest": {
       "url": "releases/rootfs/replay-desktop-0f83b665daea.chunks.json",
@@ -19,14 +19,14 @@
       "uncompressedSha256": "0f83b665daea5df106e9963cb3df3fc7c3a4ed90ba7091788a5c52840a2c4500"
     },
     "bootSnapshot": {
-      "url": "releases/boot-snapshot/replay-desktop-ready-87508a394556.snap.gz",
-      "sha256": "87508a394556b030c48e8ab75fefa6dee30397f5ce1756b7c36f16ee308b4b9a",
-      "size": 135100903,
-      "uncompressedSize": 357066327,
-      "uncompressedSha256": "0838bc24906ddfd06906593926d905c193ab6d7b44b04821901b1728aab7d584",
+      "url": "releases/boot-snapshot/replay-desktop-ready-ee2197b68dd2.snap.gz",
+      "sha256": "ee2197b68dd21fdf8eaece607659c69bba121c83d15091e3ff708ecb265bedaa",
+      "size": 134814844,
+      "uncompressedSize": 354480556,
+      "uncompressedSha256": "ae4396681a27476d52472022aaa85eeb8f7a08a566c6bd2292603d45cdb4d671",
       "identity": {
         "imageSha256": "0f83b665daea5df106e9963cb3df3fc7c3a4ed90ba7091788a5c52840a2c4500",
-        "kernelSha256": "af7c4e471ed4dabdbe5a2717d81cc034b511d2b0f7706de66ad9e84e078c7cce",
+        "kernelSha256": "fac5d459fc6dc2639d3aa9973f6c13087427be6d0682bc905a38ef8869a7939e",
         "coreId": "302e302e31000000000000000000000000000000000000000000000000000000",
         "baseId": "2047736a93905d971a8ab0ba8cff756569142321f9cb3ce866979f88c1766eac",
         "ramMib": 1024,

@@ -1,0 +1,27 @@
+head 4435f6301; binary Nov 29 08:10:04 2026
+turbo: exit 102, 29 s, turbo: enabled=true entries=9459220 blocks=368989589 inline_ops=1975026419 slow_ops=24708757 ops_per_entry=211.4 page_visits=78228227 ops_per_page_visit=25.6 exits: horizon=636 budget=3998 boundary=9228394 trap=226192
+ordinary: exit 102, 39 s, turbo: enabled=false entries=0 blocks=0 inline_ops=0 slow_ops=0 ops_per_entry=0.0 page_visits=0 ops_per_page_visit=0.0 exits: horizon=0 budget=0 boundary=0 trap=0
+units: exit 102, 130 s, turbo: enabled=true entries=9459220 blocks=123400535 inline_ops=1980822319 slow_ops=18912857 ops_per_entry=211.4 page_visits=44933406 ops_per_page_visit=44.5 exits: horizon=636 budget=3998 boundary=9228394 trap=226192
+--- turbo
+wasm-vm boot evidence v1
+trace fnv64=45559d4d1d274649
+trace retired=1999755228
+trace mode=retirement-records
+state sha256=558c3f8df1e05b237d07d6ecdf07161083ee9d648bddc2b578f4784e5cf0cc18
+outcome=MaxInstrs
+--- ordinary
+wasm-vm boot evidence v1
+trace fnv64=45559d4d1d274649
+trace retired=1999755228
+trace mode=retirement-records
+state sha256=558c3f8df1e05b237d07d6ecdf07161083ee9d648bddc2b578f4784e5cf0cc18
+outcome=MaxInstrs
+--- units
+wasm-vm boot evidence v1
+trace fnv64=cbf29ce484222325
+trace retired=1999755228
+trace mode=page-units-retired-counter-only
+state sha256=558c3f8df1e05b237d07d6ecdf07161083ee9d648bddc2b578f4784e5cf0cc18
+outcome=MaxInstrs
+page units: compiled=4975 declined=20 invalidated=3790 calls=41210988 retired=1553504713 share=77.7% chains=50270137 resets=0 exits: boundary=32959490 bail=8251498 code_write=0 empty=192866
+EQUIVALENT (2000000000 instructions)

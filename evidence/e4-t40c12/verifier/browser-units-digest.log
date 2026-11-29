@@ -1,0 +1,10 @@
+{"threshold":0,"retired":1500000000,"digest":"168c46975a28f2241c89e72cd3e4b049f1c03849e37b80f09804ad135bd0c3f4","ms":13658,"stats":null}
+interpreter rerun: REPRODUCIBLE
+console tail: "764] Freeing unused kernel image (initmem) memory: 2200K\r\n[    3.277916] Run /init as init process\r\n\r\nwasm-vm initramfs: busybox userland up (PID 1 = 1)\r\n\r\n~ # "
+{"threshold":2,"retired":1500000000,"digest":"168c46975a28f2241c89e72cd3e4b049f1c03849e37b80f09804ad135bd0c3f4","ms":9572,"stats":{"compiled":7790,"declined":1,"invalidated":6654,"calls":12027852,"retired":1460430590,"exitBoundary":7178876,"exitBail":4848973,"exitCodeWrite":3,"empty":48781,"chains":58959438,"resets":0,"compileMs":870.5770060000104}}
+threshold 2: MATCH
+{"threshold":256,"retired":1500000000,"digest":"168c46975a28f2241c89e72cd3e4b049f1c03849e37b80f09804ad135bd0c3f4","ms":7781,"stats":{"compiled":2410,"declined":0,"invalidated":1702,"calls":11485962,"retired":1458757547,"exitBoundary":6601007,"exitBail":4884955,"exitCodeWrite":0,"empty":49794,"chains":58711124,"resets":0,"compileMs":1244.6052890001338}}
+threshold 256: MATCH
+{"threshold":131072,"retired":1500000000,"digest":"168c46975a28f2241c89e72cd3e4b049f1c03849e37b80f09804ad135bd0c3f4","ms":6809,"stats":{"compiled":225,"declined":0,"invalidated":59,"calls":15564177,"retired":1281433501,"exitBoundary":11026327,"exitBail":4537850,"exitCodeWrite":0,"empty":44373,"chains":50854991,"resets":0,"compileMs":1287.868630000059}}
+threshold 131072: MATCH
+EQUIVALENT (1500000000 instructions)

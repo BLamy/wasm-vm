@@ -1,0 +1,12 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.05s
+     Running tests/page_units.rs (target/release/deps/page_units-ad34fa847324c5cc)
+
+running 4 tests
+test units_survive_their_store_being_replaced ... ok
+test the_timer_horizon_stops_units_where_it_stops_the_loop ... ok
+test time_reads_and_self_modifying_code_run_the_same_with_units ... ok
+test compiled_c_runs_the_same_with_units_at_every_budget has been running for over 60 seconds
+test compiled_c_runs_the_same_with_units_at_every_budget ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 152.55s
+

@@ -1,0 +1,6 @@
+ready ms 3301
+200 artifacts-replay-desktop.json fromSW=false
+200 releases/boot-snapshot/replay-desktop-ready-87508a394556.snap.gz fromSW=false
+200 releases/kernel/6.6.63/Image fromSW=false
+200 releases/rootfs/replay-desktop-0f83b665daea.chunks.json fromSW=false
+200 releases/rootfs/replay-desktop-0f83b665daea.img.gz fromSW=false

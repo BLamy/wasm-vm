@@ -42,6 +42,8 @@ const { values: opt } = parseArgs({ options: {
   // Typed once before the node trials (for example a shell function, so that the timed command
   // stays short: a command that wraps moves the prompt off the watched rows).
   "node-setup": { type: "string", default: "" },
+  // A command for the serial root shell before the scenarios (e.g. a kernel tunable).
+  "root-setup": { type: "string", default: "" },
   chrome: { type: "string", default: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" },
   // Extra Chrome command-line arguments, space-separated (for example "--js-flags=--no-liftoff").
   "chrome-args": { type: "string", default: "" },
@@ -65,6 +67,8 @@ const REGIONS = {
   prompt2: { x: COL(9) - 2, y: ROW(2), w: 14, h: 17 },
 };
 
+// Page-unit counters (E4-T40c4), or null when the compiled tier is off.
+const unitStats = () => page.evaluate(async () => { try { return await window.__linuxCtl?.pageUnitStats?.() ?? null; } catch { return null; } });
 const { chromium } = await import(pathToFileURL(path.join(repo, "web/node_modules/playwright/index.mjs")));
 const browser = await chromium.launch({ executablePath: opt.chrome, headless: !opt.headed,
   args: opt["chrome-args"].split(" ").filter(Boolean) });
@@ -239,6 +243,7 @@ const run = {
     const pressed = [], answered = [], rates = [], presentAnswered = [];
     for (let i = 0; i < N; i++) {
       await page.evaluate(() => window.__lat.reset());
+      const u0 = await unitStats();
       const a = await sched();
       await page.mouse.down(); await sleep(60); await page.mouse.up();
       const t = await page.evaluate(() => window.__lat.firstInput("pointerdown"));
@@ -257,7 +262,9 @@ const run = {
       const pr = await page.evaluate((t0) => window.__lat.presentFor("runs", t0), t);
       const pe = pr === null ? null : +(pr - t).toFixed(1);
       pressed.push(f); answered.push(r); rates.push(rate(a, b)); presentAnswered.push(pe);
-      log(`click #${i + 1}: result ${r} ms (present ${pe} ms), pressed-state frame ${f === null ? "none" : f + " ms"}, ${rates.at(-1).instructionsM}M instr @ ${rates.at(-1).mips} MIPS`);
+      const u1 = await unitStats();
+      const ud = u0 && u1 ? ` units Δ ${["compiled", "invalidated", "calls", "retired", "exitBail", "exitBoundary", "compileMs"].map((k) => `${k}=${+((u1[k] ?? 0) - (u0[k] ?? 0)).toFixed(1)}`).join(" ")}` : "";
+      log(`click #${i + 1}: result ${r} ms (present ${pe} ms), pressed-state frame ${f === null ? "none" : f + " ms"}, ${rates.at(-1).instructionsM}M instr @ ${rates.at(-1).mips} MIPS${ud}`);
       await settle();
     }
     const seen = pressed.filter((x) => x !== null);
@@ -345,6 +352,10 @@ const run = {
   },
 };
 
+if (opt["root-setup"]) {
+  const out = await page.evaluate((c) => window.wvmDemo.exec(c, 600_000, { quiet: true }), opt["root-setup"]);
+  log(`root setup: ${JSON.stringify(out?.stdout ?? out).slice(0, 300)}`);
+}
 try {
   for (const name of scenarios) {
     assert.ok(run[name], `unknown scenario ${name}`);

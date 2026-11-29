@@ -1,0 +1,9 @@
+[e5-t43f 2026-11-29T10:31:24.587Z] open http://127.0.0.1:8125/app.html?guest=replay-desktop&desktop=1#ide
+[e5-t43f 2026-11-29T10:31:28.242Z] desktop ready 3657 ms
+[e5-t43f 2026-11-29T10:31:34.541Z] typed the URL into the guest's Chrome
+[e5-t43f 2026-11-29T10:32:03.676Z] Chrome loaded example.com in 24247 ms
+[e5-t43f 2026-11-29T10:32:51.426Z] node fetch: E5T43F_02DBC426 200
+[e5-t43f 2026-11-29T10:32:51.433Z] online PASS
+[e5-t43f 2026-11-29T10:32:51.515Z] open http://127.0.0.1:8125/app.html?guest=replay-desktop&desktop=1&net=0#ide
+[e5-t43f 2026-11-29T10:32:54.897Z] desktop ready 3383 ms
+[e5-t43f 2026-11-29T10:33:09.964Z] off PASS

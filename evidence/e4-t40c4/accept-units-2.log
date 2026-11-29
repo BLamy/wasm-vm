@@ -1,0 +1,112 @@
+[desktop-latency 16:14:05.710] open http://127.0.0.1:8160/app.html?guest=replay-desktop&desktop=1#ide
+[desktop-latency 16:14:09.079] desktop ready after 3.4 s
+[desktop-latency 16:14:09.100] scenario idle
+[desktop-latency 16:14:19.657] {"wallMs":8005,"instructionsM":5.6,"mips":0.7,"inSlicePct":1.7,"guestSecondsPerSecond":1,"idleSleeps":172,"idleSleepMs":7833,"idleWakes":34,"clockMode":"paced-icount","framesReceived":0,"drawnPresents":0}
+[desktop-latency 16:14:19.657] scenario click
+[desktop-latency 16:14:25.255] click #1: result 310.2 ms (present 282.8 ms), pressed-state frame 126.8 ms, 25.9M instr @ 79.1 MIPS units Δ compiled=2 invalidated=0 calls=15391 retired=1505352 exitBail=1806 exitBoundary=13585 compileMs=0.9
+[desktop-latency 16:14:28.273] click #2: result 191.1 ms (present 167.5 ms), pressed-state frame 107.7 ms, 19.9M instr @ 88.1 MIPS units Δ compiled=6 invalidated=0 calls=52356 retired=7300926 exitBail=19832 exitBoundary=32524 compileMs=2.2
+[desktop-latency 16:14:31.285] click #3: result 190.6 ms (present 158.5 ms), pressed-state frame 106.1 ms, 20.2M instr @ 91.5 MIPS units Δ compiled=2 invalidated=0 calls=89525 retired=8528099 exitBail=35673 exitBoundary=53852 compileMs=0.8
+[desktop-latency 16:14:34.302] click #4: result 172.5 ms (present 155.9 ms), pressed-state frame 107.3 ms, 20.1M instr @ 90.9 MIPS units Δ compiled=3 invalidated=0 calls=98247 retired=8692250 exitBail=38863 exitBoundary=59384 compileMs=0.9
+[desktop-latency 16:14:37.312] click #5: result 176.3 ms (present 145 ms), pressed-state frame 75.4 ms, 20.1M instr @ 92.6 MIPS units Δ compiled=5 invalidated=0 calls=122602 retired=9323871 exitBail=37465 exitBoundary=85137 compileMs=1.2
+[desktop-latency 16:14:40.331] click #6: result 178.6 ms (present 156.3 ms), pressed-state frame 110.4 ms, 19.9M instr @ 89.8 MIPS units Δ compiled=5 invalidated=0 calls=129694 retired=9587175 exitBail=39126 exitBoundary=90568 compileMs=1.7
+[desktop-latency 16:14:43.355] click #7: result 191.2 ms (present 161.1 ms), pressed-state frame 106.8 ms, 20.2M instr @ 89.7 MIPS units Δ compiled=3 invalidated=0 calls=138524 retired=9951536 exitBail=40792 exitBoundary=97732 compileMs=1.3
+[desktop-latency 16:14:46.372] click #8: result 188.2 ms (present 167 ms), pressed-state frame 103.1 ms, 20.5M instr @ 92.3 MIPS units Δ compiled=4 invalidated=0 calls=147231 retired=10417902 exitBail=42808 exitBoundary=104423 compileMs=1.4
+[desktop-latency 16:14:49.391] click #9: result 185.8 ms (present 159 ms), pressed-state frame 103.4 ms, 20.1M instr @ 89.6 MIPS units Δ compiled=5 invalidated=0 calls=145725 retired=10347787 exitBail=41938 exitBoundary=103787 compileMs=1.7
+[desktop-latency 16:14:52.402] click #10: result 173 ms (present 153.3 ms), pressed-state frame 107 ms, 20.2M instr @ 91.1 MIPS units Δ compiled=3 invalidated=0 calls=148326 retired=10956990 exitBail=43820 exitBoundary=104506 compileMs=1
+[desktop-latency 16:14:55.357] click #11: result 165.7 ms (present 145.9 ms), pressed-state frame 81.8 ms, 19.9M instr @ 118.3 MIPS units Δ compiled=2 invalidated=0 calls=149571 retired=10959117 exitBail=44997 exitBoundary=104574 compileMs=0.8
+[desktop-latency 16:14:58.381] click #12: result 176.7 ms (present 152.2 ms), pressed-state frame 109.9 ms, 20M instr @ 90.3 MIPS units Δ compiled=3 invalidated=0 calls=154908 retired=11191031 exitBail=44991 exitBoundary=109917 compileMs=0.8
+[desktop-latency 16:15:01.394] click #13: result 177.4 ms (present 150.3 ms), pressed-state frame 110.6 ms, 19.8M instr @ 91 MIPS units Δ compiled=3 invalidated=0 calls=155338 retired=11407726 exitBail=47019 exitBoundary=108319 compileMs=1.2
+[desktop-latency 16:15:04.413] click #14: result 175.9 ms (present 145.9 ms), pressed-state frame 109.3 ms, 19.6M instr @ 89.2 MIPS units Δ compiled=2 invalidated=1 calls=149353 retired=11354281 exitBail=45900 exitBoundary=103453 compileMs=0.7
+[desktop-latency 16:15:07.434] click #15: result 174.3 ms (present 151.8 ms), pressed-state frame 108.4 ms, 20.1M instr @ 89.8 MIPS units Δ compiled=4 invalidated=0 calls=157040 retired=11758701 exitBail=48755 exitBoundary=108285 compileMs=1.7
+[desktop-latency 16:15:10.226] scenario type
+[desktop-latency 16:15:16.955] type #1: echo 46.9 ms (present 18 ms), 8.1M instr @ 80.5 MIPS
+[desktop-latency 16:15:18.589] type #2: echo 45.7 ms (present 16.5 ms), 7.1M instr @ 72 MIPS
+[desktop-latency 16:15:20.222] type #3: echo 48.1 ms (present 16 ms), 7.6M instr @ 75.7 MIPS
+[desktop-latency 16:15:21.803] type #4: echo 36.4 ms (present 20.4 ms), 5.6M instr @ 104.1 MIPS
+[desktop-latency 16:15:23.387] type #5: echo 40.2 ms (present 17.1 ms), 7.1M instr @ 122.2 MIPS
+[desktop-latency 16:15:24.970] type #6: echo 36.8 ms (present 16.2 ms), 7.5M instr @ 134.5 MIPS
+[desktop-latency 16:15:26.554] type #7: echo 35.7 ms (present 18.1 ms), 7M instr @ 125.9 MIPS
+[desktop-latency 16:15:28.138] type #8: echo 37.9 ms (present 13.1 ms), 8.1M instr @ 141.6 MIPS
+[desktop-latency 16:15:29.720] type #9: echo 41.9 ms (present 23.4 ms), 6.6M instr @ 110.2 MIPS
+[desktop-latency 16:15:31.303] type #10: echo 40.1 ms (present 18.6 ms), 7.1M instr @ 123.6 MIPS
+[desktop-latency 16:15:32.886] type #11: echo 38.4 ms (present 18.3 ms), 6.6M instr @ 116.9 MIPS
+[desktop-latency 16:15:34.503] type #12: echo 46.7 ms (present 15.1 ms), 7.6M instr @ 77.8 MIPS
+[desktop-latency 16:15:36.087] type #13: echo 38.2 ms (present 15.8 ms), 7.6M instr @ 134.6 MIPS
+[desktop-latency 16:15:37.670] type #14: echo 35.9 ms (present 16.3 ms), 7.5M instr @ 136.8 MIPS
+[desktop-latency 16:15:39.252] type #15: echo 40.1 ms (present 19 ms), 7.5M instr @ 130.4 MIPS
+[desktop-latency 16:15:43.607] {"echoMs":{"n":15,"missing":0,"min":35.7,"median":40.1,"max":48.1},"presentEchoMs":{"n":15,"missing":0,"min":13.1,"median":17.1,"max":23.4}}
+[desktop-latency 16:15:43.607] scenario node
+[desktop-latency 16:15:58.124] node #1: prompt back 997.5 ms after Enter, 183.8M instr @ 180 MIPS
+[desktop-latency 16:16:12.656] node #2: prompt back 832.6 ms after Enter, 184M instr @ 210.5 MIPS
+[desktop-latency 16:16:26.805] node #3: prompt back 743.7 ms after Enter, 182.1M instr @ 237.4 MIPS
+[desktop-latency 16:16:29.347] {"promptMs":{"n":3,"missing":0,"min":743.7,"median":832.6,"max":997.5}}
+[desktop-latency 16:16:29.349] page units: {"compiled":269,"declined":0,"invalidated":18,"calls":17253323,"retired":1467435490,"exitBoundary":10575434,"exitBail":6677889,"exitCodeWrite":0,"empty":27689,"chains":37822351,"resets":0,"compileMs":103.71000075340271}
+[desktop-latency 16:16:29.350] SUMMARY {
+ "idle": {
+  "wallMs": 8005,
+  "instructionsM": 5.6,
+  "mips": 0.7,
+  "inSlicePct": 1.7,
+  "guestSecondsPerSecond": 1,
+  "idleSleeps": 172,
+  "idleSleepMs": 7833,
+  "idleWakes": 34,
+  "clockMode": "paced-icount",
+  "framesReceived": 0,
+  "drawnPresents": 0
+ },
+ "click": {
+  "resultMs": {
+   "n": 15,
+   "missing": 0,
+   "min": 165.7,
+   "median": 177.4,
+   "max": 310.2
+  },
+  "presentResultMs": {
+   "n": 15,
+   "missing": 0,
+   "min": 145,
+   "median": 155.9,
+   "max": 282.8
+  },
+  "pointerArrivedMs": 133.5,
+  "pressedFrame": {
+   "seen": 15,
+   "none": 0,
+   "ms": {
+    "n": 15,
+    "missing": 0,
+    "min": 75.4,
+    "median": 107.3,
+    "max": 126.8
+   }
+  }
+ },
+ "type": {
+  "echoMs": {
+   "n": 15,
+   "missing": 0,
+   "min": 35.7,
+   "median": 40.1,
+   "max": 48.1
+  },
+  "presentEchoMs": {
+   "n": 15,
+   "missing": 0,
+   "min": 13.1,
+   "median": 17.1,
+   "max": 23.4
+  }
+ },
+ "node": {
+  "promptMs": {
+   "n": 3,
+   "missing": 0,
+   "min": 743.7,
+   "median": 832.6,
+   "max": 997.5
+  }
+ }
+}
+[desktop-latency 16:16:29.544] wrote evidence/e4-t40c4/accept-units-2.json

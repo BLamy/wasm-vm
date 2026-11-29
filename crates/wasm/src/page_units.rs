@@ -17,6 +17,24 @@ use wasm_vm_core::turbo_units::{CompiledPage, PageUnitHost, UnitArgs};
 /// (bounds the table and the engine's compiled code).
 pub const MAX_UNITS: usize = 4096;
 
+thread_local! {
+    /// Wall-clock milliseconds spent compiling and installing units (diagnostics).
+    pub static COMPILE_MS: core::cell::Cell<f64> = const { core::cell::Cell::new(0.0) };
+}
+
+fn now_ms() -> f64 {
+    Reflect::get(&js_sys::global(), &JsValue::from_str("performance"))
+        .ok()
+        .and_then(|p| {
+            let now: Function = Reflect::get(&p, &JsValue::from_str("now"))
+                .ok()?
+                .dyn_into()
+                .ok()?;
+            now.call0(&p).ok()?.as_f64()
+        })
+        .unwrap_or(0.0)
+}
+
 type RunFn = unsafe extern "C" fn(i32, i64, i64, i64, i64, i64, i64, i64, i64, i32) -> i64;
 
 pub struct BrowserPageUnits {
@@ -75,8 +93,11 @@ impl PageUnitHost for BrowserPageUnits {
         if self.live >= MAX_UNITS {
             return None;
         }
-        let unit = jit_translate::page_unit::compile_page(frame, blocks, layout)?;
-        let handle = self.install(&unit.wasm).ok()?;
+        let t0 = now_ms();
+        let unit = jit_translate::page_unit::compile_page(frame, blocks, layout);
+        let handle = unit.as_ref().and_then(|u| self.install(&u.wasm).ok());
+        COMPILE_MS.with(|c| c.set(c.get() + (now_ms() - t0)));
+        let (unit, handle) = (unit?, handle?);
         Some(CompiledPage {
             handle,
             offsets: unit.offsets,

@@ -1,0 +1,44 @@
+[desktop-latency 16:40:36.526] open http://127.0.0.1:8125/app.html?guest=replay-desktop&desktop=1&pages=0#ide
+[desktop-latency 16:40:39.912] desktop ready after 3.4 s
+[desktop-latency 16:40:39.925] scenario type
+[desktop-latency 16:40:46.386] type #1: echo 59.8 ms (present 28 ms), 4.6M instr @ 46.4 MIPS
+[desktop-latency 16:40:47.966] type #2: echo 36.4 ms (present 13.8 ms), 4.1M instr @ 75.1 MIPS
+[desktop-latency 16:40:49.548] type #3: echo 43 ms (present 18.1 ms), 4M instr @ 66.1 MIPS
+[desktop-latency 16:40:51.131] type #4: echo 37.6 ms (present 18 ms), 4.1M instr @ 71.1 MIPS
+[desktop-latency 16:40:52.762] type #5: echo 48.2 ms (present 21.8 ms), 4.2M instr @ 42.5 MIPS
+[desktop-latency 16:40:54.393] type #6: echo 50.9 ms (present 18.5 ms), 4.1M instr @ 42.1 MIPS
+[desktop-latency 16:40:56.015] type #7: echo 44.7 ms (present 15.6 ms), 4.1M instr @ 41.6 MIPS
+[desktop-latency 16:40:57.597] type #8: echo 38.5 ms (present 13.4 ms), 4.5M instr @ 78.7 MIPS
+[desktop-latency 16:40:59.181] type #9: echo 41.8 ms (present 18.1 ms), 4M instr @ 66.3 MIPS
+[desktop-latency 16:41:00.748] type #10: echo 33.2 ms (present 11.3 ms), 5.6M instr @ 108 MIPS
+[desktop-latency 16:41:02.330] type #11: echo 43.2 ms (present 15.3 ms), 4.1M instr @ 67.2 MIPS
+[desktop-latency 16:41:03.915] type #12: echo 42.7 ms (present 16.9 ms), 4M instr @ 65 MIPS
+[desktop-latency 16:41:05.498] type #13: echo 37.5 ms (present 16.7 ms), 4.1M instr @ 71.5 MIPS
+[desktop-latency 16:41:07.115] type #14: echo 44.9 ms (present 15.6 ms), 4.6M instr @ 47.1 MIPS
+[desktop-latency 16:41:08.698] type #15: echo 41.5 ms (present 16.8 ms), 4.1M instr @ 68 MIPS
+[desktop-latency 16:41:10.312] type #16: echo 45.4 ms (present 15.7 ms), 4.6M instr @ 48.4 MIPS
+[desktop-latency 16:41:11.898] type #17: echo 43.6 ms (present 21.8 ms), 4M instr @ 63.5 MIPS
+[desktop-latency 16:41:13.479] type #18: echo 34.3 ms (present 15.7 ms), 4.1M instr @ 79.4 MIPS
+[desktop-latency 16:41:15.064] type #19: echo 35.7 ms (present 16.2 ms), 4M instr @ 72 MIPS
+[desktop-latency 16:41:16.647] type #20: echo 36.8 ms (present 15.3 ms), 4.5M instr @ 80.7 MIPS
+[desktop-latency 16:41:20.998] {"echoMs":{"n":20,"missing":0,"min":33.2,"median":42.7,"max":59.8},"presentEchoMs":{"n":20,"missing":0,"min":11.3,"median":16.7,"max":28}}
+[desktop-latency 16:41:21.004] page units: null
+[desktop-latency 16:41:21.005] SUMMARY {
+ "type": {
+  "echoMs": {
+   "n": 20,
+   "missing": 0,
+   "min": 33.2,
+   "median": 42.7,
+   "max": 59.8
+  },
+  "presentEchoMs": {
+   "n": 20,
+   "missing": 0,
+   "min": 11.3,
+   "median": 16.7,
+   "max": 28
+  }
+ }
+}
+[desktop-latency 16:41:21.094] wrote evidence/e4-t40c4/verifier-r2/type-interp.json
