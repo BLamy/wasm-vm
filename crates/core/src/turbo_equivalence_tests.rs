@@ -3249,3 +3249,117 @@ include!("paced_idle_verifier_tests/round1.rs");
 include!("paced_idle_verifier_tests/round2.rs");
 include!("paced_idle_verifier_tests/round3.rs");
 include!("paced_idle_verifier_tests/round4.rs");
+
+/// E4-T40c8 (verifier-promoted) guest: every encoding the decoder maps to `Instr::Fence` —
+/// `fence rw,rw`, `fence.tso`, the `pause` hint, and a fence with nonzero reserved `rd`/`rs1`
+/// fields (which must NOT be written) — between inline loads and stores, as the FIRST op of a
+/// block (a branch target), as the last word of a page (the next block is on the following page),
+/// and (with `timer`) inside an M-mode timer handler whose CLINT deadlines fall across them.
+fn fence_image(timer: bool) -> Vec<u8> {
+    const FENCE_RW_RW: u32 = 0x0ff0_000f;
+    const FENCE_TSO: u32 = 0x8330_000f;
+    const PAUSE: u32 = 0x0100_000f;
+    // `fence rw,rw` with rd = x5 and rs1 = x6.
+    const FENCE_RD_RS1: u32 = 0x0ff0_000f | 5 << 7 | 6 << 15;
+    let mut a = Asm::new();
+    a.la(8, DATA);
+    a.ws(&[addi(5, 0, 0x55), addi(6, 0, 0x66)]);
+    if timer {
+        a.la_label(7, "handler");
+        a.w(csrrw(0, MTVEC, 7));
+        a.la(13, CLINT + 0x4000);
+        a.la(14, CLINT + 0xBFF8);
+        a.ws(&[ld(10, 14, 0), addi(10, 10, 29), sd(10, 13, 0)]);
+        a.ws(&[addi(7, 0, 0x80), csrrs(0, MIE, 7)]);
+        a.ws(&[addi(7, 0, 0x8), csrrs(0, MSTATUS, 7)]);
+    }
+    a.w(addi(9, 0, 300));
+    a.label("loop");
+    a.ws(&[
+        addi(15, 15, 3),
+        sd(15, 8, 0),
+        FENCE_RW_RW,
+        ld(16, 8, 0),
+        add(17, 17, 16),
+        FENCE_TSO,
+        sw(17, 8, 8),
+        lw(18, 8, 8),
+        PAUSE,
+        add(19, 19, 18),
+        FENCE_RD_RS1,
+    ]);
+    a.branch(BEQ, 0, 0, "fence_first");
+    a.label("fence_first");
+    a.ws(&[FENCE_RW_RW, ld(20, 8, 0), add(21, 21, 20)]);
+    a.jal(0, "edge");
+    a.org(BASE + 0xFF4);
+    a.label("edge");
+    a.ws(&[sd(21, 8, 16), ld(22, 8, 16), FENCE_TSO]); // 0xFFC: the page's last word
+    a.ws(&[add(23, 23, 22), FENCE_RW_RW, addi(9, 9, -1)]); // 0x1000: the next page
+    a.branch(BNE, 9, 0, "back");
+    a.poweroff();
+    a.label("back");
+    a.jal(0, "loop");
+    if timer {
+        a.org(BASE + 0x1800);
+        a.label("handler");
+        a.ws(&[
+            csrrs(28, MEPC, 0),
+            FENCE_RW_RW,
+            slli(29, 30, 5),
+            add(30, 30, 29),
+            add(30, 30, 28), // x30 folds every interrupted mepc
+            addi(31, 31, 1),
+            ld(10, 14, 0),
+            FENCE_TSO,
+            addi(10, 10, 41),
+            sd(10, 13, 0),
+            MRET,
+        ]);
+    }
+    a.finish()
+}
+
+/// E4-T40c8 (verifier-promoted): FENCE retires inline in the turbo loop exactly as the ordinary
+/// executor retires it, under every slicing (budgets 1, 2, 3, 5, ...), with and without a timer
+/// horizon; and it no longer ends a turbo run or goes through the ordinary executor.
+#[test]
+fn fence_variants_retire_inline_between_inline_ops() {
+    const FENCES_PER_PASS: u64 = 7;
+    const PASSES: u64 = 300;
+    for div in [0, 1, 3] {
+        let image = fence_image(div != 0);
+        equivalent(
+            "fence-inline",
+            Cfg::m_mode(div),
+            &image,
+            400_000,
+            &|m, stats, slices| {
+                assert!(powered_off(m), "div={div}: the guest ran to its poweroff");
+                assert_eq!(x(m, 9), 0);
+                assert_eq!(x(m, 15), 3 * PASSES);
+                assert_eq!(x(m, 5), 0x55, "a FENCE with rd = x5 wrote x5");
+                assert_eq!(x(m, 22), x(m, 21), "the load after the page-edge FENCE");
+                if div != 0 {
+                    assert!(x(m, 31) > 20, "div={div}: timer interrupts: {}", x(m, 31));
+                }
+                if slices == [1_000_000] {
+                    let fences = PASSES * FENCES_PER_PASS;
+                    // The ops the ordinary executor must run: the setup's CSR writes and, per
+                    // timer interrupt, the handler's `csrr mepc`, two CLINT accesses and `mret`.
+                    let ordinary = 8 + 4 * x(m, 31);
+                    assert!(
+                        stats.slow_ops <= ordinary && stats.inline_ops > 3 * fences,
+                        "div={div}: FENCEs went through the ordinary executor: {stats:?}"
+                    );
+                    if div == 0 {
+                        assert!(
+                            stats.entries < fences / 4,
+                            "div={div}: FENCEs ended turbo runs: {stats:?}"
+                        );
+                    }
+                }
+            },
+        );
+    }
+}

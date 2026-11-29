@@ -1,0 +1,5 @@
+test small_budgets_and_horizons_stop_at_block_boundaries ... FAILED
+test bails_on_ops_it_does_not_compile_and_on_misaligned_accesses ... FAILED
+thread 'small_budgets_and_horizons_stop_at_block_boundaries' (42277043) panicked at crates/jit-translate/tests/page_unit.rs:609:5:
+thread 'bails_on_ops_it_does_not_compile_and_on_misaligned_accesses' (42277039) panicked at crates/jit-translate/tests/page_unit.rs:609:5:
+test result: FAILED. 10 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 76.37s

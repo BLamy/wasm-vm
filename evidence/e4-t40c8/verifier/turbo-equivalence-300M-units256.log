@@ -1,0 +1,27 @@
+turbo: exit 102, 7 s, turbo: enabled=true entries=1385223 blocks=55264711 inline_ops=296208159 slow_ops=3751861 ops_per_entry=216.5 page_visits=11892332 ops_per_page_visit=25.2 exits: horizon=94 budget=600 boundary=1350229 trap=34300
+ordinary: exit 102, 9 s, turbo: enabled=false entries=0 blocks=0 inline_ops=0 slow_ops=0 ops_per_entry=0.0 page_visits=0 ops_per_page_visit=0.0 exits: horizon=0 budget=0 boundary=0 trap=0
+units: exit 102, 55 s, turbo: enabled=true entries=1385223 blocks=17098322 inline_ops=296208159 slow_ops=3751861 ops_per_entry=216.5 page_visits=6426409 ops_per_page_visit=46.7 exits: horizon=94 budget=600 boundary=1350229 trap=34300
+--- turbo
+wasm-vm boot evidence v1
+trace fnv64=5815b9b26407c460
+trace retired=299963056
+trace mode=retirement-records
+state sha256=bd175a1b6629a0259a0b544652e0283a54f707778de2050163f7e5190e1a536f
+outcome=MaxInstrs
+--- ordinary
+wasm-vm boot evidence v1
+trace fnv64=5815b9b26407c460
+trace retired=299963056
+trace mode=retirement-records
+state sha256=bd175a1b6629a0259a0b544652e0283a54f707778de2050163f7e5190e1a536f
+outcome=MaxInstrs
+--- units
+wasm-vm boot evidence v1
+trace fnv64=cbf29ce484222325
+trace retired=299963056
+trace mode=page-units-retired-counter-only
+state sha256=bd175a1b6629a0259a0b544652e0283a54f707778de2050163f7e5190e1a536f
+outcome=MaxInstrs
+page units: compiled=3167 declined=14 invalidated=2180 calls=6294480 retired=235185706 share=78.4% chains=8031513 resets=0 exits: boundary=4315194 bail=1979286 code_write=0 empty=31899
+EQUIVALENT (300000000 instructions)
+exit 0

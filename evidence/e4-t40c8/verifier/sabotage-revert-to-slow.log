@@ -1,0 +1,4 @@
+test turbo_equivalence_tests::fence_variants_retire_inline_between_inline_ops ... FAILED
+thread 'turbo_equivalence_tests::fence_variants_retire_inline_between_inline_ops' (42272848) panicked at crates/core/src/turbo_equivalence_tests.rs:3351:21:
+div=0: FENCEs went through the ordinary executor: TurboStats { entries: 2101, blocks: 3300, inline_ops: 5110, slow_ops: 2103, exit_horizon: 0, exit_budget: 0, exit_boundary: 2101, exit_trap: 0, page_visits: 2400 }
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 512 filtered out; finished in 0.00s
