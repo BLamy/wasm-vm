@@ -3,7 +3,7 @@ id: E4-T40c5
 epic: 4
 title: Page units keep registers, translations and bookkeeping in locals for the whole call
 priority: 0.3876925
-status: in-progress
+status: implemented
 depends_on: [E4-T40c3]
 estimate: S
 risk: high
@@ -119,3 +119,18 @@ a0801c60c ignored; head 36b12e34a has no further crates/core or crates/jit-trans
 
 Carry forward unchanged: P2–P8 HELD unless the fix touches `page_unit.rs`. Rerun for the fix: the promoted file
 (with `--include-ignored`), the two acceptance suites.
+
+### 2026-11-29 — worker — round 2 (response to P1)
+
+Commit `1974701e2`. `LayoutKey` gains `machine` (the register array's address): the registers, PC and the TLB's
+inline stamps, PMP revision and hit counter move with the `Machine` value, so a moved machine no longer matches
+any unit's key and the units are dropped. The fast-TLB entry array and the exit cell are boxed (fixed for the
+machine's life); the code filter changes only with the block cache (replacement drops every unit). The doc on
+`LayoutKey` says so. `page_unit.rs` is unchanged since `3047e3749`, so P2–P8 carry forward.
+
+- The verifier's repro `e4_t40c5_verifier.rs::a_machine_moved_mid_run_runs_the_same_with_units` is no longer
+  ignored and passes; `alternating_pages_with_different_translations_run_the_same_with_units` passes.
+- At this head (release CLI built after it): `evidence/e4-t40c5/turbo-equivalence-units-round2.log` — EQUIVALENT,
+  2 B instructions, units 81.3 %. `evidence/e4-t40c5/tests-round2.log` — jit-translate, jit-runtime (all suites incl.
+  e4_t40c5_verifier), `make test-riscv` exit 0; core lib 511 + the wall-clock `gpu_transfer_full_frame_native_budget`,
+  which failed once under load and passed three times alone. fmt and clippy clean.
