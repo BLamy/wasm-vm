@@ -115,7 +115,7 @@ Legend: `[ ]` pending · `[~]` in-progress · `[?]` implemented/evidence-needed 
 - [-] `0.38769293` [E4-T40c10](epic-4-acceleration/E4-T40c10-supervisor-csrs-inline.md) — sstatus / sie / sscratch CSR ops retire inline in the turbo loop *(deps: E4-T40c9)*
 - [x] `0.38769294` [E4-T40c9](epic-4-acceleration/E4-T40c9-units-compile-amos.md) — Page units compile AMOs (AMO*.W / AMO*.D) instead of bailing *(deps: E4-T40c8)*
 - [x] `0.38769295` [E4-T40c8](epic-4-acceleration/E4-T40c8-fence-inline.md) — FENCE retires inline in the turbo loop and inside page units *(deps: E4-T40c6)*
-- [~] `0.387693` [E4-T40c4](epic-4-acceleration/E4-T40c4-browser-page-units.md) — Browser compiled page units — install, evict, measure, default *(deps: E4-T40c3, E4-T40c9)*
+- [?] `0.387693` [E4-T40c4](epic-4-acceleration/E4-T40c4-browser-page-units.md) — Browser compiled page units — install, evict, measure, default *(deps: E4-T40c3, E4-T40c9)*
 
 ## Epic 0 — `epic-0-ignition`
 

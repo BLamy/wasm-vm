@@ -1,0 +1,112 @@
+[desktop-latency 16:11:39.500] open http://127.0.0.1:8160/app.html?guest=replay-desktop&desktop=1&pages=0#ide
+[desktop-latency 16:11:42.869] desktop ready after 3.4 s
+[desktop-latency 16:11:42.892] scenario idle
+[desktop-latency 16:11:53.453] {"wallMs":8005,"instructionsM":5.5,"mips":0.7,"inSlicePct":1.5,"guestSecondsPerSecond":1,"idleSleeps":178,"idleSleepMs":7819,"idleWakes":34,"clockMode":"paced-icount","framesReceived":0,"drawnPresents":0}
+[desktop-latency 16:11:53.453] scenario click
+[desktop-latency 16:11:59.068] click #1: result 277.6 ms (present 245.3 ms), pressed-state frame 111.5 ms, 25.6M instr @ 77.2 MIPS
+[desktop-latency 16:12:02.084] click #2: result 201.3 ms (present 167.7 ms), pressed-state frame 101 ms, 20.5M instr @ 93.2 MIPS
+[desktop-latency 16:12:05.101] click #3: result 203.1 ms (present 172.5 ms), pressed-state frame 103.4 ms, 19.9M instr @ 88.7 MIPS
+[desktop-latency 16:12:08.117] click #4: result 202.8 ms (present 172.1 ms), pressed-state frame 104 ms, 20M instr @ 89.8 MIPS
+[desktop-latency 16:12:11.120] click #5: result 179.7 ms (present 159.4 ms), pressed-state frame 96.1 ms, 19.7M instr @ 90.1 MIPS
+[desktop-latency 16:12:14.133] click #6: result 186.8 ms (present 171.1 ms), pressed-state frame 103.9 ms, 20.2M instr @ 90.4 MIPS
+[desktop-latency 16:12:17.153] click #7: result 186.2 ms (present 168.6 ms), pressed-state frame 104.1 ms, 19.8M instr @ 88.1 MIPS
+[desktop-latency 16:12:20.169] click #8: result 198.2 ms (present 174.2 ms), pressed-state frame 114.6 ms, 20.2M instr @ 91.8 MIPS
+[desktop-latency 16:12:23.184] click #9: result 201.7 ms (present 169.2 ms), pressed-state frame 101.7 ms, 20.8M instr @ 94.1 MIPS
+[desktop-latency 16:12:26.200] click #10: result 218.3 ms (present 188 ms), pressed-state frame 99.9 ms, 22.9M instr @ 103 MIPS
+[desktop-latency 16:12:29.224] click #11: result 195.8 ms (present 173.4 ms), pressed-state frame 112.1 ms, 20M instr @ 89.7 MIPS
+[desktop-latency 16:12:32.239] click #12: result 196.6 ms (present 168.4 ms), pressed-state frame 111.5 ms, 20.2M instr @ 91 MIPS
+[desktop-latency 16:12:35.254] click #13: result 195.3 ms (present 165.8 ms), pressed-state frame 96.3 ms, 19.8M instr @ 89.7 MIPS
+[desktop-latency 16:12:38.264] click #14: result 185.7 ms (present 166.2 ms), pressed-state frame 102 ms, 20.5M instr @ 93.2 MIPS
+[desktop-latency 16:12:41.278] click #15: result 188.8 ms (present 167.9 ms), pressed-state frame 106.7 ms, 19.7M instr @ 89 MIPS
+[desktop-latency 16:12:44.072] scenario type
+[desktop-latency 16:12:50.785] type #1: echo 58.9 ms (present 29.7 ms), 4.6M instr @ 46.4 MIPS
+[desktop-latency 16:12:52.363] type #2: echo 35.7 ms (present 15.4 ms), 4.5M instr @ 85.3 MIPS
+[desktop-latency 16:12:53.947] type #3: echo 36.5 ms (present 15.7 ms), 4M instr @ 73.9 MIPS
+[desktop-latency 16:12:55.533] type #4: echo 38.7 ms (present 17.3 ms), 4.5M instr @ 74.1 MIPS
+[desktop-latency 16:12:57.114] type #5: echo 37.3 ms (present 16.6 ms), 4.1M instr @ 71.6 MIPS
+[desktop-latency 16:12:58.697] type #6: echo 41.5 ms (present 20.5 ms), 4M instr @ 68.7 MIPS
+[desktop-latency 16:13:00.280] type #7: echo 41.9 ms (present 16.2 ms), 4.1M instr @ 68.8 MIPS
+[desktop-latency 16:13:01.864] type #8: echo 35.2 ms (present 17.5 ms), 4M instr @ 74.6 MIPS
+[desktop-latency 16:13:03.447] type #9: echo 37.2 ms (present 16 ms), 4.5M instr @ 79.8 MIPS
+[desktop-latency 16:13:05.030] type #10: echo 39.5 ms (present 18.9 ms), 4M instr @ 68 MIPS
+[desktop-latency 16:13:06.614] type #11: echo 38.3 ms (present 18.3 ms), 4M instr @ 69 MIPS
+[desktop-latency 16:13:08.196] type #12: echo 34.3 ms (present 18.2 ms), 4.1M instr @ 76.3 MIPS
+[desktop-latency 16:13:09.780] type #13: echo 38.5 ms (present 18 ms), 4.1M instr @ 70.9 MIPS
+[desktop-latency 16:13:11.396] type #14: echo 45.8 ms (present 17.1 ms), 4.1M instr @ 42.5 MIPS
+[desktop-latency 16:13:12.980] type #15: echo 38.3 ms (present 14.1 ms), 4.5M instr @ 78.5 MIPS
+[desktop-latency 16:13:17.328] {"echoMs":{"n":15,"missing":0,"min":34.3,"median":38.3,"max":58.9},"presentEchoMs":{"n":15,"missing":0,"min":14.1,"median":17.3,"max":29.7}}
+[desktop-latency 16:13:17.329] scenario node
+[desktop-latency 16:13:32.292] node #1: prompt back 1215.6 ms after Enter, 184M instr @ 149.4 MIPS
+[desktop-latency 16:13:47.089] node #2: prompt back 1168.1 ms after Enter, 183.2M instr @ 155.1 MIPS
+[desktop-latency 16:14:01.965] node #3: prompt back 1190.6 ms after Enter, 184.4M instr @ 150 MIPS
+[desktop-latency 16:14:04.499] {"promptMs":{"n":3,"missing":0,"min":1168.1,"median":1190.6,"max":1215.6}}
+[desktop-latency 16:14:04.502] page units: null
+[desktop-latency 16:14:04.503] SUMMARY {
+ "idle": {
+  "wallMs": 8005,
+  "instructionsM": 5.5,
+  "mips": 0.7,
+  "inSlicePct": 1.5,
+  "guestSecondsPerSecond": 1,
+  "idleSleeps": 178,
+  "idleSleepMs": 7819,
+  "idleWakes": 34,
+  "clockMode": "paced-icount",
+  "framesReceived": 0,
+  "drawnPresents": 0
+ },
+ "click": {
+  "resultMs": {
+   "n": 15,
+   "missing": 0,
+   "min": 179.7,
+   "median": 196.6,
+   "max": 277.6
+  },
+  "presentResultMs": {
+   "n": 15,
+   "missing": 0,
+   "min": 159.4,
+   "median": 169.2,
+   "max": 245.3
+  },
+  "pointerArrivedMs": 116.7,
+  "pressedFrame": {
+   "seen": 15,
+   "none": 0,
+   "ms": {
+    "n": 15,
+    "missing": 0,
+    "min": 96.1,
+    "median": 103.9,
+    "max": 114.6
+   }
+  }
+ },
+ "type": {
+  "echoMs": {
+   "n": 15,
+   "missing": 0,
+   "min": 34.3,
+   "median": 38.3,
+   "max": 58.9
+  },
+  "presentEchoMs": {
+   "n": 15,
+   "missing": 0,
+   "min": 14.1,
+   "median": 17.3,
+   "max": 29.7
+  }
+ },
+ "node": {
+  "promptMs": {
+   "n": 3,
+   "missing": 0,
+   "min": 1168.1,
+   "median": 1190.6,
+   "max": 1215.6
+  }
+ }
+}
+[desktop-latency 16:14:04.684] wrote evidence/e4-t40c4/accept-interp-1.json

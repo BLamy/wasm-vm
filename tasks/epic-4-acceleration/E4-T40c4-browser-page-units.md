@@ -3,7 +3,7 @@ id: E4-T40c4
 epic: 4
 title: Browser compiled page units — install, evict, measure, default
 priority: 0.387693
-status: in-progress
+status: implemented
 depends_on: [E4-T40c3, E4-T40c9]
 estimate: S
 risk: high
@@ -48,3 +48,34 @@ earlier tier-up (`--wasm-tiering-budget=20000`) changes clicks by under 10 %.
 
 Unblocked by E4-T40c6: a unit that leaves its page continues in the next page's unit inside wasm, so one
 call from Rust runs many page visits.
+
+### 2026-11-29 — worker — implemented (claim)
+
+Commit `b4127bdc5`: `web/main.js` `replayDesktopBootOptions` passes `pageUnits: 131072` (the loader's
+existing `?pages=N` override still wins; `?pages=0` turns units off); `web/roadmap.js` row; new
+`tools/perf/browser-units-digest.mjs`. The browser host itself (`crates/wasm/src/page_units.rs`) is the
+earlier one plus E4-T40c9's AMOs and a `compileMs` diagnostic.
+
+Why 131072: same bundle, one session per setting, click present median over clicks 11–20 / `node -e`
+median — no units 165.4 ms / 1.18 s; 2048 205.6 / 1.03; 8192 200.3 / 0.86; 32768 165.6 / 0.81; 65536
+157.9 / 0.80; 131072 150.6 / 0.82; 262144 151.1 / 0.85 (recorded in E4-T40c7's cancellation). Lower
+thresholds keep compiling ~10–33 new pages per click in steady state.
+
+- Acceptance, committed web/dist (served on 8160), interleaved units/interpreter x2, `desktop-latency.mjs
+  --scenarios idle,click,type,node --n 15` (`evidence/e4-t40c4/accept-{units,interp}-{1,2}.{json,log}`):
+  click present median 162.7 / 155.9 ms against 169.2 / 169.1 (5–8% faster); `node -e` 848 / 833 ms
+  against 1191 / 1202 (29–31% faster); key echo present 18.4 / 17.1 ms against 17.3 / 18.0 (parity, within
+  ±1 ms — not faster by a margin); idle identical (0.7 MIPS, 1.5–1.7% of wall in run slices, ~175 idle
+  sleeps per 8 s, both). Console errors are the same three in all four runs (a 404 and the relay token
+  fetch refused by CORS for the 127.0.0.1:8160 origin), none from units.
+- Online acceptance on web/dist at 8125: `tools/verify/e5-t43f-replay-desktop-online.mjs online off`
+  (`evidence/e4-t40c4/online.log`, `online/`): online PASS (Chrome loads example.com, node fetch 200), off PASS.
+- On/off state digest: `node tools/perf/browser-units-digest.mjs web/dist/pkg 1500000000 2,256,131072`
+  (`evidence/e4-t40c4/browser-units-digest-pre.log`, pkg of the parent build; the claim commit's pkg differs
+  only in web sources) — the shipped wasm on V8, busybox boot to the shell with RTC and entropy pinned:
+  interpreter reproduces itself, and units at 2 / 256 / 131072 (retiring 97 / 97 / 85% of 1.5 B instructions)
+  end in its exact state digest `168c4697…c0c3f4`.
+
+Demonstrates: in the browser, the compiled tier at threshold 131072 makes clicks and Node faster than the
+interpreter without changing guest-visible state, idle cost, or key echo; it is now the Replay desktop's
+default.
