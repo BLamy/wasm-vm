@@ -3,7 +3,7 @@ id: E4-T40c7
 epic: 4
 title: Page units faster than the interpreter in the browser — direct in-page branches, cheaper entries
 priority: 0.3876929
-status: pending
+status: in-progress
 depends_on: [E4-T40c6]
 estimate: S
 risk: high

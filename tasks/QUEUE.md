@@ -110,7 +110,7 @@ Legend: `[ ]` pending · `[~]` in-progress · `[?]` implemented/evidence-needed 
 - [x] `0.387692` [E4-T40c3](epic-4-acceleration/E4-T40c3-turbo-loop-runs-page-units.md) — The turbo loop runs compiled page units *(deps: E4-T40c2)*
 - [x] `0.3876925` [E4-T40c5](epic-4-acceleration/E4-T40c5-unit-in-call-caches.md) — Page units keep registers, translations and bookkeeping in locals for the whole call *(deps: E4-T40c3)*
 - [x] `0.3876928` [E4-T40c6](epic-4-acceleration/E4-T40c6-units-chain-across-pages.md) — Page units continue in the next page's unit inside wasm *(deps: E4-T40c5)*
-- [ ] `0.3876929` [E4-T40c7](epic-4-acceleration/E4-T40c7-units-faster-than-the-interpreter.md) — Page units faster than the interpreter in the browser — direct in-page branches, cheaper entries *(deps: E4-T40c6)*
+- [~] `0.3876929` [E4-T40c7](epic-4-acceleration/E4-T40c7-units-faster-than-the-interpreter.md) — Page units faster than the interpreter in the browser — direct in-page branches, cheaper entries *(deps: E4-T40c6)*
 - [b] `0.387693` [E4-T40c4](epic-4-acceleration/E4-T40c4-browser-page-units.md) — Browser compiled page units — install, evict, measure, default *(deps: E4-T40c3, E4-T40c7)*
 
 ## Epic 0 — `epic-0-ignition`
