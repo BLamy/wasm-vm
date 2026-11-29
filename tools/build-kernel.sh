@@ -14,7 +14,10 @@ KURL="https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-${KVER}.tar.xz"
 # Fixed timestamp for byte-reproducible banners (any constant works; this is v6.6.63's date).
 export KBUILD_BUILD_TIMESTAMP="Thu Nov 14 2024"
 
-OUT="releases/kernel/${KVER}"
+# KOUT / KFRAGMENT2 (E5-T47): another output directory, and a second config fragment merged after
+# configs/wasm-vm.config (e.g. configs/wasm-vm-nodebug.config for the Replay desktop's kernel).
+OUT="${KOUT:-releases/kernel/${KVER}}"
+FRAG2="${KFRAGMENT2:-}"
 WORK="target/kernel-build"
 IMG_TAG="wasm-vm-kernel-build:local"
 
@@ -35,7 +38,7 @@ docker build -q -f tools/kernel.Dockerfile -t "$IMG_TAG" tools >/dev/null
 #    (virtiofs) cannot survive a parallel kernel build's open-file churn ("Too many open
 #    files" even with nofile=1M) — so only the small tarball comes in read-only and only
 #    the 3 artifacts go out through a bind mount at the very end.
-BUILD_VOL="wasm-vm-kbuild-${KVER}"
+BUILD_VOL="wasm-vm-kbuild-${KVER}${FRAG2:+-$(basename "$FRAG2" .config)}"
 docker volume create "$BUILD_VOL" >/dev/null
 rm -rf "${OUT:?}"/Image "${OUT}/System.map" "${OUT}/config"
 
@@ -44,6 +47,7 @@ docker run --rm \
   -v "$BUILD_VOL:/build" \
   -v "$PWD/$TARBALL:/src/linux-${KVER}.tar.xz:ro" \
   -v "$PWD/configs/wasm-vm.config:/cfg/wasm-vm.config:ro" \
+  ${FRAG2:+-v "$PWD/$FRAG2:/cfg/extra.config:ro"} \
   -v "$PWD/$OUT:/out" \
   -e KBUILD_BUILD_TIMESTAMP="$KBUILD_BUILD_TIMESTAMP" \
   "$IMG_TAG" bash -ceu "
@@ -51,7 +55,7 @@ docker run --rm \
     if [ ! -d linux-${KVER} ]; then tar xf /src/linux-${KVER}.tar.xz; fi
     cd linux-${KVER}
     make defconfig
-    scripts/kconfig/merge_config.sh -m .config /cfg/wasm-vm.config
+    scripts/kconfig/merge_config.sh -m .config /cfg/wasm-vm.config \$( [ -f /cfg/extra.config ] && echo /cfg/extra.config )
     make olddefconfig
     # Pin the link counter so a warm rebuild links as '#1' like a clean tree does — without
     # this the kernel banner (and the build-id SHA1 derived from the image) drift between a
