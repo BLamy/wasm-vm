@@ -42,6 +42,8 @@ const { values: opt } = parseArgs({ options: {
   // Typed once before the node trials (for example a shell function, so that the timed command
   // stays short: a command that wraps moves the prompt off the watched rows).
   "node-setup": { type: "string", default: "" },
+  // A command for the serial root shell before the scenarios (e.g. a kernel tunable).
+  "root-setup": { type: "string", default: "" },
   chrome: { type: "string", default: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" },
   // Extra Chrome command-line arguments, space-separated (for example "--js-flags=--no-liftoff").
   "chrome-args": { type: "string", default: "" },
@@ -345,6 +347,10 @@ const run = {
   },
 };
 
+if (opt["root-setup"]) {
+  const out = await page.evaluate((c) => window.wvmDemo.exec(c, 600_000, { quiet: true }), opt["root-setup"]);
+  log(`root setup: ${JSON.stringify(out?.stdout ?? out).slice(0, 300)}`);
+}
 try {
   for (const name of scenarios) {
     assert.ok(run[name], `unknown scenario ${name}`);

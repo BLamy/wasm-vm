@@ -193,6 +193,7 @@ pub fn unit_compiles(instr: &Instr) -> bool {
             | Bgeu { .. }
             | Jal { .. }
             | Jalr { .. }
+            | Fence { .. }
     )
 }
 
@@ -980,6 +981,13 @@ impl Emitter<'_> {
             Bltu { rs1, rs2, imm } => branch!(rs1, rs2, imm, i64_lt_u),
             Bgeu { rs1, rs2, imm } => branch!(rs1, rs2, imm, i64_ge_u),
 
+            // E4-T40c8: FENCE is a no-op that ends the block (`Hart::turbo_step`).
+            Fence { .. } => {
+                self.retire(nops);
+                self.goto_static(next);
+                self.f.unreachable();
+                return true;
+            }
             Jal { rd, imm } => {
                 self.set(rd, |e| e.va(next));
                 self.retire(nops);

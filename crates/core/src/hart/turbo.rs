@@ -183,6 +183,13 @@ impl Hart {
                 self.regs.pc = target;
                 TurboStep::Retired(capture.finish(rd, pc_next))
             }
+            // E4-T40c8: FENCE retires as a no-op on this single in-order hart (as in `execute`);
+            // like a branch to the next instruction it ends its block, and like a branch it needs
+            // nothing beyond the hart.
+            Fence { .. } => {
+                self.regs.pc = pc_next;
+                TurboStep::Retired(capture.finish(0, 0))
+            }
             Jalr { rd, rs1, imm } => {
                 // Target first, so `jalr rd, rd` jumps through the old value.
                 let target = ea(self.regs.read(rs1), imm) & !1;

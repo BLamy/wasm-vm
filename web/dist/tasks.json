@@ -2,7 +2,7 @@
   "generated": "tools/gen-tasks-json.py",
   "headline": {
     "verified": 602,
-    "total": 829
+    "total": 830
   },
   "epics": [
     {
@@ -16590,6 +16590,33 @@
       "firstActivity": "2026-11-29",
       "lastActivity": "2026-11-29",
       "commitCount": 4
+    },
+    {
+      "id": "E4-T40c8",
+      "epic": "4",
+      "epicKey": "4",
+      "title": "FENCE retires inline in the turbo loop and inside page units",
+      "priority": null,
+      "status": "in-progress",
+      "depends_on": [
+        "E4-T40c6"
+      ],
+      "decomposed_into": [],
+      "estimate": "S",
+      "capstone": false,
+      "goal": "",
+      "boundary": "## Boundary\n\n`Hart::turbo_step` completes FENCE (not FENCE.I) inline — the PC advances, nothing else changes, exactly as\n`execute` — and `jit_translate::page_unit` compiles it as the end of its block (continue at the next address).\n\n",
+      "acceptanceContract": "## Deterministic acceptance\n\n`tools/perf/turbo-equivalence.sh` (turbo vs ordinary, record-based evidence identical) and with `UNITS=256`, and\n`decoded-cache-equivalence.sh`, on the warm desktop at 2 B instructions; the core turbo equivalence suite and\nthe compiled-tier suites pass; fewer unit bails and turbo exits per instruction.\n\n",
+      "criteria": [],
+      "criteriaTotal": 0,
+      "criteriaDone": 0,
+      "verificationLog": "",
+      "adversarial": "",
+      "file": "tasks/epic-4-acceleration/E4-T40c8-fence-inline.md",
+      "activity": [],
+      "firstActivity": null,
+      "lastActivity": null,
+      "commitCount": 0
     },
     {
       "id": "E4-T40d",
