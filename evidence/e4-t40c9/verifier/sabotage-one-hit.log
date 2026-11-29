@@ -1,0 +1,5 @@
+test verifier_amo_store_entry_miss_and_misaligned_bail ... ok
+test verifier_amo_corners_aliasing_and_code_page_writes ... FAILED
+thread 'verifier_amo_corners_aliasing_and_code_page_writes' (42435636) panicked at crates/jit-translate/tests/page_unit.rs:626:5:
+assertion `left == right` failed: AMO corners Supervisor call 3 at 0x80010000 (exit UnitExit { retired: 91, status: 2, op: 91, block: 0 }, budget 1099511627776, horizon 1099511627776): TLB hits
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 6.86s

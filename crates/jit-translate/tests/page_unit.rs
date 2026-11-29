@@ -1502,3 +1502,268 @@ fn unit_code_size_on_the_recorded_block_set() {
     assert_eq!(units, 4, "a unit for every code page");
     assert!(per_op < 120.0, "{per_op:.1} bytes per compiled op");
 }
+
+// ── E4-T40c9 verifier: AMO corner cases ──────────────────────────────────────────────────────
+
+/// `amo<op>.{w,d} rd, rs2, (rs1)` with aq/rl bits `ordering`; `op` indexes the nine funct5s in
+/// `AmoOp` order (swap, add, xor, and, or, min, max, minu, maxu).
+fn amo(op: usize, dword: bool, rd: u32, rs1: u32, rs2: u32, ordering: u32) -> u32 {
+    let funct5 = [0x01, 0x00, 0x04, 0x0C, 0x08, 0x10, 0x14, 0x18, 0x1C][op];
+    (funct5 << 27)
+        | (ordering << 25)
+        | (rs2 << 20)
+        | (rs1 << 15)
+        | (if dword { 3 } else { 2 } << 12)
+        | (rd << 7)
+        | 0x2F
+}
+fn ld(rd: u32, rs1: u32, imm: i32) -> u32 {
+    i_type(imm, rs1, 3, rd, 0x03)
+}
+fn sd(rs2: u32, rs1: u32, imm: i32) -> u32 {
+    s_type(imm, rs2, rs1, 3)
+}
+
+/// The A-extension result written to memory, computed independently of the emulator: the word
+/// forms on the low 32 bits with 32-bit comparisons.
+fn amo_reference(op: usize, dword: bool, old: u64, rhs: u64) -> u64 {
+    if dword {
+        let (so, sr) = (old as i64, rhs as i64);
+        match op {
+            0 => rhs,
+            1 => old.wrapping_add(rhs),
+            2 => old ^ rhs,
+            3 => old & rhs,
+            4 => old | rhs,
+            5 => so.min(sr) as u64,
+            6 => so.max(sr) as u64,
+            7 => old.min(rhs),
+            _ => old.max(rhs),
+        }
+    } else {
+        let (o, r) = (old as u32, rhs as u32);
+        let (so, sr) = (o as i32, r as i32);
+        u64::from(match op {
+            0 => r,
+            1 => o.wrapping_add(r),
+            2 => o ^ r,
+            3 => o & r,
+            4 => o | r,
+            5 => so.min(sr) as u32,
+            6 => so.max(sr) as u32,
+            7 => o.min(r),
+            _ => o.max(r),
+        })
+    }
+}
+
+const AMO_RESULTS: u64 = DRAM + 0x4_0000;
+const AMO_STRIDE: u64 = 352;
+const AMO_VALUES: [u64; 11] = [
+    0,
+    1,
+    u64::MAX,
+    i32::MIN as i64 as u64,
+    0x8000_0000,
+    0x7FFF_FFFF,
+    0xFFFF_FFFF,
+    i64::MIN as u64,
+    i64::MAX as u64,
+    0x1_7FFF_FFFF,
+    0xFFFF_FFFF_0000_0001,
+];
+
+#[test]
+fn verifier_amo_corners_aliasing_and_code_page_writes() {
+    if !wasm_vm_core::turbo_jit::COMPILED_TIER {
+        return; // core built as zicsr-stub: no turbo loop to compile for
+    }
+    // Per pair (x1 = old, x2 = rhs), slot k of the 18 (9 ops x W/D) at x21 + 16k: memory := x1,
+    // amo x3, x2, (slot); [slot + 8] := x3. Then at x23 = x21 + 288: rd == rs2 (amoadd.w x4, x4),
+    // rd == rs1 (amoswap.d x5, x2, (x5)), rd == x0 (amomaxu.w x0), rd == rs1 == rs2
+    // (amoor.d x7, x7, (x7)), and an AMO into the code page's data area (a code-write exit with
+    // rd = x8 already written).
+    let mut a = Asm::default();
+    a.w(ld(1, 20, 0));
+    a.w(ld(2, 20, 8));
+    for k in 0..18usize {
+        a.w(addi(22, 21, 16 * k as i32));
+        a.w(sd(1, 22, 0));
+        a.w(amo(k % 9, k >= 9, 3, 22, 2, (k % 4) as u32));
+        a.w(sd(3, 22, 8));
+    }
+    a.w(addi(23, 21, 288));
+    a.w(addi(4, 2, 0));
+    a.w(sd(1, 23, 0));
+    a.w(amo(1, false, 4, 23, 4, 0));
+    a.w(sd(4, 23, 8));
+    a.w(addi(5, 23, 16));
+    a.w(sd(1, 5, 0));
+    a.w(amo(0, true, 5, 5, 2, 3));
+    a.w(sd(5, 23, 24));
+    a.w(addi(6, 23, 32));
+    a.w(sd(1, 6, 0));
+    a.w(amo(8, false, 0, 6, 2, 1));
+    a.w(addi(7, 23, 48));
+    a.w(sd(1, 7, 0));
+    a.w(amo(4, true, 7, 7, 7, 2));
+    a.w(sd(7, 23, 56));
+    a.w(amo(1, false, 8, CODE_BASE, 2, 0));
+    a.w(r_type(0, 8, 9, 0, 9, 0x33)); // add x9, x9, x8: the code-write AMO's rd is live
+    a.w(addi(20, 20, 16));
+    a.w(addi(21, 21, AMO_STRIDE as i32));
+    a.w(addi(COUNTER, COUNTER, -1));
+    let back = -a.here();
+    a.w(b_type(back, 0, COUNTER, 1));
+    a.w(jalr(0, 16, 0));
+    assert!(a.here() < 0xE00);
+    let mut pairs = Vec::new();
+    for &x in &AMO_VALUES {
+        for &y in &AMO_VALUES {
+            pairs.extend_from_slice(&x.to_le_bytes());
+            pairs.extend_from_slice(&y.to_le_bytes());
+        }
+    }
+    let n = (AMO_VALUES.len() * AMO_VALUES.len()) as u64;
+    let ops_per_iteration = (a.here() as u64 - 4) / 4;
+    for (seed, mode) in [
+        (61, Mode::Machine),
+        (62, Mode::Supervisor),
+        (63, Mode::SupervisorAlias),
+    ] {
+        let delta = delta_of(mode);
+        let (mut ma, mut mb) = pair(a.bytes.clone(), mode, seed, n, |m| {
+            m.load_blob(DATA, &pairs).unwrap();
+            let r = &mut m.hart_mut().regs;
+            r.write(20, DATA.wrapping_add(delta));
+            r.write(21, AMO_RESULTS.wrapping_add(delta));
+            r.write(16, OUT.wrapping_add(delta));
+            r.write(CODE_BASE as u8, (CODE + 0xF00).wrapping_add(delta));
+        });
+        let mut rng = Rng(seed);
+        let t = drive(
+            &mut ma,
+            &mut mb,
+            OUT.wrapping_add(delta),
+            &format!("AMO corners {mode:?}"),
+            &mut rng,
+            plenty,
+            plenty,
+        );
+        eprintln!("verifier AMO corners {mode:?}: {t:?}");
+        // B (the units) against the independent reference, not only against A.
+        let ram_b = mb.bus_mut().ram().as_bytes().to_vec();
+        let word = |at: u64| {
+            let i = (at - DRAM) as usize;
+            u64::from_le_bytes(ram_b[i..i + 8].try_into().unwrap())
+        };
+        let sx = |v: u64| v as u32 as i32 as i64 as u64;
+        let merge = |old: u64, low: u64| (old & !0xFFFF_FFFF) | (low & 0xFFFF_FFFF);
+        for (i, chunk) in pairs.chunks(16).enumerate() {
+            let x = u64::from_le_bytes(chunk[..8].try_into().unwrap());
+            let y = u64::from_le_bytes(chunk[8..].try_into().unwrap());
+            let base = AMO_RESULTS + AMO_STRIDE * i as u64;
+            for k in 0..18usize {
+                let (op, dword) = (k % 9, k >= 9);
+                let slot = base + 16 * k as u64;
+                let new = amo_reference(op, dword, x, y);
+                let (mem, rd) = if dword {
+                    (new, x)
+                } else {
+                    (merge(x, new), sx(x))
+                };
+                let at = format!("{mode:?}: op {op} dword {dword} ({x:#x}, {y:#x})");
+                assert_eq!(word(slot), mem, "{at}: memory");
+                assert_eq!(word(slot + 8), rd, "{at}: rd");
+            }
+            let s = base + 288;
+            let at = format!("{mode:?}: aliasing ({x:#x}, {y:#x})");
+            assert_eq!(word(s), merge(x, amo_reference(1, false, x, y)), "{at}");
+            assert_eq!(word(s + 8), sx(x), "{at}: rd == rs2");
+            assert_eq!(word(s + 16), y, "{at}");
+            assert_eq!(word(s + 24), x, "{at}: rd == rs1");
+            assert_eq!(
+                word(s + 32),
+                merge(x, amo_reference(8, false, x, y)),
+                "{at}"
+            );
+            assert_eq!(word(s + 40), 0, "{at}: rd == x0 stores nothing else");
+            let addr = (s + 48).wrapping_add(delta);
+            assert_eq!(word(s + 48), x | addr, "{at}: rd == rs1 == rs2");
+            assert_eq!(word(s + 56), x, "{at}: rd == rs1 == rs2");
+        }
+        // The AMO ops were compiled: a bail is only a first touch of a page (the loop body is one
+        // block, so the interpreter then runs the rest of that iteration, its code-page AMO
+        // included); every other iteration's code-page AMO left the unit with a code write.
+        assert!(
+            t.exits[UNIT_CODE_WRITE as usize] + t.exits[UNIT_BAIL as usize] >= n,
+            "{mode:?}: {t:?}"
+        );
+        assert!(t.code_page_flushes > n / 2, "{mode:?}: {t:?}");
+        assert!(t.exits[UNIT_BAIL as usize] < 40, "{mode:?}: {t:?}");
+        assert!(
+            t.retired > n * ops_per_iteration * 9 / 10,
+            "{mode:?}: {t:?}"
+        );
+    }
+}
+
+#[test]
+fn verifier_amo_store_entry_miss_and_misaligned_bail() {
+    if !wasm_vm_core::turbo_jit::COMPILED_TIER {
+        return; // core built as zicsr-stub: no turbo loop to compile for
+    }
+    // 0x00: ld x11, 0(x25)                 -- a fresh page: its load entry only
+    // 0x04: beq x0, x0, 0x08               -- a block boundary
+    // 0x08: amoadd.d x12, x2, (x25)        -- no store entry yet: the unit bails, the interpreter walks
+    //       sd x12, 8(x25); x25 += 4096; loop
+    // then: addi x26, x20, 4; amoxor.d x13, x2, (x26)  -- misaligned: bail, StoreAddrMisaligned
+    let mut a = Asm::default();
+    a.w(ld(11, 25, 0));
+    a.w(b_type(4, 0, 0, 0));
+    a.w(amo(1, true, 12, 25, 2, 0));
+    a.w(sd(12, 25, 8));
+    a.w(addi(25, 25, 2047));
+    a.w(addi(25, 25, 2047));
+    a.w(addi(25, 25, 2));
+    a.w(addi(COUNTER, COUNTER, -1));
+    let back = -a.here();
+    a.w(b_type(back, 0, COUNTER, 1));
+    a.w(addi(26, 20, 4));
+    a.w(addi(14, 14, 1));
+    a.w(amo(2, true, 13, 26, 2, 0));
+    a.w(jalr(0, 16, 0));
+    for (seed, mode) in [
+        (71, Mode::Machine),
+        (72, Mode::Supervisor),
+        (73, Mode::SupervisorAlias),
+    ] {
+        let delta = delta_of(mode);
+        let (mut ma, mut mb) = pair(a.bytes.clone(), mode, seed, 16, |m| {
+            let r = &mut m.hart_mut().regs;
+            r.write(25, (DRAM + 0x5_0000).wrapping_add(delta));
+            r.write(16, OUT.wrapping_add(delta));
+        });
+        let mut rng = Rng(seed);
+        let t = drive(
+            &mut ma,
+            &mut mb,
+            OUT.wrapping_add(delta),
+            &format!("AMO bails {mode:?}"),
+            &mut rng,
+            plenty,
+            plenty,
+        );
+        eprintln!("verifier AMO bails {mode:?}: {t:?}");
+        assert_eq!(
+            mb.hart().regs.pc,
+            TRAP,
+            "{mode:?}: the misaligned AMO traps"
+        );
+        assert_eq!(mb.hart().csr.mcause, 6, "{mode:?}: StoreAddrMisaligned");
+        assert_eq!(ma.hart().csr.mcause, 6, "{mode:?}");
+        assert_eq!(mb.hart().regs.read(13), ma.hart().regs.read(13));
+        // A bail per fresh page (the store-entry miss) and the misaligned AMO.
+        assert!(t.exits[UNIT_BAIL as usize] >= 16, "{mode:?}: {t:?}");
+    }
+}

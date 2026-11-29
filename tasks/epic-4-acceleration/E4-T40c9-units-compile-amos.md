@@ -3,7 +3,7 @@ id: E4-T40c9
 epic: 4
 title: Page units compile AMOs (AMO*.W / AMO*.D) instead of bailing
 priority: 0.38769294
-status: implemented
+status: verified
 depends_on: [E4-T40c8]
 estimate: S
 risk: high
@@ -67,3 +67,55 @@ Commit `4435f6301` (crates/jit-translate only: `page_unit.rs` +110, `tests/page_
 
 Demonstrates: AMOs execute inside units with interpreter-identical architectural state, hit counts and memory
 on the warm desktop and in the random differential, and cut unit bails by 37%.
+
+### 2026-11-29 — verifier — VERDICT: verified
+
+Fresh session; diff `git show 4435f6301 -- crates` read against `Hart::execute` AmoW/AmoD
+(crates/core/src/hart/mod.rs:1945-1977), `xlate_amo` (:586), `camoload32/64` (:861-869), `checked_store`
+/`fast_data` (:745, :798), `amo_w`/`amo_d` (:173, :214) and the unit-run guards (turbo.rs:293,
+turbo_jit.rs:212). Predictions written before running anything:
+
+- P1 hit accounting — HELD. Predicted: interpreter counts exactly two fast-TLB hits per AMO hit
+  (`xlate_amo` -> `fast_hit`, then `cstore` -> `fast_data` -> `fast_hit`, same FAST_STORE entry and
+  `ctx & STORE_CTX_MASK`); the emitter counts `probe(KIND_STORE)` + `tc[1].arch` = two. Observed: the
+  new directed test passes TLB-hit equality in Supervisor/SupervisorAlias; sabotage removing the second
+  hit fails it at `AMO corners Supervisor call 3 ... TLB hits` (tests/page_unit.rs:626,
+  `evidence/e4-t40c9/verifier/sabotage-one-hit.log`).
+- P2 operand order (rd==rs1, rd==rs2, rd==x0, rd==rs1==rs2) — HELD. Predicted: rs1 is consumed into
+  local `a` by `probe`, rs2 into `rhs` before `set(rd)`, and `set` emits nothing for x0. Observed: directed
+  `amoadd.w x4,x4,(x23)`, `amoswap.d x5,x2,(x5)`, `amomaxu.w x0,x2,(x6)`, `amoor.d x7,x7,(x7)` match an
+  independent Rust reference (memory and rd) for 121 operand pairs in all three modes.
+- P3 word semantics — HELD. Predicted: `.W` stores only the low 32 bits (`i64_store32`), MIN/MAX use
+  `i32_lt_s/gt_s`, MINU/MAXU `i32_lt_u/gt_u` on wrapped operands, rd = sext32(old). Observed: all 9 ops x
+  W/D over 11 sign-boundary values (0, 1, -1, i32::MIN sext, 0x8000_0000, 0x7FFF_FFFF, 0xFFFF_FFFF,
+  i64::MIN/MAX, 0x1_7FFF_FFFF, 0xFFFF_FFFF_0000_0001) match the reference, upper word preserved.
+  Sabotage `(Minu, true) -> i32_lt_s` fails the directed test (tests/page_unit.rs:650,
+  `evidence/e4-t40c9/verifier/sabotage-minu-w-signed.log`).
+- P4 code-page AMO — HELD. Predicted: `set(rd)` precedes `after_store`, so the CODE_WRITE exit leaves rd
+  written and retired count includes the AMO. Observed: 110 code-write exits / 110 page flushes per mode
+  (the other 11 iterations were first-touch bails whose remainder the interpreter ran), registers and RAM
+  equal after every exit.
+- P5 misaligned AMO and store-entry miss — HELD. Predicted: misaligned bails before the op (interpreter
+  raises StoreAddrMisaligned, mcause 6); a page with only a load fast entry bails on the store probe.
+  Observed: `verifier_amo_store_entry_miss_and_misaligned_bail` — 33 bail exits per mode (16 load misses,
+  16 store-entry misses, 1 misaligned), both machines at TRAP with mcause 6.
+- P6 reservation — HELD (by inspection). `turbo_unit` returns NotRun when `hart.resv.is_some()`
+  (turbo.rs:293), `turbo_unit_inputs` likewise (turbo_jit.rs:212); LR/SC stay uncompiled, so no
+  reservation can arise inside a call (chains included). Units run only under `UnitCaptures`, so the
+  skipped `capture.store` is not observable.
+- P7 warm-desktop equivalence — HELD. Re-ran `UNITS=256 bash tools/perf/turbo-equivalence.sh 2000000000
+  target/e4-t40c9/verifier-teq` with a release CLI built at d1f5d69a4: EQUIVALENT, turbo/ordinary
+  `fnv64=45559d4d1d274649`, all three `state sha256=558c3f8d…f0cc18`, units bail=8251498, calls 41210988 —
+  identical to the worker's log (`evidence/e4-t40c9/verifier/turbo-equivalence-units.log`).
+- COVERAGE — every changed emitter line executed: all 18 op x width encodings run compiled inside units
+  (directed test: < 40 bails per mode, so no AMO variant bails), the bail paths and code-write exit are
+  exercised. Note: the random generator's rd/base sets are disjoint, so it never produced rd==rs1; the
+  directed test closes that.
+- SUITE: promoted `verifier_amo_corners_aliasing_and_code_page_writes` and
+  `verifier_amo_store_entry_miss_and_misaligned_bail` (crates/jit-translate/tests/page_unit.rs); full
+  page_unit suite 14/14 (`evidence/e4-t40c9/verifier/page-unit-tests.log`). Sabotages restored;
+  `git diff crates/jit-translate/src` empty.
+
+Commands: `cargo test -p wasm-vm-jit-translate --release --test page_unit`; `cargo clippy -p
+wasm-vm-jit-translate --release --tests -- -D warnings`; `cargo build --release -p wasm-vm-cli`; the
+turbo-equivalence command above.
