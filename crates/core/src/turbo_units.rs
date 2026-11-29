@@ -86,10 +86,11 @@ enum Slot {
     Counting(u32),
     Compiled {
         handle: u32,
+        /// What of the layout can move under a unit (see [`LayoutKey`]), as it was compiled.
+        key: LayoutKey,
         /// The host epoch the handle belongs to.
         epoch: u64,
         generation: u64,
-        layout: TurboLayout,
         offsets: Vec<u16>,
         /// Unit block `k` is `blocks[k]`.
         blocks: Vec<Rc<DecodedBlock>>,
@@ -99,6 +100,21 @@ enum Slot {
         /// next recompile waits for, so a page whose entries keep moving stops costing compiles.
         rebuilds: u32,
     },
+}
+
+/// The parts of a [`TurboLayout`] that can change while units exist: where the machine itself is
+/// (the registers, the PC and the TLB's inline stamps, PMP revision and hit counter move with it;
+/// the register array's address stands for them all), RAM's buffer (a restore), the dirty bitmap (a
+/// dirty epoch replaces it; tracking on or off), and code-write tracking. Every other address a unit
+/// bakes in is a heap allocation fixed for the machine's life (the fast-TLB entry array, the exit
+/// cell) or changes only with the block cache, whose replacement drops every unit. Compared on
+/// every call instead of the whole layout.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct LayoutKey {
+    machine: usize,
+    ram: usize,
+    dirty: Option<usize>,
+    tracks_code_writes: bool,
 }
 
 impl Default for Slot {
@@ -122,8 +138,8 @@ pub(crate) struct PageUnits {
 
 /// What a block entry found for its page.
 pub(crate) enum Found {
-    /// A unit that has a block at the entry offset: its handle, and its blocks.
-    Unit(u32, Vec<Rc<DecodedBlock>>),
+    /// A unit that has a block at the entry offset, and the layout key it was compiled with.
+    Unit(u32, LayoutKey),
     /// Hot enough: compile now.
     Compile,
     /// Nothing to run.
@@ -164,8 +180,8 @@ impl PageUnits {
             Slot::Compiled {
                 generation: g,
                 offsets,
-                blocks,
                 handle,
+                key,
                 misses,
                 rebuilds,
                 ..
@@ -175,7 +191,7 @@ impl PageUnits {
                     return Found::Cold;
                 }
                 if offsets.binary_search(&offset).is_ok() {
-                    return Found::Unit(*handle, blocks.clone());
+                    return Found::Unit(*handle, *key);
                 }
                 *misses = misses.saturating_add(1);
                 if *misses >= threshold.saturating_mul(1 << (*rebuilds).min(20)) {
@@ -190,10 +206,10 @@ impl PageUnits {
         }
     }
 
-    /// The layout `frame`'s unit was compiled for.
-    fn layout(&self, frame: u64) -> Option<TurboLayout> {
+    /// Block `k` of `frame`'s unit (the block a bail or code write names).
+    pub(crate) fn block(&self, frame: u64, k: usize) -> Option<Rc<DecodedBlock>> {
         match self.pages.get(&frame) {
-            Some(Slot::Compiled { layout, .. }) => Some(*layout),
+            Some(Slot::Compiled { blocks, .. }) => blocks.get(k).cloned(),
             _ => None,
         }
     }
@@ -258,19 +274,19 @@ impl Machine {
         units: &mut PageUnits,
         block: &DecodedBlock,
         entry_pc: u64,
-    ) -> Option<(u32, Vec<Rc<DecodedBlock>>)> {
+    ) -> Option<u32> {
         let frame = block.page_frame;
         let offset = (entry_pc & 0xFFF) as u16;
         let generation = self.block_cache.current_generation();
         match units.find(frame, offset, generation) {
             Found::Cold => None,
-            Found::Unit(handle, blocks) => {
+            Found::Unit(handle, key) => {
                 // The layout can move (a dirty epoch replaces the bitmap; tracking toggles).
-                if self.turbo_layout(units.base) != units.layout(frame) {
+                if self.unit_layout_key() != key {
                     units.release_slot(frame);
                     return None;
                 }
-                Some((handle, blocks))
+                Some(handle)
             }
             Found::Compile => {
                 let layout = self.turbo_layout(units.base)?;
@@ -296,21 +312,28 @@ impl Machine {
                     frame,
                     Slot::Compiled {
                         handle,
+                        key: self.unit_layout_key(),
                         epoch: units.host.epoch(),
                         generation,
-                        layout,
                         offsets,
-                        blocks: unit_blocks.clone(),
+                        blocks: unit_blocks,
                         misses: 0,
                         rebuilds: units.rebuilds.remove(&frame).unwrap_or(0),
                     },
                 );
-                if page.offsets.contains(&offset) {
-                    Some((handle, unit_blocks))
-                } else {
-                    None
-                }
+                page.offsets.contains(&offset).then_some(handle)
             }
+        }
+    }
+
+    /// The [`LayoutKey`] now.
+    fn unit_layout_key(&self) -> LayoutKey {
+        let (ram, _, _, dirty) = self.bus.ram().turbo_jit_addrs();
+        LayoutKey {
+            machine: self.hart.regs.turbo_jit_addrs().0,
+            ram,
+            dirty,
+            tracks_code_writes: self.bus.tracks_code_writes(),
         }
     }
 

@@ -1384,6 +1384,8 @@ async function runLinuxBootOwned(opts, banner, request) {
       fastInterpreter: selectedFastInterpreter,
       // `?turbo=0` is the A/B switch for the turbo run loop (interpreter-only execution).
       turbo: query.has("turbo") ? query.get("turbo") !== "0" : opts.turbo,
+      // E4-T40c4: `?pages=N` compiles a code page after N block entries (0 = off).
+      pageUnits: query.has("pages") ? Number(query.get("pages")) || 0 : opts.pageUnits,
       // E4-T33 bounded compiled handles make JIT safe to request, and the restored-Node screen is
       // faster with JIT at the shipping threshold. Keep it on for the isolated production path;
       // `?jit=0` remains the explicit interpreter A/B and rollback switch.

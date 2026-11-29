@@ -1,8 +1,7 @@
 //! E4-T40c2: page units — one WebAssembly function for the decoded blocks of one physical code
 //! page, run by the turbo loop's compiled tier (`wasm_vm_core::turbo_jit` holds the contract).
 //!
-//! [`compile_page`] turns the cached blocks of one 4 KiB physical page into a module with one
-//! exported function
+//! [`compile_page`] turns the cached blocks of one 4 KiB physical page into a module exporting
 //!
 //! ```text
 //! run(entry_offset: i32, budget: i64, horizon: i64,
@@ -17,21 +16,35 @@
 //!
 //! A dispatch loop: `br_table` on the page offset selects a block; a block's code ends by setting
 //! the next page offset and branching back to the loop (a transfer to the same virtual page) or by
-//! leaving at a block boundary (anything else). The unit is position-independent in the virtual
-//! address space: the page's virtual base is the PC at entry with the low 12 bits cleared, so the
-//! one unit serves every virtual mapping of its physical page.
+//! leaving at a block boundary (anything else). Every exit — a boundary, a bail, a code write —
+//! branches to one shared tail that writes the machine state back and returns. The unit is
+//! position-independent in the virtual address space: the page's virtual base is the PC at entry
+//! with the low 12 bits cleared, so the one unit serves every virtual mapping of its page.
 //!
 //! # Semantics
 //!
 //! Every op is a transcription of what the turbo loop does inline for it: integer ops of
 //! `Hart::integer_result`, and the loads, stores, branches and jumps of `Hart::turbo_step`, with the
-//! same fast-TLB probe and hit accounting, the same RAM range check, the same dirty-bitmap mark and
-//! the same code-filter test after a store. An op with no transcription ends the unit's run at that
-//! op ([`UNIT_BAIL`]); the interpreter runs it.
+//! same fast-TLB probe and hit accounting, the same dirty-bitmap mark and the same code-filter test
+//! after a store. An op with no transcription ends the unit's run at that op ([`UNIT_BAIL`]); the
+//! interpreter runs it.
 //!
-//! Registers are cached in locals within a block: read from memory on first use, written back
-//! (the ones the block wrote so far) at every exit from the block. Between blocks the register
-//! array in memory is authoritative.
+//! # What a call keeps in locals (E4-T40c4)
+//!
+//! Nothing a unit can do changes the fast TLB, the PMP revision, the code-page filter or which
+//! dirty bits are set except by setting more (any op that could is not compiled), so within one
+//! call a unit keeps, in locals:
+//!
+//! * the integer registers the unit uses, loaded at entry and the written ones stored at the exit;
+//! * the TLB hit count, added to the counter at the exit;
+//! * for loads and for stores, the last page translated (its RAM offset and whether its hit is
+//!   architectural): an access to the same page skips the probe, and a probe is a call to one
+//!   shared function per module;
+//! * whether the page's fetch entry is live (checked once, at entry) and whether its hit counts;
+//! * the last page marked dirty and the last frame the code filter cleared.
+//!
+//! The fast TLB entry a probe finds is required to map a page lying wholly in RAM (a fast entry
+//! only ever does), so an aligned access in it needs no further range check.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -51,7 +64,7 @@ const KIND_FETCH: u64 = 0;
 const KIND_LOAD: u64 = 1;
 const KIND_STORE: u64 = 2;
 
-// Function parameters.
+// `run`'s parameters.
 const P_ENTRY: u32 = 0;
 const P_BUDGET: u32 = 1;
 const P_HORIZON: u32 = 2;
@@ -59,6 +72,9 @@ const P_LOAD_CTX: u32 = 3;
 const P_STORE_CTX: u32 = 4;
 const P_PMP_REV: u32 = 5;
 const P_FETCH_CTX: u32 = 6;
+
+/// Module function indices: the shared probe, then `run`.
+const F_PROBE: u32 = 0;
 
 /// A compiled page.
 #[derive(Debug, Clone)]
@@ -165,12 +181,25 @@ enum MulhOp {
     Uu,
 }
 
+/// The per-kind translation cache of a call (loads: 0, stores: 1).
+#[derive(Clone, Copy)]
+struct Tc {
+    /// i64: the virtual page number cached (`-1`: none).
+    vpn: u32,
+    /// i64: `addend - ram_base` (RAM offset = va + this).
+    add: u32,
+    /// i64: 1 if the entry's hit is architectural.
+    arch: u32,
+}
+
 struct Emitter<'a> {
     f: FuncBuilder,
     l: &'a TurboLayout,
-    frame: u64,
     /// Locals of x1..x31 (index 0 unused).
     xr: [u32; 32],
+    /// Registers read / written by the code emitted so far.
+    used: u32,
+    written: u32,
     /// i64: the page's virtual base address.
     page_va: u32,
     /// i32: the page offset to dispatch on.
@@ -183,9 +212,19 @@ struct Emitter<'a> {
     last: u32,
     /// i32: 1 until the first block has been entered.
     first: u32,
-    /// i32: address of the page's fetch-TLB entry; i64: the tag it must hold.
-    fe: u32,
-    ftag: u32,
+    /// i32: the page's fetch entry is live and maps this page; i64: its hit (0 or 1).
+    fetch_ok: u32,
+    fetch_arch: u32,
+    /// i64: TLB hits counted this call.
+    hits: u32,
+    /// The exit: the PC to leave at and the packed result.
+    exit_pc: u32,
+    exit_code: u32,
+    tc: [Tc; 2],
+    /// i64: the last RAM page marked dirty (`-1`: none) and the last frame the code filter
+    /// cleared (`-1`: none).
+    ldirty: u32,
+    lclear: u32,
     // Scratch.
     a: u32,
     v: u32,
@@ -196,16 +235,13 @@ struct Emitter<'a> {
     m: [u32; 6],
     /// i32 scratch for the 32-bit divides.
     w: [u32; 3],
-    /// Registers read into locals / written by the current block so far.
-    loaded: u32,
-    dirty: u32,
     /// Offset -> unit block index.
     index_of: Vec<Option<u16>>,
     /// Number of unit blocks (for branch depths).
     nblocks: usize,
     /// The block being emitted.
     cur: usize,
-    /// Extra control frames between the block's code and its labels (1 inside a branch's arms).
+    /// Control frames opened inside the current block's code (each `if` adds one).
     cur_depth_bias: u32,
 }
 
@@ -215,16 +251,9 @@ impl Emitter<'_> {
     fn reg(&mut self, r: u8) {
         if r == 0 {
             self.f.i64_const(0);
-            return;
-        }
-        let local = self.xr[r as usize];
-        if self.loaded & (1 << r) == 0 {
-            self.f.i32_const(addr(self.l.xregs + 8 * u32::from(r)));
-            self.f.i64_load(3, 0);
-            self.f.local_tee(local);
-            self.loaded |= 1 << r;
         } else {
-            self.f.local_get(local);
+            self.used |= 1 << r;
+            self.f.local_get(self.xr[r as usize]);
         }
     }
 
@@ -233,25 +262,13 @@ impl Emitter<'_> {
         self.f.i32_wrap_i64();
     }
 
-    /// `x[rd] = value`. For x0 the value is still computed (and dropped) only if it has effects;
-    /// every value expression here is pure, so nothing is emitted.
+    /// `x[rd] = value`. Every value expression here is pure, so for x0 nothing is emitted.
     fn set(&mut self, rd: u8, value: impl FnOnce(&mut Self)) {
         if rd != 0 {
             value(self);
+            self.used |= 1 << rd;
+            self.written |= 1 << rd;
             self.f.local_set(self.xr[rd as usize]);
-            self.loaded |= 1 << rd;
-            self.dirty |= 1 << rd;
-        }
-    }
-
-    /// Write the registers the block has written back to memory.
-    fn writeback(&mut self) {
-        for r in 1..32u8 {
-            if self.dirty & (1 << r) != 0 {
-                self.f.i32_const(addr(self.l.xregs + 8 * u32::from(r)));
-                self.f.local_get(self.xr[r as usize]);
-                self.f.i64_store(3, 0);
-            }
         }
     }
 
@@ -266,12 +283,17 @@ impl Emitter<'_> {
 
     // ── exits ────────────────────────────────────────────────────────────────────────────────
 
-    /// Return `ret + retired | status << 32 | op << 40 | block << 48` with the PC at `pc`. The
-    /// caller has written registers back.
+    /// Branch depth, from the current point of the current block's code, of the loop
+    /// (`top == true`) or of the boundary-exit block.
+    fn depth(&self, top: bool) -> u32 {
+        let exit = (self.nblocks - 1 - self.cur) as u32 + self.cur_depth_bias;
+        if top { exit + 1 } else { exit }
+    }
+
+    /// Leave with `ret + retired | status << 32 | op << 40 | block << 48` and the PC at `pc`.
     fn ret(&mut self, retired: u32, status: u8, op: u32, pc: impl FnOnce(&mut Self)) {
-        self.f.i32_const(addr(self.l.pc));
         pc(self);
-        self.f.i64_store(3, 0);
+        self.f.local_set(self.exit_pc);
         self.f.local_get(self.ret);
         let packed = u64::from(retired)
             | u64::from(status) << 32
@@ -279,26 +301,23 @@ impl Emitter<'_> {
             | (self.cur as u64) << 48;
         self.f.i64_const(packed as i64);
         self.f.i64_add();
-        self.f.return_();
+        self.f.local_set(self.exit_code);
+        // The shared tail is just outside the loop.
+        let d = self.depth(true) + 1;
+        self.f.br(d);
     }
 
     /// `if <i32 on the stack> { bail before op `op` (at page offset `off`) }`.
     fn bail_if(&mut self, op: u32, off: i64) {
         self.f.if_(BlockType::Empty);
-        self.writeback();
+        self.cur_depth_bias += 1;
         self.ret(op, UNIT_BAIL, op, |e| e.va(off));
+        self.cur_depth_bias -= 1;
         self.f.end();
     }
 
-    /// Branch depth, from inside the current block's code, of the loop (`top == true`) or of the
-    /// boundary-exit block.
-    fn depth(&self, top: bool) -> u32 {
-        let exit = (self.nblocks - 1 - self.cur) as u32 + self.cur_depth_bias;
-        if top { exit + 1 } else { exit }
-    }
-
-    /// The block is done (registers written back, `ret` already advanced): continue at the
-    /// virtual address `page_va + target_off`, known at compile time.
+    /// The block is done (`ret` already advanced): continue at the virtual address
+    /// `page_va + target_off`, known at compile time.
     fn goto_static(&mut self, target_off: i64) {
         self.va(target_off);
         self.f.local_set(self.next);
@@ -328,19 +347,20 @@ impl Emitter<'_> {
         self.f.i64_and();
         self.f.i64_eqz();
         self.f.if_(BlockType::Empty);
+        self.cur_depth_bias += 1;
         self.f.local_get(self.t);
         self.f.i32_wrap_i64();
         self.f.i32_const(PAGE as i32 - 1);
         self.f.i32_and();
         self.f.local_set(self.off);
-        let d = self.depth(true) + 1;
+        let d = self.depth(true);
         self.f.br(d);
+        self.cur_depth_bias -= 1;
         self.f.end();
         let d = self.depth(false);
         self.f.br(d);
     }
 
-    /// Add `n` to the retired count.
     /// The current block completed its `n` ops: add them to the retired count, and remember the
     /// block and its length for a boundary exit (`op << 40 | block << 48`).
     fn retire(&mut self, n: usize) {
@@ -355,14 +375,12 @@ impl Emitter<'_> {
 
     // ── block entry ──────────────────────────────────────────────────────────────────────────
 
-    /// The checks before a block is entered: below the horizon (after the first block), the
-    /// page's fetch-TLB entry live and translating to this page (after the first block, with the
-    /// hit counted as `enter_block`'s fetch translation counts it), and the whole block within the
-    /// budget. Any failure leaves at this block's boundary (`next` holds its address).
+    /// The checks before a block is entered: the whole block within the budget; after the first
+    /// block, below the horizon and the page's fetch entry live (its hit counted, as
+    /// `enter_block`'s fetch translation counts it). A failure leaves at this block's boundary
+    /// (`next` holds its address).
     fn prologue(&mut self, ops: usize) {
-        let l = self.l;
         let exit = self.depth(false);
-        // Budget: the whole block must fit, for every block including the first.
         self.f.local_get(self.ret);
         self.f.i64_const(ops as i64);
         self.f.i64_add();
@@ -374,93 +392,30 @@ impl Emitter<'_> {
         self.f.if_(BlockType::Empty);
         {
             let exit = exit + 1;
-            // Horizon.
             self.f.local_get(self.ret);
             self.f.local_get(P_HORIZON);
             self.f.i64_ge_u();
             self.f.br_if(exit);
-            // Fetch entry: tag, stamp, PMP revision, and the page it maps to.
-            self.f.local_get(self.fe);
-            self.f.i64_load(3, 0);
-            self.f.local_get(self.ftag);
-            self.f.i64_ne();
+            self.f.local_get(self.fetch_ok);
+            self.f.i32_eqz();
             self.f.br_if(exit);
-            self.f.local_get(self.fe);
-            self.f.i64_load(3, 16);
-            self.f.local_tee(self.s);
-            self.f.i64_const(l.tlb.stamp_slot_mask as i64);
-            self.f.i64_and();
-            self.f.i32_wrap_i64();
-            self.f.i32_const(3);
-            self.f.i32_shl();
-            self.f.i32_const(addr(l.tlb.slot_stamp as u32));
-            self.f.i32_add();
-            self.f.i64_load(3, 0);
-            self.f.local_get(self.s);
-            self.f.i64_ne();
-            self.f.br_if(exit);
-            self.f.i32_const(addr(l.tlb.pmp_rev as u32));
-            self.f.i64_load(3, 0);
-            self.f.local_get(P_PMP_REV);
-            self.f.i64_ne();
-            self.f.br_if(exit);
-            self.f.local_get(self.page_va);
-            self.f.local_get(self.fe);
-            self.f.i64_load(3, 8);
+            self.f.local_get(self.hits);
+            self.f.local_get(self.fetch_arch);
             self.f.i64_add();
-            self.f.i64_const((self.frame << 12) as i64);
-            self.f.i64_ne();
-            self.f.br_if(exit);
-            self.count_hit();
+            self.f.local_set(self.hits);
         }
         self.f.end();
         self.f.i32_const(0);
         self.f.local_set(self.first);
     }
 
-    /// `hits += (s & mask) < arch_slots` for the stamp in local `s`.
-    fn count_hit(&mut self) {
-        let l = self.l;
-        self.f.i32_const(addr(l.tlb.hits as u32));
-        self.f.i32_const(addr(l.tlb.hits as u32));
-        self.f.i64_load(3, 0);
-        self.f.local_get(self.s);
-        self.f.i64_const(l.tlb.stamp_slot_mask as i64);
-        self.f.i64_and();
-        self.f.i64_const(l.tlb.arch_slots as i64);
-        self.f.i64_lt_u();
-        self.f.i64_extend_i32_u();
-        self.f.i64_add();
-        self.f.i64_store(3, 0);
-    }
-
     // ── memory ───────────────────────────────────────────────────────────────────────────────
 
-    /// Address (i32) of the fast-TLB entry of `kind` for the virtual page number in local `v`
-    /// and the context in local `c`: `entries + bytes * (kind * N + ((v ^ (c << (bits - 4))) & (N - 1)))`.
-    fn tlb_entry(&mut self, kind: u64, v: u32, c: u32) {
-        let g = &self.l.tlb;
-        self.f.local_get(v);
-        self.f.local_get(c);
-        self.f.i64_const(i64::from(g.index_bits) - 4);
-        self.f.i64_shl();
-        self.f.i64_xor();
-        self.f.i64_const(i64::from(g.per_kind) - 1);
-        self.f.i64_and();
-        self.f.i32_wrap_i64();
-        self.f.i32_const(g.entry_bytes as i32);
-        self.f.i32_mul();
-        self.f.i32_const(addr(
-            g.entries as u32 + g.entry_bytes * (kind as u32 * g.per_kind),
-        ));
-        self.f.i32_add();
-    }
-
-    /// The interpreter's inline probe for an aligned `width`-byte access at `x[rs1] + imm`
-    /// (`Hart::turbo_probe` and the RAM range check). On success local `a` holds the RAM offset
-    /// and the hit is counted; otherwise the run bails before op `op` (at page offset `off`).
+    /// The interpreter's inline probe for an aligned `width`-byte access at `x[rs1] + imm`. On
+    /// success local `a` holds the RAM offset and the hit is counted; otherwise the run bails
+    /// before op `op` (at page offset `off`).
     fn probe(&mut self, kind: u64, rs1: u8, imm: i64, width: u64, op: u32, off: i64) {
-        let l = self.l;
+        let tc = self.tc[(kind - 1) as usize];
         let ctx = if kind == KIND_LOAD {
             P_LOAD_CTX
         } else {
@@ -474,60 +429,44 @@ impl Emitter<'_> {
             self.f.local_get(self.a);
             self.f.i64_const(width as i64 - 1);
             self.f.i64_and();
-            self.f.i64_const(0);
-            self.f.i64_ne();
+            self.f.i32_wrap_i64();
             self.bail_if(op, off);
         }
+        // A page other than the cached one: the shared probe.
         self.f.local_get(self.a);
         self.f.i64_const(12);
         self.f.i64_shr_u();
-        self.f.local_set(self.v);
-        self.tlb_entry(kind, self.v, ctx);
-        self.f.local_set(self.e);
-        // tag == v | ctx << ctx_shift
-        self.f.local_get(self.e);
-        self.f.i64_load(3, 0);
-        self.f.local_get(self.v);
-        self.f.local_get(ctx);
-        self.f.i64_const(i64::from(l.tlb.ctx_shift));
-        self.f.i64_shl();
-        self.f.i64_or();
+        self.f.local_tee(self.v);
+        self.f.local_get(tc.vpn);
         self.f.i64_ne();
-        self.bail_if(op, off);
-        // slot_stamp[stamp & mask] == stamp
-        self.f.local_get(self.e);
-        self.f.i64_load(3, 16);
-        self.f.local_tee(self.s);
-        self.f.i64_const(l.tlb.stamp_slot_mask as i64);
-        self.f.i64_and();
-        self.f.i32_wrap_i64();
-        self.f.i32_const(3);
-        self.f.i32_shl();
-        self.f.i32_const(addr(l.tlb.slot_stamp as u32));
-        self.f.i32_add();
-        self.f.i64_load(3, 0);
-        self.f.local_get(self.s);
-        self.f.i64_ne();
-        self.bail_if(op, off);
-        // The PMP revision the entries were validated under is the current one.
-        self.f.i32_const(addr(l.tlb.pmp_rev as u32));
-        self.f.i64_load(3, 0);
-        self.f.local_get(P_PMP_REV);
-        self.f.i64_ne();
-        self.bail_if(op, off);
-        // a = (a + addend) - ram_base, with room for the access inside RAM. (A fast entry only
-        // ever covers a RAM page, so this never fails; it is the interpreter's slice check.)
-        self.f.local_get(self.a);
-        self.f.local_get(self.e);
-        self.f.i64_load(3, 8);
+        self.f.if_(BlockType::Empty);
+        self.cur_depth_bias += 1;
+        {
+            self.f.local_get(self.v);
+            self.f.local_get(ctx);
+            self.f.local_get(P_PMP_REV);
+            self.f.i64_const(kind as i64);
+            self.f.call(F_PROBE);
+            // (ok, add, arch)
+            self.f.local_set(tc.arch);
+            self.f.local_set(self.s);
+            self.f.i32_eqz();
+            self.bail_if(op, off);
+            self.f.local_get(self.s);
+            self.f.local_set(tc.add);
+            self.f.local_get(self.v);
+            self.f.local_set(tc.vpn);
+        }
+        self.cur_depth_bias -= 1;
+        self.f.end();
+        self.f.local_get(self.hits);
+        self.f.local_get(tc.arch);
         self.f.i64_add();
-        self.f.i64_const(l.ram_base as i64);
-        self.f.i64_sub();
-        self.f.local_tee(self.a);
-        self.f.i64_const(l.ram_len.wrapping_sub(width) as i64);
-        self.f.i64_gt_u();
-        self.bail_if(op, off);
-        self.count_hit();
+        self.f.local_set(self.hits);
+        self.f.local_get(self.a);
+        self.f.local_get(tc.add);
+        self.f.i64_add();
+        self.f.local_set(self.a);
     }
 
     /// Host address (i32) of the RAM byte at offset `a`.
@@ -543,11 +482,17 @@ impl Emitter<'_> {
     fn after_store(&mut self, op: u32, next_off: i64) {
         let l = self.l;
         if let Some(dirty) = l.dirty {
-            // dirty[page / 64] |= 1 << (page % 64), page = RAM offset >> 12
+            // page = RAM offset >> 12; if it is not the last page marked: dirty[page / 64] |= ...
             self.f.local_get(self.a);
             self.f.i64_const(12);
             self.f.i64_shr_u();
             self.f.local_tee(self.v);
+            self.f.local_get(self.ldirty);
+            self.f.i64_ne();
+            self.f.if_(BlockType::Empty);
+            self.f.local_get(self.v);
+            self.f.local_set(self.ldirty);
+            self.f.local_get(self.v);
             self.f.i64_const(6);
             self.f.i64_shr_u();
             self.f.i32_wrap_i64();
@@ -565,39 +510,52 @@ impl Emitter<'_> {
             self.f.i64_shl();
             self.f.i64_or();
             self.f.i64_store(3, 0);
+            self.f.end();
         }
         if let Some((bits, mask)) = l.code_filter {
-            // v = the stored frame; its filter bit decides.
+            // v = the stored frame; unless the filter already cleared it, its bit decides.
             self.f.local_get(self.a);
             self.f.i64_const(l.ram_base as i64);
             self.f.i64_add();
             self.f.i64_const(12);
             self.f.i64_shr_u();
             self.f.local_tee(self.v);
-            self.f.i64_const(mask as i64);
-            self.f.i64_and();
-            self.f.local_tee(self.s);
-            self.f.i64_const(6);
-            self.f.i64_shr_u();
-            self.f.i32_wrap_i64();
-            self.f.i32_const(3);
-            self.f.i32_shl();
-            self.f.i32_const(addr(bits));
-            self.f.i32_add();
-            self.f.i64_load(3, 0);
-            self.f.local_get(self.s);
-            self.f.i64_const(63);
-            self.f.i64_and();
-            self.f.i64_shr_u();
-            self.f.i32_wrap_i64();
-            self.f.i32_const(1);
-            self.f.i32_and();
+            self.f.local_get(self.lclear);
+            self.f.i64_ne();
             self.f.if_(BlockType::Empty);
-            self.f.i32_const(addr(l.exit_cell));
-            self.f.local_get(self.v);
-            self.f.i64_store(3, 0);
-            self.writeback();
-            self.ret(op + 1, UNIT_CODE_WRITE, op + 1, |e| e.va(next_off));
+            self.cur_depth_bias += 1;
+            {
+                self.f.local_get(self.v);
+                self.f.i64_const(mask as i64);
+                self.f.i64_and();
+                self.f.local_tee(self.s);
+                self.f.i64_const(6);
+                self.f.i64_shr_u();
+                self.f.i32_wrap_i64();
+                self.f.i32_const(3);
+                self.f.i32_shl();
+                self.f.i32_const(addr(bits));
+                self.f.i32_add();
+                self.f.i64_load(3, 0);
+                self.f.local_get(self.s);
+                self.f.i64_const(63);
+                self.f.i64_and();
+                self.f.i64_shr_u();
+                self.f.i32_wrap_i64();
+                self.f.i32_const(1);
+                self.f.i32_and();
+                self.f.if_(BlockType::Empty);
+                self.cur_depth_bias += 1;
+                self.f.i32_const(addr(l.exit_cell));
+                self.f.local_get(self.v);
+                self.f.i64_store(3, 0);
+                self.ret(op + 1, UNIT_CODE_WRITE, op + 1, |e| e.va(next_off));
+                self.cur_depth_bias -= 1;
+                self.f.end();
+                self.f.local_get(self.v);
+                self.f.local_set(self.lclear);
+            }
+            self.cur_depth_bias -= 1;
             self.f.end();
         }
     }
@@ -878,16 +836,15 @@ impl Emitter<'_> {
                 self.reg(rs2);
                 self.f.$op();
                 self.f.local_set(self.e);
-                self.writeback();
                 self.retire(nops);
                 self.f.local_get(self.e);
                 self.f.if_(BlockType::Empty);
                 // Inside the `if`, every depth is one deeper.
-                self.cur_depth_bias = 1;
+                self.cur_depth_bias += 1;
                 self.goto_static(off.wrapping_add(imm));
                 self.f.else_();
                 self.goto_static(next);
-                self.cur_depth_bias = 0;
+                self.cur_depth_bias -= 1;
                 self.f.end();
                 // Both arms branched away.
                 self.f.unreachable();
@@ -968,7 +925,6 @@ impl Emitter<'_> {
 
             Jal { rd, imm } => {
                 self.set(rd, |e| e.va(next));
-                self.writeback();
                 self.retire(nops);
                 self.goto_static(off.wrapping_add(imm));
                 self.f.unreachable();
@@ -983,7 +939,6 @@ impl Emitter<'_> {
                 self.f.i64_and();
                 self.f.local_set(self.t);
                 self.set(rd, |e| e.va(next));
-                self.writeback();
                 self.retire(nops);
                 self.goto_dynamic();
                 self.f.unreachable();
@@ -997,8 +952,6 @@ impl Emitter<'_> {
     /// The code of unit block `k`.
     fn block(&mut self, k: usize, off: u16, ops: &[MicroOp]) {
         self.cur = k;
-        self.loaded = 0;
-        self.dirty = 0;
         // Ops compiled: up to the first one with no transcription.
         let n = ops.iter().take_while(|op| unit_compiles(&op.instr)).count();
         self.prologue(n);
@@ -1009,7 +962,6 @@ impl Emitter<'_> {
             }
             o += i64::from(op.len);
         }
-        self.writeback();
         if n < ops.len() {
             // The op at `o` has no transcription: the interpreter runs it.
             self.ret(n as u32, UNIT_BAIL, n as u32, |e| e.va(o));
@@ -1020,6 +972,290 @@ impl Emitter<'_> {
         self.retire(ops.len());
         self.goto_static(o);
     }
+}
+
+/// The shared probe: `(vpn, ctx, pmp_rev, kind) -> (ok, ram_add, arch)`, the fast-TLB lookup of
+/// `Tlb::fast_lookup` (the same index, tag, stamp and PMP-revision tests) for page `vpn` in
+/// context `ctx`, and the requirement that the page lie wholly in RAM. `ram_add` is
+/// `addend - ram_base` (a RAM offset is `va + ram_add`); `arch` is whether the hit counts.
+fn probe_function(l: &TurboLayout) -> FuncBuilder {
+    let g = &l.tlb;
+    let (v, ctx, pmp, kind) = (0, 1, 2, 3);
+    let mut f = FuncBuilder::new(&[ValType::I64, ValType::I64, ValType::I64, ValType::I64]);
+    let e = f.local(ValType::I32);
+    let s = f.local(ValType::I64);
+    let add = f.local(ValType::I64);
+    let fail = |f: &mut FuncBuilder| {
+        f.if_(BlockType::Empty);
+        f.i32_const(0);
+        f.i64_const(0);
+        f.i64_const(0);
+        f.return_();
+        f.end();
+    };
+    // e = entries + bytes * (kind * N + ((v ^ (ctx << (bits - 4))) & (N - 1)))
+    f.local_get(v);
+    f.local_get(ctx);
+    f.i64_const(i64::from(g.index_bits) - 4);
+    f.i64_shl();
+    f.i64_xor();
+    f.i64_const(i64::from(g.per_kind) - 1);
+    f.i64_and();
+    f.local_get(kind);
+    f.i64_const(i64::from(g.per_kind));
+    f.i64_mul();
+    f.i64_add();
+    f.i32_wrap_i64();
+    f.i32_const(g.entry_bytes as i32);
+    f.i32_mul();
+    f.i32_const(addr(g.entries as u32));
+    f.i32_add();
+    f.local_set(e);
+    // tag == v | ctx << ctx_shift
+    f.local_get(e);
+    f.i64_load(3, 0);
+    f.local_get(v);
+    f.local_get(ctx);
+    f.i64_const(i64::from(g.ctx_shift));
+    f.i64_shl();
+    f.i64_or();
+    f.i64_ne();
+    fail(&mut f);
+    // slot_stamp[stamp & mask] == stamp
+    f.local_get(e);
+    f.i64_load(3, 16);
+    f.local_tee(s);
+    f.i64_const(g.stamp_slot_mask as i64);
+    f.i64_and();
+    f.i32_wrap_i64();
+    f.i32_const(3);
+    f.i32_shl();
+    f.i32_const(addr(g.slot_stamp as u32));
+    f.i32_add();
+    f.i64_load(3, 0);
+    f.local_get(s);
+    f.i64_ne();
+    fail(&mut f);
+    // The PMP revision the entries were validated under is the current one.
+    f.i32_const(addr(g.pmp_rev as u32));
+    f.i64_load(3, 0);
+    f.local_get(pmp);
+    f.i64_ne();
+    fail(&mut f);
+    // add = addend - ram_base; the page's RAM offset (v << 12) + add must leave a whole page.
+    f.local_get(e);
+    f.i64_load(3, 8);
+    f.i64_const(l.ram_base as i64);
+    f.i64_sub();
+    f.local_tee(add);
+    f.local_get(v);
+    f.i64_const(12);
+    f.i64_shl();
+    f.i64_add();
+    f.i64_const(l.ram_len.wrapping_sub(PAGE) as i64);
+    f.i64_gt_u();
+    fail(&mut f);
+    f.i32_const(1);
+    f.local_get(add);
+    f.local_get(s);
+    f.i64_const(g.stamp_slot_mask as i64);
+    f.i64_and();
+    f.i64_const(g.arch_slots as i64);
+    f.i64_lt_u();
+    f.i64_extend_i32_u();
+    f
+}
+
+/// `run` for the chosen blocks, with the registers in `preload` loaded at entry. Also returns
+/// the registers the code uses and writes.
+fn run_function(
+    frame: u64,
+    chosen: &[&DecodedBlock],
+    index_of: Vec<Option<u16>>,
+    layout: &TurboLayout,
+    preload: u32,
+    writeback: u32,
+) -> (FuncBuilder, u32, u32) {
+    let params = [
+        ValType::I32,
+        ValType::I64,
+        ValType::I64,
+        ValType::I64,
+        ValType::I64,
+        ValType::I64,
+        ValType::I64,
+    ];
+    let mut f = FuncBuilder::new(&params);
+    let mut xr = [0u32; 32];
+    for slot in xr.iter_mut().skip(1) {
+        *slot = f.local(ValType::I64);
+    }
+    let i64l = |f: &mut FuncBuilder| f.local(ValType::I64);
+    let page_va = i64l(&mut f);
+    let off = f.local(ValType::I32);
+    let next = i64l(&mut f);
+    let ret = i64l(&mut f);
+    let last = i64l(&mut f);
+    let first = f.local(ValType::I32);
+    let fetch_ok = f.local(ValType::I32);
+    let fetch_arch = i64l(&mut f);
+    let hits = i64l(&mut f);
+    let exit_pc = i64l(&mut f);
+    let exit_code = i64l(&mut f);
+    let tc = core::array::from_fn(|_| Tc {
+        vpn: f.local(ValType::I64),
+        add: f.local(ValType::I64),
+        arch: f.local(ValType::I64),
+    });
+    let ldirty = i64l(&mut f);
+    let lclear = i64l(&mut f);
+    let a = i64l(&mut f);
+    let v = i64l(&mut f);
+    let s = i64l(&mut f);
+    let t = i64l(&mut f);
+    let e = f.local(ValType::I32);
+    let m = core::array::from_fn(|_| f.local(ValType::I64));
+    let w = core::array::from_fn(|_| f.local(ValType::I32));
+    let mut em = Emitter {
+        f,
+        l: layout,
+        xr,
+        used: 0,
+        written: 0,
+        page_va,
+        off,
+        next,
+        ret,
+        last,
+        first,
+        fetch_ok,
+        fetch_arch,
+        hits,
+        exit_pc,
+        exit_code,
+        tc,
+        ldirty,
+        lclear,
+        a,
+        v,
+        s,
+        t,
+        e,
+        m,
+        w,
+        index_of,
+        nblocks: chosen.len(),
+        cur: 0,
+        cur_depth_bias: 0,
+    };
+
+    // The registers the code uses.
+    for r in 1..32u8 {
+        if preload & (1 << r) != 0 {
+            em.f.i32_const(addr(layout.xregs + 8 * u32::from(r)));
+            em.f.i64_load(3, 0);
+            em.f.local_set(em.xr[r as usize]);
+        }
+    }
+    // page_va = pc & !0xfff
+    em.f.i32_const(addr(layout.pc));
+    em.f.i64_load(3, 0);
+    em.f.i64_const(!(PAGE as i64 - 1));
+    em.f.i64_and();
+    em.f.local_set(page_va);
+    // The page's fetch entry: live, mapping this physical page, and whether its hit counts.
+    em.f.local_get(page_va);
+    em.f.i64_const(12);
+    em.f.i64_shr_u();
+    em.f.local_get(P_FETCH_CTX);
+    em.f.local_get(P_PMP_REV);
+    em.f.i64_const(KIND_FETCH as i64);
+    em.f.call(F_PROBE);
+    em.f.local_set(fetch_arch);
+    em.f.local_set(s);
+    // ok && page_va + add + ram_base == frame << 12
+    em.f.local_get(page_va);
+    em.f.local_get(s);
+    em.f.i64_add();
+    em.f.i64_const(layout.ram_base as i64);
+    em.f.i64_add();
+    em.f.i64_const((frame << 12) as i64);
+    em.f.i64_eq();
+    em.f.i32_and();
+    em.f.local_set(fetch_ok);
+    for k in 0..2 {
+        em.f.i64_const(-1);
+        em.f.local_set(em.tc[k].vpn);
+    }
+    em.f.i64_const(-1);
+    em.f.local_set(ldirty);
+    em.f.i64_const(-1);
+    em.f.local_set(lclear);
+    em.f.local_get(P_ENTRY);
+    em.f.i32_const(PAGE as i32 - 1);
+    em.f.i32_and();
+    em.f.local_set(off);
+    em.f.local_get(page_va);
+    em.f.local_get(off);
+    em.f.i64_extend_i32_u();
+    em.f.i64_add();
+    em.f.local_set(next);
+    em.f.i32_const(1);
+    em.f.local_set(first);
+
+    let n = chosen.len();
+    em.f.block(BlockType::Empty); // $out: the shared tail follows it
+    em.f.loop_(BlockType::Empty);
+    em.f.block(BlockType::Empty); // the boundary exit
+    for _ in 0..n {
+        em.f.block(BlockType::Empty);
+    }
+    // Dispatch: slot s of the page -> unit block, or the boundary exit.
+    let targets: Vec<u32> = em
+        .index_of
+        .iter()
+        .map(|slot| slot.map_or(n as u32, u32::from))
+        .collect();
+    em.f.local_get(off);
+    em.f.i32_const(1);
+    em.f.i32_shr_u();
+    em.f.br_table(&targets, n as u32);
+    for (k, b) in chosen.iter().enumerate() {
+        em.f.end(); // the end of block k's label: its code follows
+        em.block(k, (b.phys_start & (PAGE - 1)) as u16, &b.ops);
+    }
+    em.f.end(); // the boundary exit: leave at `next`
+    em.f.local_get(next);
+    em.f.local_set(exit_pc);
+    em.f.local_get(ret);
+    em.f.i64_const(i64::from(UNIT_BOUNDARY) << 32);
+    em.f.i64_or();
+    em.f.local_get(last);
+    em.f.i64_or();
+    em.f.local_set(exit_code);
+    em.f.br(1);
+    em.f.end(); // loop
+    em.f.end(); // $out
+    // The shared tail: registers, the hit count, the PC, the result.
+    for r in 1..32u8 {
+        if writeback & (1 << r) != 0 {
+            em.f.i32_const(addr(layout.xregs + 8 * u32::from(r)));
+            em.f.local_get(em.xr[r as usize]);
+            em.f.i64_store(3, 0);
+        }
+    }
+    em.f.i32_const(addr(layout.tlb.hits as u32));
+    em.f.i32_const(addr(layout.tlb.hits as u32));
+    em.f.i64_load(3, 0);
+    em.f.local_get(hits);
+    em.f.i64_add();
+    em.f.i64_store(3, 0);
+    em.f.i32_const(addr(layout.pc));
+    em.f.local_get(exit_pc);
+    em.f.i64_store(3, 0);
+    em.f.local_get(exit_code);
+    let (used, written) = (em.used, em.written);
+    (em.f, used, written)
 }
 
 /// Compile the blocks of physical page `frame` (each must lie in it) for `layout`. Blocks whose
@@ -1050,126 +1286,9 @@ pub fn compile_page(
     if chosen.is_empty() || chosen.len() > usize::from(u16::MAX) {
         return None;
     }
-
-    let params = [
-        ValType::I32,
-        ValType::I64,
-        ValType::I64,
-        ValType::I64,
-        ValType::I64,
-        ValType::I64,
-        ValType::I64,
-    ];
-    let mut f = FuncBuilder::new(&params);
-    let mut xr = [0u32; 32];
-    for slot in xr.iter_mut().skip(1) {
-        *slot = f.local(ValType::I64);
-    }
-    let page_va = f.local(ValType::I64);
-    let off = f.local(ValType::I32);
-    let next = f.local(ValType::I64);
-    let ret = f.local(ValType::I64);
-    let last = f.local(ValType::I64);
-    let first = f.local(ValType::I32);
-    let fe = f.local(ValType::I32);
-    let ftag = f.local(ValType::I64);
-    let a = f.local(ValType::I64);
-    let v = f.local(ValType::I64);
-    let s = f.local(ValType::I64);
-    let t = f.local(ValType::I64);
-    let e = f.local(ValType::I32);
-    let m = core::array::from_fn(|_| f.local(ValType::I64));
-    let w = core::array::from_fn(|_| f.local(ValType::I32));
-    let mut em = Emitter {
-        f,
-        l: layout,
-        frame,
-        xr,
-        page_va,
-        off,
-        next,
-        ret,
-        last,
-        first,
-        fe,
-        ftag,
-        a,
-        v,
-        s,
-        t,
-        e,
-        m,
-        w,
-        loaded: 0,
-        dirty: 0,
-        index_of,
-        nblocks: chosen.len(),
-        cur: 0,
-        cur_depth_bias: 0,
-    };
-
-    // page_va = pc & !0xfff; the fetch entry of the page and its expected tag.
-    em.f.i32_const(addr(layout.pc));
-    em.f.i64_load(3, 0);
-    em.f.i64_const(!(PAGE as i64 - 1));
-    em.f.i64_and();
-    em.f.local_set(page_va);
-    em.f.local_get(page_va);
-    em.f.i64_const(12);
-    em.f.i64_shr_u();
-    em.f.local_set(em.v);
-    em.tlb_entry(KIND_FETCH, em.v, P_FETCH_CTX);
-    em.f.local_set(fe);
-    em.f.local_get(em.v);
-    em.f.local_get(P_FETCH_CTX);
-    em.f.i64_const(i64::from(layout.tlb.ctx_shift));
-    em.f.i64_shl();
-    em.f.i64_or();
-    em.f.local_set(ftag);
-    em.f.local_get(P_ENTRY);
-    em.f.i32_const(PAGE as i32 - 1);
-    em.f.i32_and();
-    em.f.local_set(off);
-    em.f.local_get(page_va);
-    em.f.local_get(off);
-    em.f.i64_extend_i32_u();
-    em.f.i64_add();
-    em.f.local_set(next);
-    em.f.i32_const(1);
-    em.f.local_set(first);
-
-    let n = chosen.len();
-    em.f.loop_(BlockType::Empty);
-    em.f.block(BlockType::Empty); // the boundary exit
-    for _ in 0..n {
-        em.f.block(BlockType::Empty);
-    }
-    // Dispatch: slot s of the page -> unit block, or the boundary exit.
-    let targets: Vec<u32> = em
-        .index_of
-        .iter()
-        .map(|slot| slot.map_or(n as u32, u32::from))
-        .collect();
-    em.f.local_get(off);
-    em.f.i32_const(1);
-    em.f.i32_shr_u();
-    em.f.br_table(&targets, n as u32);
-    for (k, b) in chosen.iter().enumerate() {
-        em.f.end(); // the end of block k's label: its code follows
-        em.block(k, (b.phys_start & (PAGE - 1)) as u16, &b.ops);
-    }
-    em.f.end(); // the boundary exit: leave at `next`
-    em.f.i32_const(addr(layout.pc));
-    em.f.local_get(next);
-    em.f.i64_store(3, 0);
-    em.f.local_get(ret);
-    em.f.i64_const(i64::from(UNIT_BOUNDARY) << 32);
-    em.f.i64_or();
-    em.f.local_get(last);
-    em.f.i64_or();
-    em.f.return_();
-    em.f.end(); // loop
-    em.f.unreachable();
+    // Once to learn the registers the code uses and writes, then with them loaded and stored.
+    let (_, used, written) = run_function(frame, &chosen, index_of.clone(), layout, 0, 0);
+    let (run, _, _) = run_function(frame, &chosen, index_of, layout, used, written);
 
     let compiled_ops = chosen
         .iter()
@@ -1186,7 +1305,22 @@ pub fn compile_page(
         .collect();
 
     let mut module = ModuleBuilder::new();
-    let ty = module.add_type(FuncType::new(&params, &[ValType::I64]));
+    let probe_ty = module.add_type(FuncType::new(
+        &[ValType::I64, ValType::I64, ValType::I64, ValType::I64],
+        &[ValType::I32, ValType::I64, ValType::I64],
+    ));
+    let run_ty = module.add_type(FuncType::new(
+        &[
+            ValType::I32,
+            ValType::I64,
+            ValType::I64,
+            ValType::I64,
+            ValType::I64,
+            ValType::I64,
+            ValType::I64,
+        ],
+        &[ValType::I64],
+    ));
     module.import_memory(
         "env",
         "mem",
@@ -1194,8 +1328,11 @@ pub fn compile_page(
             limits: Limits::new(0),
         },
     );
-    let func = module.add_function(ty);
-    module.add_code(em.f.finish());
+    let probe = module.add_function(probe_ty);
+    debug_assert_eq!(probe, F_PROBE);
+    let func = module.add_function(run_ty);
+    module.add_code(probe_function(layout).finish());
+    module.add_code(run.finish());
     module.export("run", ExportKind::Func, func);
     Some(PageUnit {
         frame,

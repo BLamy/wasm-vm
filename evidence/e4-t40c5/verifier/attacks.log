@@ -1,0 +1,23 @@
+E4-T40c5 verifier attacks (each source mutation applied in the main tree, the suite run, then
+`git checkout HEAD -- <file>`; `git status --short crates` clean afterwards).
+
+A1 machine move (promoted a_machine_moved_mid_run_runs_the_same_with_units):
+  at 3047e3749^ (turbo.rs, turbo_units.rs, page_unit.rs checked out from the parent):
+    moved: units retired 70866 before the move, 333241 in all; PageUnitStats { compiled: 20,
+    invalidated: 15, calls: 236, ... }  -> test ok
+  at head 36b12e34a (== 3047e3749 for crates/core + crates/jit-translate):
+    panicked at e4_t40c5_verifier.rs:67: "moved call 5 (budget 50000) at 0x80013016: PC
+    left: 2147561494 (0x80013016) right: 2147561508 (0x80013024)"  -> FAILED
+
+M1 dirty cache never re-marks (after_store: mark only while ldirty == -1):
+  cargo test -p wasm-vm-jit-translate --test page_unit --release -> 6 FAILED (page_unit.rs:620
+  "dirty bit of page ..."): KILLED. (e4_t40c3_verifier_invalidation: 4 ok.)
+
+M2 stale translation (probe: re-probe only while tc.vpn == -1, i.e. the first translation of a
+call is reused for every later page):
+  cargo test -p wasm-vm-jit-translate --test page_unit --release -> 12 passed   SURVIVED
+  cargo test -p wasm-vm-jit-runtime --release --test page_units --test e4_t40c3_verifier_invalidation
+    --test e4_t40c3_verifier_sink_gate -> 4 + 4 + 1 passed                          SURVIVED
+  promoted alternating_pages_with_different_translations_run_the_same_with_units -> FAILED
+    ("alias [1000000] call 1 at 0x80015000: registers", x11/x12/x13 differ): KILLED
+  at the real head the promoted test passes (units retired 999988 of 1000010, exit_bail 0).

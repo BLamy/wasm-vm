@@ -353,6 +353,9 @@ try {
     if (name !== "click" && name !== "sweep") log(JSON.stringify({ ...result.scenarios[name], raw: undefined }));
   }
   result.jit = await page.evaluate(async () => { try { return await window.__jitStats?.(); } catch { return null; } });
+  // E4-T40c4: the compiled tier's counters (null while it is off).
+  result.pageUnits = await page.evaluate(async () => { try { return await window.__linuxCtl?.pageUnitStats?.() ?? null; } catch (e) { return { error: String(e) }; } });
+  log(`page units: ${JSON.stringify(result.pageUnits)}`);
   // Disk I/O of the session: reads that had to wait for the end of a run slice (`fetchWaits`)
   // and chunks served from the whole-image prefill (`localHits`).
   result.disk = await page.evaluate(async () => {

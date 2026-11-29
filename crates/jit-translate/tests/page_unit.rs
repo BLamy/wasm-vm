@@ -1441,3 +1441,45 @@ fn verifier_jalr_link_order_odd_immediate_and_page_exit() {
         );
     }
 }
+
+/// E4-T40c5: what a unit costs per compiled op on the recorded block set (compiled C, every page it
+/// runs in): 178 bytes/op before units kept registers, translations and bookkeeping in locals.
+#[test]
+fn unit_code_size_on_the_recorded_block_set() {
+    if !wasm_vm_core::turbo_jit::COMPILED_TIER {
+        return; // core built as zicsr-stub: no turbo loop to compile for
+    }
+    let prog = Program {
+        code: WORK.to_vec(),
+        head: 0,
+    };
+    let mut m = build(&prog, Mode::Supervisor, 2, 0);
+    m.load_blob(WORK_OUT, &j_type(0, 0).to_le_bytes()).unwrap();
+    {
+        let r = &mut m.hart_mut().regs;
+        r.write(2, DATA + 0x4000);
+        r.write(9, DATA);
+        r.write(18, 2);
+        r.write(19, WORK_OUT);
+        r.write(20, DATA + 0x3000);
+    }
+    while m.hart().regs.pc != WORK_OUT {
+        m.run(10_000);
+    }
+    let layout = m.turbo_layout(arena_base()).expect("in the arena");
+    let (mut bytes, mut ops, mut units) = (0usize, 0usize, 0usize);
+    for k in 0..4u64 {
+        let frame = (CODE >> 12) + k;
+        let blocks = m.decoded_blocks_in_frame(frame);
+        let refs: Vec<_> = blocks.iter().map(|b| &**b).collect();
+        if let Some(unit) = compile_page(frame, &refs, &layout) {
+            bytes += unit.wasm.len();
+            ops += unit.compiled_ops;
+            units += 1;
+        }
+    }
+    let per_op = bytes as f64 / ops as f64;
+    eprintln!("recorded block set: {units} units, {ops} ops, {bytes} bytes, {per_op:.1} bytes/op");
+    assert_eq!(units, 4, "a unit for every code page");
+    assert!(per_op < 120.0, "{per_op:.1} bytes per compiled op");
+}

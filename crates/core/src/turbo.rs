@@ -298,7 +298,7 @@ impl Machine {
             return UnitRun::NotRun;
         };
         let found = self.page_unit_for(&mut units, block, entry_pc);
-        let Some((handle, blocks)) = found else {
+        let Some(handle) = found else {
             self.page_units = Some(units);
             return UnitRun::NotRun;
         };
@@ -346,7 +346,11 @@ impl Machine {
             }
             UNIT_BAIL | UNIT_CODE_WRITE => {
                 let at = usize::from(exit.op);
-                let Some(current) = blocks.get(usize::from(exit.block)).cloned() else {
+                let current = self
+                    .page_units
+                    .as_ref()
+                    .and_then(|u| u.block(block.page_frame, usize::from(exit.block)));
+                let Some(current) = current else {
                     debug_assert!(false, "a unit exit named a block it does not have");
                     // Account for what retired before handing back (unreachable by contract).
                     self.turbo_settle(deferred);
