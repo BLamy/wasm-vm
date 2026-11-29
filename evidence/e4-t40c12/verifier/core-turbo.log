@@ -1,0 +1,5 @@
+test turbo_equivalence_tests::v37a_lockstep_sbi_timer_guest ... ok
+test turbo_equivalence_tests::r3_s1_lockstep_with_device_work_and_a_host ... ok
+
+test result: ok. 100 passed; 0 failed; 0 ignored; 0 measured; 413 filtered out; finished in 11.12s
+

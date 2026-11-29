@@ -1,0 +1,12 @@
+test units_take_over_through_the_skip_countdown ... FAILED
+thread 'units_take_over_through_the_skip_countdown' (43241796) panicked at crates/jit-runtime/tests/e4_t40c12_verifier.rs:115:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+thread 'units_take_over_through_the_skip_countdown' (43242278) panicked at crates/jit-runtime/tests/e4_t40c12_verifier.rs:115:9:
+threshold 128: nothing compiled
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+[existing page_units under sabotage] test units_survive_their_store_being_replaced ... ok
+[existing page_units under sabotage] test the_timer_horizon_stops_units_where_it_stops_the_loop ... ok
+[existing page_units under sabotage] test time_reads_and_self_modifying_code_run_the_same_with_units ... ok
+[existing page_units under sabotage] test compiled_c_runs_the_same_with_units_at_every_budget has been running for over 60 seconds
+[existing page_units under sabotage] test compiled_c_runs_the_same_with_units_at_every_budget ... ok
+[existing page_units under sabotage] test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 153.63s

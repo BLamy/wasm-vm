@@ -3,7 +3,7 @@ id: E4-T40c12
 epic: 4
 title: Blocks of uncompiled pages skip the page-unit lookup between counts
 priority: 0.38769291
-status: implemented
+status: verified
 depends_on: [E4-T40c4]
 estimate: S
 risk: high
@@ -69,3 +69,48 @@ top of `turbo_unit`; web/dist rebuilt by the hook).
 
 Demonstrates: with page units on, block entries into uncompiled pages no longer pay the page lookup, which
 makes clicks and Node faster in the browser without changing guest-visible state or starving units.
+
+### 2026-11-29 — verifier — VERDICT: verified
+
+Fresh session against `352d9f52a` (HEAD `382787fe4`; `git diff 352d9f52a HEAD -- crates web/dist` empty). Predictions
+written first: `evidence/e4-t40c12/verifier/predictions.md`.
+
+- P1 guest invisibility — HELD. The gate (`turbo.rs:293-298`) returns `UnitRun::NotRun` before `resv`, `page_units`,
+  `remaining_work`, `tally` or `deferred` are touched, and the caller's `NotRun` arm is a no-op. `grep -rn unit_skip
+  crates/` hits only dispatch.rs:353/444 (field, ctor), turbo.rs:294/296 (gate), turbo_units.rs:298/326/362 — no
+  snapshot, restore, digest or trace code reads it. Stale blocks: a dropped block only lingers in a successor memo
+  that is used only while `live` in the current generation; even if re-entered, a skip only delays a unit.
+- P2 skip only on Cold — HELD. Set only on the `Found::Cold` arm of `page_unit_for` (turbo_units.rs:361-364);
+  `Found::Unit`, layout-key mismatch and `Found::Compile` (incl. declined) never set it. Cold comes from counting
+  below threshold, a generation mismatch (slot released, recount from 0) or an entry offset missing from the unit
+  (misses += S+1). The last can re-arm the skip on a compiled page's off-unit entry forever — those entries were
+  Cold before too. More recompiles from weighted misses (native 256: 6,415 vs 4,975; browser 131072: 225 compiled /
+  59 invalidated) carry no stated budget and units retire *more* (1,281 M vs 1,274 M); not a finding.
+- P3 skip values — FAILED (literal), immaterial. `unit_skip(t) = (t/64).min(63)` is 1 for t = 64..127, so the
+  Boundary text, the `unit_skip` doc comment and the adversarial angle "threshold < 128: skip 0" are wrong for that
+  range (true below 64). No caller uses it (thresholds in tree: 2 in every test, 256 CLI, 131072 browser) and it is
+  guest-invisible: threshold 64 digest MATCH (below). Follow-up: say "below 64" in the comment, or gate on
+  `t < 128` if exact counting up to 127 is wanted. Not a refutation of the product claim.
+- P4 deterministic tests — HELD. `cargo test -p wasm-vm-core --lib --release turbo`: 100 passed
+  (`verifier/core-turbo.log`); `cargo test -p wasm-vm-jit-runtime --release`: all suites ok, 0 failed
+  (`verifier/jit-runtime.log`; the one ignored test was already ignored).
+- P5 browser digest — HELD. `node tools/perf/browser-units-digest.mjs web/dist/pkg 1500000000 2,256,131072`
+  (`verifier/browser-units-digest.log`): all three MATCH `168c4697…c0c3f4`, byte-identical stats to the worker's log;
+  units retire 1,281,433,501 of 1.5 B at 131072. web/dist/pkg wasm did change in `352d9f52a` (2812412 -> 2812577 B).
+- P6 novel attack — HELD. Same script at 700 M with thresholds 64 / 128 / 8192 (skips 1, 2, 63-capped;
+  `verifier/novel-digest-700M.log`): all MATCH `ae876486…3823ea`; units retire 673.8 / 669.6 / 640.3 M of 700 M.
+- P7 sabotage — HELD (with a sufficiency gap, now closed). Gate made to return `NotRun` without decrementing: the
+  whole existing `page_units` suite still passes (threshold 2 → skip 0, the gate is never armed), so nothing caught
+  starvation. Promoted `crates/jit-runtime/tests/e4_t40c12_verifier.rs` (thresholds 128/256/1024/8192, state equal
+  to a no-unit control after every 100k call, `compiled >= 1` and units retire > half) fails under the sabotage
+  ("threshold 128: nothing compiled", `verifier/sabotage-no-decrement.log`) and passes restored (units retire
+  32.70–32.89 M of 32.90 M; `verifier/promoted-test.log`). turbo.rs restored byte-exact; `git diff crates/core` empty.
+- P8 browser — HELD. One interleaved pair, quiet machine, served wasm hashes confirmed (:8163 = HEAD's
+  web/dist `a24242cd…`, :8160 = E4-T40c4 `b34c2b81…`), `--scenarios click,node --n 15`: click present median 152.1
+  vs 162.4 ms (6% faster), `node -e` 792.1 vs 845.8 ms (`verifier/sab-{skip,c4}-v1.{json,log}`). Consistent with
+  the worker's two pairs.
+- COVERAGE — every hunk executed: the gate's decrement path and the `Found::Cold` set (any threshold ≥ 64 run
+  above, sabotage proves the gate path is live), weighted `Counting`/`misses` (compiles and invalidations at 128+),
+  `unit_skip()` at every threshold. The field/ctor and `cfg_attr` are declarations (waived).
+- SUITE — promoted the deterministic starvation/equivalence test above. Discarded the browser numbers (machine
+  dependent, no budget beyond "lower").
