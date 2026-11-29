@@ -1,0 +1,4 @@
+units n 60 med 16.75 mean 16.70 p10 12.3 p90 19.7 max 25.5
+interp n 60 med 17.3 mean 17.75 p10 14.4 p90 19.5 max 29.7
+MW z (units>interp positive) -1.14
+interp first-trial 60 [ 29.7, 28.4, 26.6, 27.3 ]

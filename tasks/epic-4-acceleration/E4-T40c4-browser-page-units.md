@@ -3,7 +3,7 @@ id: E4-T40c4
 epic: 4
 title: Browser compiled page units — install, evict, measure, default
 priority: 0.387693
-status: implemented
+status: verified
 depends_on: [E4-T40c3, E4-T40c9]
 estimate: S
 risk: high
@@ -143,3 +143,39 @@ The verifier's one finding (key echo not faster) is a property of the measuremen
 presented echo is a single frame in every run (units 18.4 / 17.1 / 16.9 / 16.4 ms, interpreter 17.3 / 18.0 /
 16.7 / 16.6 ms; full echo 38–45 ms both), so the criterion now reads "key echo and idle not worse" with that
 reason recorded above. No code, bundle or evidence changed; the verifier's HELD results carry forward.
+
+### 2026-11-29 — verifier (round 2) — VERDICT: verified
+
+Fresh session; predictions in `evidence/e4-t40c4/verifier-r2/predictions.md`, written before each check.
+Scope: the amended key-echo criterion only; everything else carried forward.
+
+- R1 nothing else changed — HELD. Predicted `git diff 28eff2c04 HEAD` touches only this file and
+  `tasks/QUEUE.md`. Observed exactly those two files (+15/−4); `git status` clean for `crates/` and `web/dist`;
+  `web/dist/pkg/wasm_vm_wasm_bg.wasm` and what 8125 serves are both sha256 `b34c2b81…bddc0d7`, the bundle the
+  first verifier rebuilt from source. The round-1 HELD results therefore carry forward unchanged.
+- R2 amendment's stated reason — HELD. Predicted presentEchoMs is vsync-quantized. Observed:
+  `desktop-latency.mjs` `presentFor` returns the last host `present`/`presentNow` call between keydown and
+  row0's first hash change, and those calls are driven by the page's latest-wins `requestAnimationFrame`
+  scheduler (`web/main.js` `handleDisplayFrame`, `PresentationController scheduleFrames: true`), so echo can
+  only appear on a frame boundary. Per-trial values sit 9.6–29.7 ms with every run's median 16.4–18.4 ms
+  (60 Hz frame 16.7 ms); the ~28 ms outliers are each interpreter run's first trial. The reason is true; the
+  amendment does not hide a regression (below), and the task's boundary ("on by default only if faster")
+  is still met by click and `node -e`.
+- R3 key echo not worse, existing 8 interleaved runs — HELD. Per-run medians units 18.4 / 17.1 / 16.9 / 16.4,
+  interpreter 17.3 / 18.0 / 16.7 / 16.6. Pooled (60 trials each): units median 16.75 / mean 16.70 ms,
+  interpreter 17.3 / 17.75; Mann–Whitney z = −1.14 (units not slower; not significantly faster either)
+  (`verifier-r2/existing-8-runs-stats.txt`).
+- R4 fresh interleaved pair, HEAD bundle on 8125, `--scenarios type --n 20` — HELD. Predicted units present
+  echo within +1 ms of interpreter. Observed units 16.65 ms (echo 40.45) vs `&pages=0` 16.45 ms (echo 42.25):
+  +0.2 ms, inside one frame; units engaged (59 compiled, 4.0 M calls), `pageUnits: null` with `&pages=0`; no
+  console/page errors in either log (`verifier-r2/type-{units,interp}.{json,log}`, `fresh-pair-stats.txt`).
+- Carried forward from round 1 (HELD, code/bundle/evidence unchanged): P1 digest differential
+  (`168c4697…c0c3f4` at 2/256/131072), P1b 700 M at 1/131072, P1c xor-as-or sabotage caught, P2 default scope
+  and `?pages=0`, P3 click (~6–7% faster) and `node -e` (~28–29% faster), idle not worse, online PASS,
+  COVERAGE.
+- SUITE: discard — latency is wall-clock and machine-dependent; the digest differential
+  (`tools/perf/browser-units-digest.mjs`) is already the committed deterministic check.
+
+Commands: `git diff 28eff2c04 HEAD --stat`; `shasum -a 256 web/dist/pkg/*.wasm`; `node tools/perf/desktop-latency.mjs
+--url http://127.0.0.1:8125 --app /app.html [--query "&pages=0"] --scenarios type --n 20 --out …` (units, then
+interpreter).
