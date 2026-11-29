@@ -54,6 +54,9 @@ use wasm_bindgen::prelude::*;
 // E4-T29 Phase 2: the in-wasm (browser) compiled-block executor.
 mod event_clock;
 mod jit_browser;
+// E4-T40c4: the turbo loop's compiled tier in the browser.
+#[cfg(all(target_arch = "wasm32", not(feature = "zicsr-stub")))]
+mod page_units;
 mod session_devices;
 #[cfg(all(target_arch = "wasm32", not(feature = "zicsr-stub")))]
 mod session_http;
@@ -4187,6 +4190,45 @@ impl WasmLinux {
         let mut inner = self.inner.try_borrow_mut().map_err(|_| reentrant())?;
         inner.machine.set_turbo(on);
         Ok(())
+    }
+
+    /// E4-T40c4: run the turbo loop's compiled tier (page units) on THIS Linux guest, compiling a
+    /// physical code page after `threshold` block entries into it. Guest-visible results are
+    /// identical with and without it.
+    #[wasm_bindgen(js_name = enablePageUnits)]
+    pub fn enable_page_units(&self, threshold: u32) -> Result<(), JsError> {
+        let mut inner = self.inner.try_borrow_mut().map_err(|_| reentrant())?;
+        let host = page_units::BrowserPageUnits::new()
+            .map_err(|e| JsError::new(&format!("page units unavailable: {e:?}")))?;
+        if inner.machine.turbo_layout(0).is_none() {
+            return Err(JsError::new("page units: the machine is not addressable by units"));
+        }
+        inner.machine.set_page_unit_host(Some(Box::new(host)), threshold, 0);
+        Ok(())
+    }
+
+    /// E4-T40c4: the compiled tier's counters, or `null` while it is off.
+    #[wasm_bindgen(js_name = pageUnitStats)]
+    pub fn page_unit_stats(&self) -> Result<JsValue, JsError> {
+        let inner = self.inner.try_borrow().map_err(|_| reentrant())?;
+        let Some(s) = inner.machine.page_unit_stats() else {
+            return Ok(JsValue::NULL);
+        };
+        let obj = js_sys::Object::new();
+        for (key, value) in [
+            ("compiled", s.compiled),
+            ("declined", s.declined),
+            ("invalidated", s.invalidated),
+            ("calls", s.calls),
+            ("retired", s.retired),
+            ("exitBoundary", s.exit_boundary),
+            ("exitBail", s.exit_bail),
+            ("exitCodeWrite", s.exit_code_write),
+            ("empty", s.empty),
+        ] {
+            let _ = js_sys::Reflect::set(&obj, &JsValue::from_str(key), &JsValue::from_f64(value as f64));
+        }
+        Ok(obj.into())
     }
 
     /// E4-T29 Phase 2 (browser Linux path): attach the in-wasm JIT executor to THIS Linux guest and

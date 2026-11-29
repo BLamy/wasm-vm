@@ -107,6 +107,7 @@ export const LINUX_CONTROLLER_METHODS = Object.freeze([
   "releaseWriterLock",
   "jitStats",
   "profileStats",
+  "pageUnitStats",
   "schedulerStats",
   "guestClockState",
   "icountDividerSelection",

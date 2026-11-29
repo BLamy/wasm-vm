@@ -315,6 +315,9 @@ export async function startLinuxBoot(opts = {}) {
     // The turbo run loop engages when the fast interpreter runs without the JIT. `false` is the
     // A/B switch back to the ordinary batched loop (identical guest-visible results).
     turbo = undefined,
+    // E4-T40c4: the turbo loop's compiled tier (page units): a code page is compiled after this
+    // many block entries into it; 0 = off. Identical guest-visible results either way.
+    pageUnits = 0,
     // E5-T26i: explicit experiment; deterministic instruction time remains the default.
     guestClock = "icount",
     // Accelerated Omarchy keeps deterministic boot time, then uses real time
@@ -875,6 +878,9 @@ export async function startLinuxBoot(opts = {}) {
     }
     if (turbo !== undefined && typeof machine.setTurbo === "function") {
       machine.setTurbo(Boolean(turbo));
+    }
+    if (Number(pageUnits) > 0 && typeof machine.enablePageUnits === "function") {
+      machine.enablePageUnits(Math.floor(Number(pageUnits)));
     }
     try {
       window.__interpreter = {
@@ -1814,6 +1820,7 @@ export async function startLinuxBoot(opts = {}) {
       },
       jitStats: () => (typeof machine.jitStats === "function" ? machine.jitStats() : null),
       profileStats: (topK) => (typeof machine.getProfile === "function" ? machine.getProfile(topK) : null),
+      pageUnitStats: () => (typeof machine.pageUnitStats === "function" ? machine.pageUnitStats() : null),
       schedulerStats: () => ({
         quantum: runQuantum,
         maxQuantum,
@@ -1965,7 +1972,7 @@ export async function startLinuxBoot(opts = {}) {
       'storedSnapshotRestoreEvidence','overlaySeedIdentity','audioOutputReady','audioCaptureReady',
       'captureState','stateDigest','dhcpStats','fileTransferReady','fileTransferStatus','fetchStats',
       'persistStats','readOnly','hasUnpersisted','snapshotGeneration','storageEstimate','jitStats',
-      'profileStats','schedulerStats','softwareCheckpointConfiguration','acknowledgeGpuFrame',
+      'profileStats','pageUnitStats','schedulerStats','softwareCheckpointConfiguration','acknowledgeGpuFrame',
       'gpuSessionConfiguration','gpuSessionPosition',
       'setDisplay','sendInput','sendAgentInput','sendKeyboardEvent','syncKeyboard',
       'sendTabletEvent','syncTablet','sendMouseEvent','syncMouse',
@@ -1982,7 +1989,7 @@ export async function startLinuxBoot(opts = {}) {
       'beginFileUpload','pushFileUpload','cancelFileUpload','stop','pause','resume','stopInputCapture',
       'inputPosition','takeInputDeliveries','applyRecordedInput','flushInputRecording','isPaused','stateDigest',
       'displayStats','gpuStats','keyboardLedState','inputDeviceStats','guestClockState','icountDividerSelection',
-      'fileTransferReady','fileTransferStatus','dhcpStats','schedulerStats','jitStats','profileStats','fetchStats',
+      'fileTransferReady','fileTransferStatus','dhcpStats','schedulerStats','jitStats','profileStats','pageUnitStats','fetchStats',
       'persistStats','readOnly','hasUnpersisted','storageEstimate','restoredFromBootSnapshot','storedSnapshotRestoreEvidence',
       'overlaySeedIdentity','audioOutputReady','audioCaptureReady','captureState','snapshotGeneration','takeAgentOutput']);
     for(const [name,method]of Object.entries(controller)){
