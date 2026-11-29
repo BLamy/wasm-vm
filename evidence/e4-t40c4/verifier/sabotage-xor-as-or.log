@@ -1,0 +1,8 @@
+{"threshold":0,"retired":700000000,"digest":"ae876486dabb30ef8893f6f4ad27b81a0a4f292c00f5f2f90573fc77363823ea","ms":5864,"stats":null}
+interpreter rerun: REPRODUCIBLE
+console tail: "764] Freeing unused kernel image (initmem) memory: 2200K\r\n[    3.277916] Run /init as init process\r\n\r\nwasm-vm initramfs: busybox userland up (PID 1 = 1)\r\n\r\n~ # "
+{"threshold":2,"retired":700000000,"digest":"085151ee572dbcbba5fecaa594a72dbbe875436f999062eacca25d279ee9d03d","ms":14863,"stats":{"compiled":1188,"declined":1,"invalidated":936,"calls":110243,"retired":14600008,"exitBoundary":93642,"exitBail":16598,"exitCodeWrite":3,"empty":52,"chains":200354,"resets":0,"compileMs":116.7084049999703}}
+threshold 2: DIFFERENT
+{"threshold":131072,"retired":700000000,"digest":"e3d0b1f9d7923cfdb8f6332fc17b2f9b3b5a8ce26318ab01b1c3384938f177f9","ms":14393,"stats":{"compiled":28,"declined":0,"invalidated":13,"calls":113571426,"retired":520003380,"exitBoundary":113520003,"exitBail":51423,"exitCodeWrite":0,"empty":41960,"chains":43259,"resets":0,"compileMs":123.1620269999712}}
+threshold 131072: DIFFERENT
+NOT EQUIVALENT
