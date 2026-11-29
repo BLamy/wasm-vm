@@ -16,6 +16,10 @@
 #   KERNEL    $RELEASES/kernel/6.6.63/Image
 #   SNAPSHOT  the bootSnapshot named by web/artifacts-replay-desktop.json ($RELEASES/boot-snapshot/)
 #   IMAGE     a local build whose SHA-256 is the manifest's wholeImage, else that .img.gz under $RELEASES
+#   UNITS     optional (E4-T40c3): also run with the compiled tier, `--page-units $UNITS` (a page's
+#             compile threshold). That run's evidence is counter-only (no per-instruction records
+#             while units run), so its retired count and state digest must equal the turbo run's,
+#             its console output must match, and units must have retired instructions.
 #   CACHE_ENTRIES  optional decoded-cache slot count for both runs (default: the CLI's 4096).
 #             The evidence must not depend on it; tools/perf/decoded-cache-equivalence.sh checks.
 #
@@ -64,6 +68,7 @@ ACTUAL=$(shasum -a 256 "$IMAGE" | awk '{print $1}')
 run() { # name, extra flags…
   local name=$1; shift
   local disk="$OUT/$name.ext4"
+  rm -f "$OUT/$name.evidence.txt" "$OUT/$name.out" "$OUT/$name.err"
   cp -c "$IMAGE" "$disk" 2>/dev/null || cp "$IMAGE" "$disk"
   local t0; t0=$(date +%s)
   local rc=0
@@ -80,6 +85,7 @@ run() { # name, extra flags…
 }
 run turbo &
 run ordinary --no-turbo &
+if [ -n "${UNITS:-}" ]; then run units --page-units "$UNITS" & fi
 wait
 rm -f "$OUT/ready.snap"
 echo "--- turbo";    cat "$OUT/turbo.evidence.txt"
@@ -88,6 +94,16 @@ grep -q '^turbo: enabled=true entries=[1-9]' "$OUT/turbo.err" \
   || { echo "turbo-equivalence: the turbo loop never engaged" >&2; exit 1; }
 grep -q '^turbo: enabled=false entries=0 ' "$OUT/ordinary.err" \
   || { echo "turbo-equivalence: the control run used the turbo loop" >&2; exit 1; }
+if [ -n "${UNITS:-}" ]; then
+  echo "--- units";  cat "$OUT/units.evidence.txt"; grep -h '^page units:' "$OUT/units.err" || true
+  digest() { grep -E '^(trace retired|state sha256)=' "$1"; }
+  if [ "$(digest "$OUT/turbo.evidence.txt")" != "$(digest "$OUT/units.evidence.txt")" ] || ! cmp -s "$OUT/turbo.out" "$OUT/units.out"; then
+    echo "DIVERGED with page units ($N instructions)"
+    exit 1
+  fi
+  grep -q '^page units: compiled=[1-9].* retired=[1-9]' "$OUT/units.err" \
+    || { echo "turbo-equivalence: page units never ran" >&2; exit 1; }
+fi
 if cmp -s "$OUT/turbo.evidence.txt" "$OUT/ordinary.evidence.txt" && cmp -s "$OUT/turbo.out" "$OUT/ordinary.out"; then
   echo "EQUIVALENT ($N instructions)"
 else

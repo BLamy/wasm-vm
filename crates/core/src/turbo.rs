@@ -59,6 +59,9 @@ pub(crate) trait TurboCaptures {
     type Capture<'a>: RetirementCapture
     where
         Self: 'a;
+    /// Whether compiled page units may run: they retire instructions without per-op captures,
+    /// so only the unit capture admits them.
+    const UNITS: bool;
     fn make(&mut self) -> Self::Capture<'_>;
 }
 
@@ -66,6 +69,7 @@ struct UnitCaptures;
 
 impl TurboCaptures for UnitCaptures {
     type Capture<'a> = hart::UnitCapture;
+    const UNITS: bool = true;
 
     #[inline(always)]
     fn make(&mut self) -> hart::UnitCapture {
@@ -80,6 +84,7 @@ impl<T: trace::TraceSink> TurboCaptures for TracedCaptures<'_, T> {
         = hart::RecordingCapture<'a, T>
     where
         Self: 'a;
+    const UNITS: bool = false;
 
     #[inline(always)]
     fn make(&mut self) -> hart::RecordingCapture<'_, T> {
@@ -130,6 +135,20 @@ pub struct TurboStats {
     /// Runs of consecutive blocks entered in one 4 KiB virtual code page (each turbo entry starts
     /// a run): retirements per visit bound what a page-sized compiled unit could retire per call.
     pub page_visits: u64,
+}
+
+/// What a compiled page unit left for the turbo loop to do at a block entry (E4-T40c3).
+enum UnitRun {
+    /// No unit ran (none for this page or entry, or the entry block did not fit the budget):
+    /// execute the block inline from its first op.
+    NotRun,
+    /// The unit stopped at a block boundary after retiring instructions: go to the boundary.
+    Boundary,
+    /// Continue inline in `block` at op `idx` (the unit handed it over, or a code write it made
+    /// left the block in the cache).
+    Resume(alloc::rc::Rc<crate::dispatch::DecodedBlock>, usize),
+    /// Return to the run loop at the current instruction (a code write dropped the block).
+    Exit,
 }
 
 /// Why the loop handed control back at a block boundary.
@@ -254,6 +273,116 @@ impl Machine {
         Ok(())
     }
 
+    /// E4-T40c3: at the entry of `block` (just entered at `entry_pc`, nothing of it run), run the
+    /// page's compiled unit if it has one, and account for what it retired exactly as for inline
+    /// execution: the work budget, the horizon tally, the deferred retirements and the boundary
+    /// the `time` shadow belongs to.
+    #[allow(clippy::too_many_arguments)]
+    #[inline(never)]
+    fn turbo_unit(
+        &mut self,
+        block: &alloc::rc::Rc<crate::dispatch::DecodedBlock>,
+        entry_pc: u64,
+        ctx: &TurboCtx,
+        remaining_work: &mut u64,
+        horizon: u64,
+        tally: &mut Tally,
+        deferred: &mut Deferred,
+    ) -> UnitRun {
+        use crate::turbo_jit::{TurboInputs, UNIT_BAIL, UNIT_BOUNDARY, UNIT_CODE_WRITE, UnitExit};
+        // A unit's stores do not clear an LR/SC reservation.
+        if self.hart.resv.is_some() {
+            return UnitRun::NotRun;
+        }
+        let Some(mut units) = self.page_units.take() else {
+            return UnitRun::NotRun;
+        };
+        let found = self.page_unit_for(&mut units, block, entry_pc);
+        let Some((handle, blocks)) = found else {
+            self.page_units = Some(units);
+            return UnitRun::NotRun;
+        };
+        let (load_ctx, store_ctx, pmp_rev) = ctx.parts();
+        let args = crate::turbo_units::UnitArgs {
+            entry_offset: (entry_pc & 0xFFF) as u32,
+            // The packed result holds a 32-bit retired count.
+            budget: (*remaining_work).min(u64::from(u32::MAX)),
+            horizon: horizon.saturating_sub(tally.retired),
+            inputs: TurboInputs {
+                load_ctx,
+                store_ctx,
+                pmp_rev,
+                fetch_ctx: self.hart.csr.mode as u64,
+            },
+        };
+        let exit = UnitExit::unpack(Self::page_unit_call(&mut units, handle, &args));
+        let retired = u64::from(exit.retired);
+        let stats = &mut units.stats;
+        stats.calls += 1;
+        stats.retired += retired;
+        match exit.status {
+            UNIT_BOUNDARY => stats.exit_boundary += 1,
+            UNIT_BAIL => stats.exit_bail += 1,
+            _ => stats.exit_code_write += 1,
+        }
+        if retired == 0 {
+            stats.empty += 1;
+        }
+        self.page_units = Some(units);
+        debug_assert!(retired <= *remaining_work, "a unit ran past its budget");
+        if retired != 0 {
+            self.hart.regs.note_external_write();
+        }
+        *remaining_work -= retired;
+        tally.retired += retired;
+        deferred.pending += retired;
+        match exit.status {
+            UNIT_BOUNDARY if retired == 0 => UnitRun::NotRun,
+            UNIT_BOUNDARY => {
+                // The last boundary the unit passed is the one the `time` shadow belongs to until
+                // the next is reached: the last completed block's ops followed it.
+                deferred.before_block = Some(deferred.pending - u64::from(exit.op));
+                UnitRun::Boundary
+            }
+            UNIT_BAIL | UNIT_CODE_WRITE => {
+                let at = usize::from(exit.op);
+                let Some(current) = blocks.get(usize::from(exit.block)).cloned() else {
+                    debug_assert!(false, "a unit exit named a block it does not have");
+                    // Account for what retired before handing back (unreachable by contract).
+                    self.turbo_settle(deferred);
+                    return UnitRun::Exit;
+                };
+                // The boundary of the block the unit stopped in is the one the `time` shadow
+                // belongs to: `at` of the pending retirements are that block's.
+                deferred.before_block = Some(deferred.pending - at as u64);
+                if exit.status == UNIT_CODE_WRITE {
+                    debug_assert!(at >= 1, "a code write follows a retired store");
+                    // The inline path's code-page store handling, with the cursor in place so a
+                    // dropped running block is observable.
+                    self.turbo_settle(deferred);
+                    self.block_cursor = Some(BlockCursor {
+                        block: alloc::rc::Rc::clone(&current),
+                        idx: at,
+                        next_va: self.hart.regs.pc,
+                    });
+                    let frame = self.turbo_unit_exit.get();
+                    self.bus.code_write_log_mut().push(frame);
+                    self.drain_code_writes_slow();
+                    if self.block_cursor.is_none() {
+                        return UnitRun::Exit;
+                    }
+                    self.block_cursor = None;
+                }
+                UnitRun::Resume(current, at)
+            }
+            _ => {
+                debug_assert!(false, "a unit returned an unknown status");
+                self.turbo_settle(deferred);
+                UnitRun::Exit
+            }
+        }
+    }
+
     /// Run consecutive decoded blocks from the current sampled boundary (see the module docs for
     /// the entry conditions and the equivalence argument). `ctx` comes from
     /// [`Self::turbo_entry`].
@@ -273,6 +402,12 @@ impl Machine {
         let mut tally = Tally::default();
         let result = match capture {
             RunCapture::Unit => self.turbo_loop(ctx, remaining_work, &mut UnitCaptures, &mut tally),
+            // A zero-record sink may opt into compiled execution (`TraceSink::wants_records`):
+            // with a page-unit host installed it runs as the unit capture, units included. Without
+            // one it keeps its callbacks (an observing traced path, `Hart::step_traced`).
+            RunCapture::Traced(sink) if !sink.wants_records() && self.page_units.is_some() => {
+                self.turbo_loop(ctx, remaining_work, &mut UnitCaptures, &mut tally)
+            }
             RunCapture::Traced(sink) => self.turbo_loop(
                 ctx,
                 remaining_work,
@@ -374,8 +509,31 @@ impl Machine {
             // never writes a PTE while translating), so the inline ops below start from an
             // empty log, as the ordinary loop's entry op does.
             debug_assert!(self.bus.code_write_log_mut().is_empty());
-            let ops = &block.ops[..];
+            let mut block = block;
             let mut idx = 0usize;
+            if K::UNITS && self.page_units.is_some() {
+                match self.turbo_unit(
+                    &block,
+                    entry_pc,
+                    &ctx,
+                    remaining_work,
+                    horizon,
+                    tally,
+                    &mut deferred,
+                ) {
+                    UnitRun::NotRun => {}
+                    UnitRun::Boundary => continue,
+                    UnitRun::Resume(b, at) => {
+                        block = b;
+                        idx = at;
+                    }
+                    UnitRun::Exit => {
+                        self.turbo_stats.exit_boundary += 1;
+                        return None;
+                    }
+                }
+            }
+            let ops = &block.ops[..];
             while idx < ops.len() {
                 if *remaining_work == 0 {
                     self.turbo_settle(&mut deferred);

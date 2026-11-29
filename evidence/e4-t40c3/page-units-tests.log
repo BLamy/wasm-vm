@@ -1,0 +1,16 @@
+test the_timer_horizon_stops_units_where_it_stops_the_loop ... ok
+store limit 3: 252509 of 253118 retired through units
+test units_survive_their_store_being_replaced ... ok
+smc budgets [1, 2, 3, 5]: 823 calls, 280 of 2271 retired through units
+smc budgets [40, 7, 1000]: 9 calls, 1712 of 3151 retired through units
+smc budgets [100000]: 1 calls, 98585 of 100010 retired through units
+test time_reads_and_self_modifying_code_run_the_same_with_units ... ok
+test compiled_c_runs_the_same_with_units_at_every_budget has been running for over 60 seconds
+work.bin Machine budgets [1, 2, 3, 7]: 75824 calls, 14967 of 246434 retired through units
+work.bin Machine budgets [64, 1000, 5, 100000]: 12 calls, 302397 of 303213 retired through units
+work.bin Machine budgets [1000000]: 1 calls, 999271 of 1000006 retired through units
+work.bin Supervisor budgets [1, 2, 3, 7]: 75824 calls, 14967 of 246438 retired through units
+work.bin Supervisor budgets [64, 1000, 5, 100000]: 12 calls, 302397 of 303217 retired through units
+work.bin Supervisor budgets [1000000]: 1 calls, 999271 of 1000010 retired through units
+test compiled_c_runs_the_same_with_units_at_every_budget ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 216.77s

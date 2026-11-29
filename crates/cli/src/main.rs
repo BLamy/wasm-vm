@@ -29,6 +29,11 @@ mod oci;
 mod trace_json;
 
 use std::cell::Cell;
+
+/// E4-T40c3: the page-unit arena (see `jit_runtime::page_units`). Allocations go to the system
+/// allocator unless a thread is building something units must reach.
+#[global_allocator]
+static ALLOCATOR: jit_runtime::page_units::Arena = jit_runtime::page_units::Arena;
 use std::io::{self, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;

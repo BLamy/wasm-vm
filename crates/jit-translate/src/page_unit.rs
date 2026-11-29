@@ -179,6 +179,8 @@ struct Emitter<'a> {
     next: u32,
     /// i64: instructions retired so far.
     ret: u32,
+    /// i64: `ops << 40 | block << 48` of the last block completed (0 before any).
+    last: u32,
     /// i32: 1 until the first block has been entered.
     first: u32,
     /// i32: address of the page's fetch-TLB entry; i64: the tag it must hold.
@@ -339,11 +341,16 @@ impl Emitter<'_> {
     }
 
     /// Add `n` to the retired count.
+    /// The current block completed its `n` ops: add them to the retired count, and remember the
+    /// block and its length for a boundary exit (`op << 40 | block << 48`).
     fn retire(&mut self, n: usize) {
         self.f.local_get(self.ret);
         self.f.i64_const(n as i64);
         self.f.i64_add();
         self.f.local_set(self.ret);
+        self.f
+            .i64_const(((n as u64) << 40 | (self.cur as u64) << 48) as i64);
+        self.f.local_set(self.last);
     }
 
     // ── block entry ──────────────────────────────────────────────────────────────────────────
@@ -1062,6 +1069,7 @@ pub fn compile_page(
     let off = f.local(ValType::I32);
     let next = f.local(ValType::I64);
     let ret = f.local(ValType::I64);
+    let last = f.local(ValType::I64);
     let first = f.local(ValType::I32);
     let fe = f.local(ValType::I32);
     let ftag = f.local(ValType::I64);
@@ -1081,6 +1089,7 @@ pub fn compile_page(
         off,
         next,
         ret,
+        last,
         first,
         fe,
         ftag,
@@ -1155,6 +1164,8 @@ pub fn compile_page(
     em.f.i64_store(3, 0);
     em.f.local_get(ret);
     em.f.i64_const(i64::from(UNIT_BOUNDARY) << 32);
+    em.f.i64_or();
+    em.f.local_get(last);
     em.f.i64_or();
     em.f.return_();
     em.f.end(); // loop

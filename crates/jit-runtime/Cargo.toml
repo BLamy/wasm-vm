@@ -20,15 +20,14 @@ wasm-vm-core = { workspace = true, default-features = false, features = ["std"] 
 wasm-vm-jit-translate = { path = "../jit-translate" }
 wasmtime = { version = "35", default-features = false, features = ["cranelift", "runtime"] }
 anyhow = "1"
+# E4-T40c3: the provider module that defines the page units' (arena) memory.
+wasm-vm-wasm-emit = { path = "../wasm-emit" }
 
 [dev-dependencies]
 # E4-T25 lockstep/fuzz harness: validate every generated module and disassemble the offending
 # block's wasm bytes into a repro report.
 wasmparser = "0.235"
 wasmprinter = "0.235"
-# E4-T33 fail-closed regression: build a deliberately trapping module through the same byte-level
-# emitter the translator uses, then inject it into the private executor registry.
-wasm-vm-wasm-emit = { path = "../wasm-emit" }
 sha2 = "0.10"
 wasm-vm-storage = { path = "../storage" }
 

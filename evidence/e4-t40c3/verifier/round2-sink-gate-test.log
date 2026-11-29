@@ -1,0 +1,9 @@
+   Compiling wasm-vm-jit-runtime v0.0.1 (/Users/blamy/Documents/Codex/wasm-vm/crates/jit-runtime)
+    Finished `release` profile [optimized + debuginfo] target(s) in 1m 39s
+     Running tests/e4_t40c3_verifier_sink_gate.rs (target/release/deps/e4_t40c3_verifier_sink_gate-a7f77b44102de8ad)
+
+running 1 test
+test the_zero_record_sink_gate_follows_the_page_unit_host ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

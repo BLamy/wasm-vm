@@ -1,0 +1,50 @@
+=== decoded cache 4096
+trace fnv64=c8de767ef60d7217
+trace retired=1999791837
+trace mode=retirement-records
+state sha256=13965c3c7832fc62732770017f04a8b49f90c1caf25a8c025b82e77e7563db63
+outcome=MaxInstrs
+--- units
+wasm-vm boot evidence v1
+trace fnv64=cbf29ce484222325
+trace retired=1999791837
+trace mode=page-units-retired-counter-only
+state sha256=13965c3c7832fc62732770017f04a8b49f90c1caf25a8c025b82e77e7563db63
+outcome=MaxInstrs
+page units: compiled=4867 declined=20 invalidated=3693 calls=112287258 retired=1624944775 share=81.3% exits: boundary=97123814 bail=15163444 code_write=0 empty=303878
+EQUIVALENT (2000000000 instructions)
+block cache: entries=4096 entry_hits=357149577 builds=26601805
+=== decoded cache 16384
+trace fnv64=c8de767ef60d7217
+trace retired=1999791837
+trace mode=retirement-records
+state sha256=13965c3c7832fc62732770017f04a8b49f90c1caf25a8c025b82e77e7563db63
+outcome=MaxInstrs
+--- units
+wasm-vm boot evidence v1
+trace fnv64=cbf29ce484222325
+trace retired=1999791837
+trace mode=page-units-retired-counter-only
+state sha256=13965c3c7832fc62732770017f04a8b49f90c1caf25a8c025b82e77e7563db63
+outcome=MaxInstrs
+page units: compiled=3634 declined=20 invalidated=2460 calls=115657439 retired=1825811932 share=91.3% exits: boundary=98544918 bail=17112521 code_write=0 empty=341338
+EQUIVALENT (2000000000 instructions)
+block cache: entries=16384 entry_hits=377821764 builds=5929618
+=== decoded cache 262144
+trace fnv64=c8de767ef60d7217
+trace retired=1999791837
+trace mode=retirement-records
+state sha256=13965c3c7832fc62732770017f04a8b49f90c1caf25a8c025b82e77e7563db63
+outcome=MaxInstrs
+--- units
+wasm-vm boot evidence v1
+trace fnv64=cbf29ce484222325
+trace retired=1999791837
+trace mode=page-units-retired-counter-only
+state sha256=13965c3c7832fc62732770017f04a8b49f90c1caf25a8c025b82e77e7563db63
+outcome=MaxInstrs
+page units: compiled=2185 declined=20 invalidated=1011 calls=109975947 retired=1924794174 share=96.3% exits: boundary=91878993 bail=18096954 code_write=0 empty=325648
+EQUIVALENT (2000000000 instructions)
+block cache: entries=262144 entry_hits=383492239 builds=259143
+CACHE-INDEPENDENT (4096 16384 262144; 2000000000 instructions)
+exit 0

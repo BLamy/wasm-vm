@@ -72,6 +72,7 @@ pub use turbo::TurboStats;
 #[cfg(all(test, not(feature = "zicsr-stub")))]
 mod turbo_equivalence_tests;
 pub mod turbo_jit;
+pub mod turbo_units;
 #[cfg(feature = "zicsr-stub")]
 pub mod zicsr_stub;
 
@@ -708,6 +709,9 @@ pub struct Machine {
     /// with the machine.
     #[cfg(not(feature = "zicsr-stub"))]
     turbo_unit_exit: alloc::boxed::Box<core::cell::Cell<u64>>,
+    /// E4-T40c3: the compiled tier's host and per-page state (`turbo_units`); `None` = off.
+    #[cfg(not(feature = "zicsr-stub"))]
+    page_units: Option<turbo_units::PageUnits>,
     /// Test-only control: route every mid-block op through the general loop body instead of the
     /// replay loop, so equivalence tests can compare both paths.
     #[cfg(all(test, not(feature = "zicsr-stub")))]
@@ -1166,6 +1170,8 @@ impl Machine {
             turbo_stats: turbo::TurboStats::default(),
             #[cfg(not(feature = "zicsr-stub"))]
             turbo_unit_exit: alloc::boxed::Box::new(core::cell::Cell::new(0)),
+            #[cfg(not(feature = "zicsr-stub"))]
+            page_units: None,
             #[cfg(all(test, not(feature = "zicsr-stub")))]
             replay_tail_off: false,
             #[cfg(all(test, not(feature = "zicsr-stub")))]
@@ -1185,6 +1191,10 @@ impl Machine {
     pub fn set_block_cache(&mut self, on: bool) {
         self.block_cache_enabled = on;
         self.block_cache.flush();
+        #[cfg(not(feature = "zicsr-stub"))]
+        if let Some(units) = self.page_units.as_mut() {
+            units.clear();
+        }
         self.block_cursor = None;
         self.block_entry_hits = 0;
         self.block_builds = 0;
@@ -1341,6 +1351,10 @@ impl Machine {
     pub fn set_block_cache_capacity(&mut self, capacity: usize) {
         self.block_cache.retire_all();
         self.block_cache = dispatch::BlockCache::with_capacity(capacity);
+        #[cfg(not(feature = "zicsr-stub"))]
+        if let Some(units) = self.page_units.as_mut() {
+            units.clear();
+        }
         self.block_cursor = None;
         self.prev_block = None;
         self.block_entry_hits = 0;
@@ -6254,6 +6268,7 @@ impl Machine {
             block_cursor,
             discovery,
             executor,
+            page_units,
             ..
         } = self;
         let log = bus.code_write_log_mut();
@@ -6268,6 +6283,10 @@ impl Machine {
                 // the matching compiled blocks so the executor recompiles from the new bytes.
                 if let Some(e) = executor.as_mut() {
                     e.invalidate_page(frame);
+                }
+                // E4-T40c3: and the page's compiled unit.
+                if let Some(units) = page_units.as_mut() {
+                    units.invalidate(frame);
                 }
             }
         }
