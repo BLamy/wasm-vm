@@ -3,7 +3,7 @@ id: E4-T40c5
 epic: 4
 title: Page units keep registers, translations and bookkeeping in locals for the whole call
 priority: 0.3876925
-status: implemented
+status: verified
 depends_on: [E4-T40c3]
 estimate: S
 risk: high
@@ -134,3 +134,42 @@ machine's life); the code filter changes only with the block cache (replacement 
   2 B instructions, units 81.3 %. `evidence/e4-t40c5/tests-round2.log` — jit-translate, jit-runtime (all suites incl.
   e4_t40c5_verifier), `make test-riscv` exit 0; core lib 511 + the wall-clock `gpu_transfer_full_frame_native_budget`,
   which failed once under load and passed three times alone. fmt and clippy clean.
+
+### 2026-11-29 — verifier (round 2) — VERDICT: verified
+
+Fresh session; did not write the code. Incremental scope `git diff 7ccb10d07..1974701e2` (web/dist ignored): only
+`crates/core/src/turbo_units.rs` (`LayoutKey.machine` = `self.hart.regs.turbo_jit_addrs().0`, plus the doc) and the
+removed `#[ignore]` in `crates/jit-runtime/tests/e4_t40c5_verifier.rs`. `crates/jit-translate/src/page_unit.rs`
+unchanged since 3047e3749, so P2–P8 carry forward HELD. Evidence: `evidence/e4-t40c5/verifier-round2/verifier-round2.log`.
+
+- P1 a moved machine drops its units — HELD. Predicted the un-ignored repro passes at the head and fails with the key
+  field neutralised. Observed: `e4_t40c5_verifier` 3/3 (moved: invalidated=15, equal after every call); sabotage
+  `machine: 0` → `a_machine_moved_mid_run…` FAILS at `e4_t40c5_verifier.rs:67` "moved call 5 (budget 50000) at
+  0x80013016: PC" (same divergence as round 1); restored, `git diff crates/core` empty.
+- P1b key completeness — HELD by reading. `Machine::turbo_layout` (`turbo_jit.rs:153-186`) bakes in: `xregs`/`pc`
+  (inline `[u64;32]`/`u64` in `XRegs`, `hart/regs.rs:25-29`, inline in `Hart` inline in `Machine`, `lib.rs:314`) and
+  TLB `slot_stamp`/`pmp_rev`/`hits` (inline, `tlb.rs:180-185`, `tlb.rs:545-547`) — all move with `regs`, so the key's
+  `machine` covers them; `ram`/`dirty`/code-write tracking in the key; `fast.entries` is a `Box` built only in
+  `FastTlb::new` (`tlb.rs:196`, no reassignment anywhere in core), exit cell a `Box` built only in `Machine::new`
+  (`lib.rs:1172`); `code_filter.bits` a fixed-size Vec (`dispatch.rs:515-523`, never resized) whose owner
+  `BlockCache` is replaced only in `set_block_cache_capacity` (`lib.rs:1353`), which clears units (`lib.rs:1355`).
+  No `self.hart =`/`hart.tlb =`/`*self =` on Machine; snapshot restore restores `Hart` in place (`hart/mod.rs:284`;
+  `lib.rs:4678` is validate-only). `base` is fixed per `PageUnits` (`turbo_units.rs:132`).
+- P3 exact-head evidence — HELD. `turbo-equivalence-units-round2.log`: "head 1974701e2; binary Nov 29 00:28:09"
+  (commit 00:25:23), EQUIVALENT at 2 B, state sha256 13965c3c…db63 equal across turbo/ordinary/units, share 81.3 %.
+  `tests-round2.log`: all listed suites ok; the one core failure is the wall-clock
+  `gpu_transfer_full_frame_native_budget` (not in this diff), passing alone 3×. Bounded rerun at the clean head:
+  page_units 4/4, e4_t40c3_verifier_invalidation 4/4, jit-translate page_unit 12/12.
+- P4 novel attack: two live machines swapped in place — HELD. Predicted: `mem::swap` of two boxed unit-running
+  machines (different workloads, skewed by 777 instructions) puts each, with its units, at an address where a live
+  different machine was; a second swap returns them home. With the key, each must match its identically swapped
+  control after every call. Observed: promoted `two_machines_swapped_mid_run_run_the_same_with_units` passes (both
+  subjects invalidated=19, units ran before each swap); sabotage `machine: 0` KILLS it ("swap 1 first call 3 …: PC").
+- COVERAGE: the new key field executes on every unit call (compile-time key and per-call compare); mismatch→release
+  exercised by both move tests. Doc change waived.
+- SUITE: promoted `two_machines_swapped_mid_run_run_the_same_with_units` into `crates/jit-runtime/tests/e4_t40c5_verifier.rs`
+  (fmt + clippy -D warnings clean).
+
+Commands: `cargo test -p wasm-vm-jit-runtime --release --test e4_t40c5_verifier` (clean + sabotage);
+`cargo test -p wasm-vm-jit-runtime --release --test page_units --test e4_t40c3_verifier_invalidation`;
+`cargo test -p wasm-vm-jit-translate --test page_unit --release`.

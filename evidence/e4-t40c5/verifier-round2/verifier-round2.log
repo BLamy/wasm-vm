@@ -1,0 +1,24 @@
+head dc0b9bf92 (impl 1974701e2); Sun Nov 29 00:55:16 EST 2026
+--- e4_t40c5_verifier (clean)
+test alternating_pages_with_different_translations_run_the_same_with_units ... ok
+moved: units retired 70866 before the move, 333241 in all; PageUnitStats { compiled: 20, declined: 0, invalidated: 15, calls: 236, retired: 333241, exit_boundary: 235, exit_bail: 1, exit_code_write: 0, empty: 13 }
+test a_machine_moved_mid_run_runs_the_same_with_units ... ok
+swapped: PageUnitStats { compiled: 24, declined: 0, invalidated: 19, calls: 234, retired: 333234, exit_boundary: 232, exit_bail: 2, exit_code_write: 0, empty: 13 } / PageUnitStats { compiled: 24, declined: 0, invalidated: 19, calls: 382, retired: 617950, exit_boundary: 380, exit_bail: 2, exit_code_write: 0, empty: 23 }
+test two_machines_swapped_mid_run_run_the_same_with_units ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+--- sabotage: LayoutKey machine: 0
+test two_machines_swapped_mid_run_run_the_same_with_units ... FAILED
+test alternating_pages_with_different_translations_run_the_same_with_units ... ok
+test a_machine_moved_mid_run_runs_the_same_with_units ... FAILED
+thread 'two_machines_swapped_mid_run_run_the_same_with_units' (41169371) panicked at crates/jit-runtime/tests/e4_t40c5_verifier.rs:67:5:
+assertion `left == right` failed: swap 1 first call 3 (budget 20000) at 0x80012156: PC
+  left: 2147557718
+ right: 2147561508
+thread 'a_machine_moved_mid_run_runs_the_same_with_units' (41169369) panicked at crates/jit-runtime/tests/e4_t40c5_verifier.rs:67:5:
+assertion `left == right` failed: moved call 5 (budget 50000) at 0x80013016: PC
+  left: 2147561494
+ right: 2147561508
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+restored:        0 changed lines in crates/core
+--- bounded acceptance (clean tree)
+page_units 4/4, e4_t40c3_verifier_invalidation 4/4, page_unit 12/12 (run above in session)

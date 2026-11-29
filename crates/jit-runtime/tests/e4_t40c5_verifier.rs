@@ -283,3 +283,66 @@ fn alternating_pages_with_different_translations_run_the_same_with_units() {
         );
     }
 }
+
+/// E4-T40c5 round-2 verifier attack: two live machines with units, each at the other's address.
+/// `mem::swap` of two boxed machines moves each (with its units) onto an address where a live,
+/// DIFFERENT machine sat — the register-array address in the key must tell them apart — and a
+/// second swap brings both home again, where units compiled before the first swap were already
+/// released. Both subjects must match their controls (swapped identically) after every call.
+#[test]
+fn two_machines_swapped_mid_run_run_the_same_with_units() {
+    if !wasm_vm_core::turbo_jit::COMPILED_TIER {
+        return;
+    }
+    let (s1, s2) = (work_setup(4), work_setup(7));
+    let mut a1 = build(WORK, None, false, None, &s1);
+    let mut a2 = build(WORK, None, false, None, &s2);
+    let mut b1 = build(WORK, None, false, Some(usize::MAX), &s1);
+    let mut b2 = build(WORK, None, false, Some(usize::MAX), &s2);
+    // Give the two machines different histories before the first swap.
+    a2.run(777);
+    b2.run(777);
+    compare(&mut a2, &mut b2, "skew");
+    let budgets: &[u64] = &[50_000, 3, 999, 20_000];
+    let mut calls = 0u64;
+    let mut swaps = 0;
+    let done = |m: &Machine| m.hart().regs.pc == EXIT || m.hart().regs.pc == TRAP;
+    while !(done(&a1) && done(&a2)) {
+        if calls == 3 || calls == 9 {
+            let before = (
+                b1.page_unit_stats().unwrap().retired,
+                b2.page_unit_stats().unwrap().retired,
+            );
+            assert!(
+                before.0 > 0 && before.1 > 0,
+                "units ran before swap {swaps}"
+            );
+            core::mem::swap(&mut *a1, &mut *a2);
+            core::mem::swap(&mut *b1, &mut *b2);
+            swaps += 1;
+        }
+        let budget = budgets[calls as usize % budgets.len()];
+        for (a, b, name) in [(&mut a1, &mut b1, "first"), (&mut a2, &mut b2, "second")] {
+            if done(a) {
+                continue;
+            }
+            let (ra, rb) = (a.run(budget), b.run(budget));
+            let at = format!(
+                "swap {swaps} {name} call {calls} (budget {budget}) at {:#x}",
+                a.hart().regs.pc
+            );
+            assert_eq!(ra, rb, "{at}: outcome");
+            compare(a, b, &at);
+        }
+        calls += 1;
+        assert!(calls < 5_000_000, "no end");
+    }
+    assert_ne!(a1.hart().regs.pc, TRAP, "the program trapped");
+    assert_ne!(a2.hart().regs.pc, TRAP, "the program trapped");
+    assert_eq!(swaps, 2, "both swaps happened mid-run");
+    eprintln!(
+        "swapped: {:?} / {:?}",
+        b1.page_unit_stats().unwrap(),
+        b2.page_unit_stats().unwrap()
+    );
+}
