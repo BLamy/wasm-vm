@@ -1,0 +1,10 @@
+alias [1000000]: PageUnitStats { compiled: 2, declined: 0, invalidated: 0, calls: 2, retired: 999988, exit_boundary: 2, exit_bail: 0, exit_code_write: 0, empty: 0 } of 1000010
+alias [64, 1000, 5, 100000]: PageUnitStats { compiled: 2, declined: 0, invalidated: 0, calls: 6, retired: 101037, exit_boundary: 6, exit_bail: 0, exit_code_write: 0, empty: 2 } of 101079
+test alternating_pages_with_different_translations_run_the_same_with_units ... ok
+thread 'a_machine_moved_mid_run_runs_the_same_with_units' (41063852) panicked at crates/jit-runtime/tests/e4_t40c5_verifier.rs:67:5:
+assertion `left == right` failed: moved call 5 (budget 50000) at 0x80013016: PC
+  left: 2147561494
+ right: 2147561508
+test a_machine_moved_mid_run_runs_the_same_with_units ... FAILED
+    a_machine_moved_mid_run_runs_the_same_with_units
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s

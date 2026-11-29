@@ -3,7 +3,7 @@ id: E4-T40c5
 epic: 4
 title: Page units keep registers, translations and bookkeeping in locals for the whole call
 priority: 0.3876925
-status: implemented
+status: in-progress
 depends_on: [E4-T40c3]
 estimate: S
 risk: high
@@ -52,3 +52,70 @@ state after ops `0..op`). The probe is a module function `(vpn, ctx, pmp_rev, ki
 also requires the entry's page to lie wholly in RAM (a fast entry only ever covers a RAM page); per access, the
 cached page's offset and hit flag. Browser effect (E4-T40c4's measurement, same bundle): clicks with units went from
 482–3,258 ms to 355–957 ms — still slower than the interpreter until E4-T40c6.
+
+### 2026-11-29 — verifier — VERDICT: refuted
+
+Fresh session; did not write the code. Diff `git show 3047e3749 -- crates` (web/dist and E4-T40c4's 24f7e59bd /
+a0801c60c ignored; head 36b12e34a has no further crates/core or crates/jit-translate change). Host rr waived
+(2026-09-01). Evidence: `evidence/e4-t40c5/verifier/`.
+
+- P1 LayoutKey covers every layout field that can move — FAILED. The Boundary claims every address outside the key
+  (RAM buffer, dirty bitmap, code-write tracking) "is fixed for the machine's life". Predicted false: `xregs`, `pc`,
+  `tlb.pmp_rev`, `tlb.hits` and `tlb.slot_stamp` are addresses INSIDE the `Machine` value (`Hart` is inline in
+  `Machine`, `lib.rs:314`; `slot_stamp`/`pmp_rev` inline in the TLB, `tlb.rs:180`; only `fast.entries` and the
+  exit cell are boxed), so a safe move of the machine changes them while the key stays equal. Observed: promoted
+  `crates/jit-runtime/tests/e4_t40c5_verifier.rs::a_machine_moved_mid_run_runs_the_same_with_units` (machine moved
+  into a new arena `Box` after 4 calls, then raced against a control) FAILS at the head —
+  `e4_t40c5_verifier.rs:67` "moved call 5 (budget 50000) at 0x80013016: PC left 0x80013016 right 0x80013024" —
+  and PASSES with the parent's `turbo.rs`/`turbo_units.rs`/`page_unit.rs` (full-layout compare: invalidated=15,
+  equal after every call) (`attacks.log` A1). The stale unit reads registers/PMP revision/slot stamps and writes
+  registers, PC and the hit count at the machine's OLD address; in the browser (base 0, the Rust heap) that is a
+  write into freed heap from safe code. No production caller moves a machine with a host installed today (CLI
+  `Box<Machine>`, wasm `RefCell<Inner>`), but the c3 contract the module doc still states (`turbo_units.rs:5-8`:
+  "keeps the unit only while ... the machine's TurboLayout are the ones it was compiled for") no longer holds.
+  Demand: put the Machine-internal base in the key (e.g. the `xregs` address — one more usize compare; every
+  inline field moves with it), or make moving impossible/unsafe by contract; un-ignore the promoted test.
+- P2 within-call caches are sound (nothing a unit runs changes the fast TLB, slot stamps, PMP revision, code
+  filter or clears a dirty bit) — HELD by reading: units store only into RAM (`probe_function` requires
+  `(v<<12)+add <= ram_len-4096`), and the TLB/stamps/filter/bitmaps are host memory outside RAM; filter bits are
+  set only by `BlockCache` insert, dirty bits cleared only by a dirty epoch (between calls). Hit counts: one per
+  access from the cached `arch`, one per non-first block from `fetch_arch` — the interpreter's `fast_lookup`
+  counts (identity stamps uncounted). Sabotage M1 (dirty cache never re-marks): KILLED by 6 page_unit tests
+  (`page_unit.rs:620` dirty-bit compare). Sabotage M2 (never re-probe after the first translation of a call):
+  SURVIVED every acceptance suite (page_unit 12/12, page_units 4/4, c3 invalidation 4/4, sink gate 1/1) — their
+  programs only ever touch pages with one addend. Promoted
+  `alternating_pages_with_different_translations_run_the_same_with_units` (identity and alias gigapages, loads and
+  stores alternating across three frames in one block) KILLS M2 and passes at the head with units retiring the
+  loop (exit_bail 0) (`attacks.log` M1/M2, `promoted-tests-head.log`).
+- P3 whole-page-in-RAM probe vs per-access check — HELD. `fast_fill` (`tlb.rs:562-591`) is only called for a page
+  the caller proved wholly RAM, so the new failure branch is unreachable for a live entry (the unit never bails
+  where it did not); an aligned access inside a whole RAM page passes the interpreter's slice check (never
+  proceeds where the interpreter would fault). Fail paths count no hit, so the interpreter's re-probe keeps
+  totals equal.
+- P4 register state at every exit — HELD. preload = `used` ⊇ `written` (both passes emit identical code; only
+  prologue/tail differ), so a register written on one path is written back with its entry value on others; x0 is
+  never in either set (`reg`/`set`). Bails are emitted before the op's `set` (probe first in loads/stores), code
+  write after the store, boundary after `retire`; BOUNDARY packs `ret | 1<<32 | last` as before. Differential
+  suites (`bails_on_ops…`, `verifier_m_extension…x0…`, `self_modifying_stores…`) green.
+- P5 branch depths through `$out` and nested ifs — HELD. `ret` = loop depth + 1 (`$out`); every `if` bumps
+  `cur_depth_bias` (probe ×2, code filter ×2, branch arms, goto_dynamic); boundary tail `br 1` from inside the loop.
+  A wrong in-range depth would diverge in the differential suites; all pass.
+- P6 exit block fetched from the slot (`turbo.rs:349-353`) — HELD. Between the call and the fetch nothing touches
+  `PageUnits.pages` (the host call does not re-enter the machine; epoch bumps leave slots until the next `find`),
+  and the same `block.page_frame` names the slot looked up.
+- P7 desktop equivalence at the head — HELD at 300M. `target/release/wasm-vm` rebuilt at 00:18 from 36b12e34a:
+  turbo = ordinary fnv `598964cb68d9a1a6`; units `retired=299969291`, `state sha256=9b68d2a1…6ab0cc` equal; share
+  80.6 %, code_write=0 (`turbo-equivalence-units-300M.log`). Worker's 2B log: binary 23:38:41 after head a0801c60c
+  (23:36:26) — fresh.
+- P8 code size reported — HELD: 4 units, 365 ops, 33,806 bytes, 92.6 bytes/op (`code-size.log`).
+- COVERAGE: preload/writeback, shared tail, probe cache hit/miss, probe fail branches (tag/stamp/PMP: the TLB-flush
+  test), fetch_ok false (`verifier_without_a_fast_fetch_entry…`), dirty and code-filter caches, code-write exit
+  (smc tests), LayoutKey mismatch→release (c3 dirty-epoch test), `PageUnits::block` on bail/code write — executed.
+  Waived: the probe's RAM-range fail branch (unreachable for a live fast entry, kept as the interpreter's check).
+- COLD: worktree at 3047e3749, RUSTFLAGS/CARGO_*/RUST_LOG unset, own target dir: page_unit 12 passed
+  (`cold-clone-page-unit.log`); worktree removed.
+- SUITE: promoted `crates/jit-runtime/tests/e4_t40c5_verifier.rs` — the alias-page test (passing, kills M2) and the
+  machine-move repro (`#[ignore]`d until P1 is fixed; un-ignore it with the fix).
+
+Carry forward unchanged: P2–P8 HELD unless the fix touches `page_unit.rs`. Rerun for the fix: the promoted file
+(with `--include-ignored`), the two acceptance suites.
