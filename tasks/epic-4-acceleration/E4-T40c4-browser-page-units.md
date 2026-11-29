@@ -3,9 +3,8 @@ id: E4-T40c4
 epic: 4
 title: Browser compiled page units — install, evict, measure, default
 priority: 0.387693
-status: blocked
-blocked_on: E4-T40c7 (units are near parity with the interpreter after chaining; they must be faster)
-depends_on: [E4-T40c3, E4-T40c7]
+status: in-progress
+depends_on: [E4-T40c3, E4-T40c9]
 estimate: S
 risk: high
 capstone: false

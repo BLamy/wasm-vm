@@ -3,7 +3,7 @@ id: E4-T40c7
 epic: 4
 title: Page units faster than the interpreter in the browser — direct in-page branches, cheaper entries
 priority: 0.3876929
-status: pending
+status: cancelled
 depends_on: [E4-T40c6]
 estimate: S
 risk: high
@@ -53,3 +53,16 @@ loop's remaining interpretation and bookkeeping, about 1 s here) cancels the dif
 code inside units several times faster (per-block budget/horizon/first checks hoisted to runs of blocks, the
 dispatch for back-edges replaced by structured loops over the page's block graph) and the turbo loop out of the
 way for most calls — a larger redesign than this task's boundary; to be split before more work.
+
+### 2026-11-29 — worker — cancelled (premise refuted by a threshold sweep)
+
+This task assumed units needed a structural redesign to beat the interpreter. The measurement that refutes
+it: with E4-T40c9 (AMOs compiled) the steady-state loss came from compile churn, not unit code. At
+threshold 2048 about 33 pages still compile per click (each new unit starts in V8's baseline tier); at
+131072 about 2.5 do. Same bundle, one browser session per setting, 20 clicks then `node -e` x5
+(click present median over clicks 11–20 / `node -e` median): no units 165.4 ms / 1.18 s; 32768 165.6 /
+0.81; 65536 157.9 / 0.80; 131072 150.6 / 0.82; 262144 151.1 / 0.85; 8192 200.3 / 0.86; 2048 205.6 / 1.03.
+So a high threshold makes units faster than the interpreter on both, which is what this task was to
+unblock. The remaining ideas (structured back-edges, per-run checks) stay possible follow-ups; E4-T40c4
+now depends on E4-T40c9 instead.
+

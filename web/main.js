@@ -2341,6 +2341,11 @@ function replayDesktopBootOptions(manifest) {
     // interpreter re-decoded 300,000-380,000 blocks per click; with 262144 it re-decodes a few
     // thousand (E4-T40d). `?decodedCacheEntries=16384` restores the old size for an A/B.
     decodedCacheEntries: new URLSearchParams(location.search).get("decodedCacheEntries") ?? 262144,
+    // E4-T40c4: compiled page units for the hottest code pages (a page compiles after 131072 block
+    // entries into it). At that threshold a click settles at ~150 ms against ~165 ms without units
+    // and `node -e` takes ~0.82 s against ~1.18 s; lower thresholds compile too much (2048: ~33 new
+    // pages per click, slower than the interpreter). `?pages=0` turns units off, `?pages=N` picks N.
+    pageUnits: 131072,
     quantum: 500_000,
   };
 }
