@@ -1,7 +1,7 @@
 {
   "generated": "tools/gen-tasks-json.py",
   "headline": {
-    "verified": 601,
+    "verified": 602,
     "total": 829
   },
   "epics": [
@@ -25518,7 +25518,7 @@
       "epicKey": "5",
       "title": "Replay desktop kernel without the defconfig's debugging (generation 6)",
       "priority": null,
-      "status": "in-progress",
+      "status": "verified",
       "depends_on": [
         "E5-T46"
       ],
@@ -25531,21 +25531,29 @@
       "criteria": [],
       "criteriaTotal": 0,
       "criteriaDone": 0,
-      "verificationLog": "",
+      "verificationLog": "### 2026-11-29 — worker — implemented (claim)\n\nCommit `cc08044f5` (kernel build plumbing in `c788209f7`: `tools/build-kernel.sh` KOUT/KFRAGMENT2,\n`configs/wasm-vm-nodebug.config`).\n\n- Kernel: `releases/kernel/6.6.63-nodebug/{Image,System.map,config,SHA256SUMS}` (Image sha256 `fac5d459…7939e`),\n  built from the pinned 6.6.63 tarball: `make defconfig`, merge `configs/wasm-vm.config` then\n  `configs/wasm-vm-nodebug.config`, `olddefconfig`, `make Image` (the KBUILD timestamp/version pins of\n  build-kernel.sh), in a container on the colima context with the tarball and fragments copied in (the script's\n  bind mounts do not reach the colima VM, and the orbstack build hung). The config has none of DEBUG_SPINLOCK,\n  DEBUG_VM, DEBUG_LIST, SLUB_DEBUG, SCHED_DEBUG, DEBUG_PAGEALLOC, DEBUG_MUTEXES, DEBUG_ATOMIC_SLEEP set, and no\n  `=m`. Only `web/artifacts-replay-desktop.json` names it.\n- Snapshot: `KERNEL=releases/kernel/6.6.63-nodebug/Image bash tools/build-replay-desktop-snapshot.sh` (work and\n  evidence under e5-t47) → `releases/boot-snapshot/replay-desktop-ready-ee2197b68dd2.snap.gz` (record\n  `evidence/e5-t47/capture/snapshot.json`; same image `0f83b665daea`, disk unchanged by the capture).\n- Online acceptance on the built web/dist (8125, the new manifest): `evidence/e5-t47/online/` — online, off,\n  relay-down, sw all PASS (Chrome loaded example.com, Node fetch 200).\n- Latency, same bundle, generation 5 (8125 before the switch) vs generation 6 (8142, web/dist with the gen-6\n  manifest), interleaved, two rounds plus an earlier pair (`evidence/e5-t47/compare/`): node -e median\n  1292.6 / 1287.4 / 1317.5 / 1285.9 ms (gen 5) vs 1226.4 / 1221.6 / 1245.1 / 1233.8 ms (gen 6), about 5 % faster;\n  click 201–206 vs 193–213 ms, present-time key echo 16.9–19.3 vs 15.9–18.5 ms (unchanged within noise).\n  A variant with `cgroup_disable=memory` (gen 6b) measured slower (click 234–244 ms, node 1353–1366 ms) and is not\n  shipped.\n\n### 2026-11-29 — verifier (fresh session) — VERDICT: verified\n\nEvidence under `evidence/e5-t47/verifier/`. Host rr waived (2026-09-01 policy). Kernel Image rebuild from scratch\nskipped (~1 h); config reproduction and the build container's outputs checked instead.\n\n- P1 kernel config — HELD. Predicted: diff vs `releases/kernel/6.6.63/config` limited to the ten fragment options\n  plus Kconfig dependents, no security/fs/virtio/cgroup change. Observed `diff` of the two configs: the ten options\n  now unset, plus DEBUG_PAGEALLOC_ENABLE_DEFAULT, SLUB_DEBUG_ON, DEBUG_VM_{IRQSOFF,MAPLE_TREE,RB,PGFLAGS} gone with\n  their parents, PREEMPT_COUNT gone (selected by DEBUG_ATOMIC_SLEEP), STACKDEPOT gone (SLUB_DEBUG/DEBUG_PAGEALLOC),\n  UNINLINE_SPIN_UNLOCK -> INLINE_{SPIN_UNLOCK_IRQ,READ_UNLOCK*,WRITE_UNLOCK*} (DEBUG_SPINLOCK). Nothing else.\n  `grep -c '=m'` = 0; `shasum -a 256 -c SHA256SUMS` OK for Image/System.map/config. The container\n  `wasm-vm-kbuild-nodebug` holds `/build/linux-6.6.63/arch/riscv/boot/Image` sha `fac5d459…7939e`, `.config`\n  `4f4508cf…71f1`, System.map `0815e5fb…dc94` (identical to the committed files); banner `6.6.63 … #1 SMP Thu Nov 14 2024`.\n  Reproduction (`config-repro.log`): fresh extract of the container's tarball (sha `d1054ab4…1835` = build-kernel.sh\n  KSHA256), `make defconfig`, the script's exact `merge_config.sh -m .config wasm-vm.config extra.config`,\n  `olddefconfig` → `.config` byte-identical to the committed config.\n- P2 manifest — HELD. `web/artifacts-replay-desktop.json` kernel url/sha/size = the Image (24128000 bytes);\n  bootSnapshot url/sha256/size/uncompressedSize/uncompressedSha256/identity equal `evidence/e5-t47/capture/snapshot.json`\n  field-for-field; `releases/boot-snapshot/replay-desktop-ready-ee2197b68dd2.snap.gz` sha256 `ee2197b6…bedaa`, 134814844\n  bytes, gunzip 354480556 bytes sha `ae439668…d671`; identity.kernelSha256 = Image sha. Against `c788209f7`'s manifest only\n  `kernel`, `bootSnapshot` and `generated` differ (chunkManifest/wholeImage unchanged). alpine/node-alpine/default\n  manifests still name `releases/kernel/6.6.63/Image` (omarchy keeps its own pre-existing kernel; untouched).\n  `web/dist` copy identical; `tools/validate-deploy-artifacts.py --reject-remote` accepts it.\n- P3 browser acceptance — HELD. Port 8125 serves a manifest byte-identical to `web/artifacts-replay-desktop.json`.\n  `node tools/verify/e5-t43f-replay-desktop-online.mjs online off` (`online.log`, `online/`): online PASS (lease\n  10.0.2.15, Chrome loaded Example Domain in 24.2 s, Node fetch `E5T43F_02DBC426 200`, no console errors), off PASS.\n  Independent fetch log (`gen6-fetches.log`, service workers blocked): the page fetched\n  `releases/kernel/6.6.63-nodebug/Image` and `replay-desktop-ready-ee2197b68dd2.snap.gz`, desktop ready in 3.4 s (warm\n  resume); the generation-5 control (`gen5-fetches.log`) fetched `6.6.63/Image` and `…87508a394556.snap.gz`.\n- P4 latency — HELD. Predicted node -e at least 3 % faster, click/key echo medians within the per-run spread.\n  Gen 5 = copy of web/dist with `c788209f7`'s manifest on 8150, gen 6 = 8125, interleaved 5,6,5,6, n=6\n  (`compare/gen{5,6}-{1,2}.json`). Medians gen5-1 / gen5-2 / gen6-1 / gen6-2: node promptMs 1315.6 / 1312.7 /\n  1241.1 / 1241.3 (-5.6 %; gen 6 max 1259 vs gen 5 medians 1313-1316); click resultMs 206.3 / 202.2 / 196.2 / 203.8;\n  click presentResultMs 175.9 / 175.4 / 175.9 / 178.0 (+1.3 % on one run, inside per-run min-max 158-262); type\n  presentEchoMs 16.5 / 17.1 / 15.1 / 15.7. Only console error each run: one 404 resource (favicon class). gen5-1\n  overlapped a ~1 min config reproduction in colima; gen5-2 (clean) agrees with it within 0.3 %.\n- P5 novel attack (debug-dependent guest behaviour) — HELD. Boot log `evidence/e5-t47/capture/native-capture.log`\n  vs `evidence/e5-t46/capture/native-capture.log` (timestamps stripped): no new warning/BUG/oops/trace lines; differences\n  are kernel size, uptimes, serial-echo interleaving and snapshot size; Chrome smoke page passes, renderer sandbox\n  `NoNewPrivs=1 Seccomp=2`. `git grep` over tools/web/crates/configs finds no consumer of interfaces that depend on the\n  removed options (slabinfo, sched_debug, debugfs sched, slub_debug, page_owner, /sys/kernel/slab, lockdep).\n  Shipped snapshot bootargs equal `web/main.js` REPLAY_DESKTOP_BOOTARGS.\n- COVERAGE — `tools/build-replay-desktop-snapshot.sh` REPLAY_DESKTOP_APPEND: executed by the dropped nomemcg capture\n  (`capture-nomemcg/snapshot.json` bootargs end `cgroup_disable=memory`); default path executed by the shipped capture.\n  `tools/build-kernel.sh` KOUT/KFRAGMENT2: never run end-to-end by the worker (manual colima container). Waived: build\n  plumbing, not runtime; its config-merge command was reproduced byte-identically above and the artifact is checked\n  directly. Follow-up (not a refutation): one end-to-end `KOUT=… KFRAGMENT2=… bash tools/build-kernel.sh` run on a\n  Docker context whose bind mounts work. Cosmetic: `capture/snapshot.json` carries `\"task\": \"E5-T46\"` (script label).\n- SUITE: discard — the acceptance commands are already the repo's verify/perf tools; the reproduction is a one-off.",
       "adversarial": "",
       "file": "tasks/epic-5-the-window/E5-T47-replay-desktop-kernel-without-debug.md",
       "activity": [
         {
+          "date": "2026-09-01",
+          "commits": 0,
+          "labels": []
+        },
+        {
           "date": "2026-11-29",
-          "commits": 1,
+          "commits": 5,
           "labels": [
+            "E5-T47 verified: fresh verifier sign-off (config, manifest, online acceptance, interleaved latency)",
+            "E5-T47 claim: name the plumbing commit",
+            "E5-T47 implemented: claim",
             "E5-T47 in progress: a Replay desktop kernel without the defconfig's debugging; E4-T40c7 back to pending"
           ]
         }
       ],
-      "firstActivity": "2026-11-29",
+      "firstActivity": "2026-09-01",
       "lastActivity": "2026-11-29",
-      "commitCount": 1
+      "commitCount": 5
     },
     {
       "id": "E5.5-T01a",
