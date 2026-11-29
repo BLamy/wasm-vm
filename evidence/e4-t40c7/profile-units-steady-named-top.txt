@@ -1,0 +1,46 @@
+wall 12024 ms, sampled 12046 ms
+ 75.7%    9115 ms  (idle)
+ 13.9%    1671 ms  wasm-function[1]
+  3.2%     383 ms  wasm_vm_core::Machine::run::h8201fcfd59076047
+  1.5%     178 ms  wasm_vm_core::turbo::<impl wasm_vm_core::Machine>::turbo_unit::h44cb3775a9b5c627
+  1.4%     165 ms  <wasm_vm_wasm::page_units::BrowserPageUnits as wasm_vm_core::turbo_units::PageUnitHost>::call::hb39fc5c1a56e5c37
+  0.7%      86 ms  wasm_vm_core::hart::Hart::execute::h2bc469d936cabf4c
+  0.5%      66 ms  wasm_vm_core::Machine::enter_block::h8e2782178afd32df
+  0.5%      63 ms  wasm-function[0]
+  0.4%      46 ms  wasm_vm_core::dev::virtio::gpu::service_with_cursor::h2ddab72228056279
+  0.3%      35 ms  Module
+  0.2%      26 ms  wasm_vm_core::dispatch::BlockCache::probe::hd30db5890f792071
+  0.2%      22 ms  wasm_vm_core::mmu::translate_cached_slot::hb5b31779b93c57f4
+  0.1%       9 ms  wasm_vm_core::mmu::walk_leaf_inner::hf09d34e685227045
+  0.1%       8 ms  onDisplayFrame
+  0.1%       7 ms  wasm_vm_core::hart::fast_publish::ha196e251ef5ae398
+  0.1%       7 ms  wasm_vm_core::csr::Csrs::access::hb8a6bdb91cf0cd88
+  0.1%       6 ms  jit_translate::page_unit::run_function::hcddc805d07f9f170
+  0.1%       6 ms  postTask
+  0.0%       6 ms  decode
+  0.0%       5 ms  wasm_emit::func::FuncBuilder::local_get::h8de28aca8413ecde
+  0.0%       5 ms  schedule
+  0.0%       5 ms  wasm_vm_core::mmu::finish_leaf::hbf2a13f739388aa4
+  0.0%       4 ms  Instance
+  0.0%       4 ms  (wasm_vm_wasm.js)
+  0.0%       4 ms  wasm_vm_core::hart::xlate_load_slow::h829200665eacd9e4
+  0.0%       4 ms  runTick
+  0.0%       3 ms  <wasm_vm_core::softfloat::F32 as wasm_vm_core::softfloat::SoftFloat>::add::hb3747c1f38190f51
+  0.0%       3 ms  wasm_vm_core::hart::fetch_xlate_slow::h58738936b438c947
+  0.0%       3 ms  rustc_apfloat::ieee::sig::add_or_sub::h111e6f06b9ca416e
+  0.0%       3 ms  <wasm_vm_core::softfloat::F32 as wasm_vm_core::softfloat::SoftFloat>::mul::h94bcb406386b3d3f
+  0.0%       3 ms  wasm_emit::func::FuncBuilder::local_set::h63e0766c6a7ca441
+  0.0%       3 ms  <rustc_apfloat::ieee::IeeeFloat<S> as rustc_apfloat::Float>::add_r::heaab5bb5a6734cd2
+  0.0%       3 ms  rustc_apfloat::ieee::IeeeFloat<S>::normalize::h062e46e4a238843f
+  0.0%       3 ms  wasm_vm_core::session_clock::<impl wasm_vm_core::Machine>::prepare_session_transition::hb7a991d5598c8c0e
+  0.0%       3 ms  (program)
+  0.0%       2 ms  wasm_vm_core::hart::cload64_slow::h4f4cf1a5e29f4e4d
+  0.0%       2 ms  wasm_vm_core::hart::camoload64::h39541e159c200c90
+  0.0%       2 ms  <rustc_apfloat::ieee::IeeeFloat<S> as rustc_apfloat::Float>::mul_r::hd37643d01f564d3f
+  0.0%       2 ms  (garbage collector)
+  0.0%       2 ms  wasm_vm_core::hart::cstore64_slow::h4f3069b8a86a29d8
+  0.0%       2 ms  wasm_vm_core::hart::camoload32::hb62f0bcf45a05f28
+  0.0%       2 ms  rustc_apfloat::ieee::sig::mul::hc9eac4ff689b23cc
+  0.0%       2 ms  wasm_vm_core::hart::xlate_store_slow::hda9a55722c325fe6
+  0.0%       2 ms  wasm-to-js
+  0.0%       2 ms  wasm_vm_wasm::WasmLinux::run_chunk::h60f1b920b17268b7

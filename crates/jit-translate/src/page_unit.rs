@@ -361,10 +361,22 @@ impl Emitter<'_> {
             && self.index_of[(target_off as usize) >> 1].is_some()
             && target_off & 1 == 0;
         if in_page {
-            self.f.i32_const(target_off as i32);
-            self.f.local_set(self.off);
-            let d = self.depth(true);
-            self.f.br(d);
+            // E4-T40c7: a later block's code starts at the end of its label (`$b_m` encloses this
+            // block's code), and every block's code is a loop, so a branch to this block or to a
+            // later one is direct; only an earlier block needs the dispatch.
+            let m = self.index_of[(target_off as usize) >> 1].unwrap() as usize;
+            if m == self.cur {
+                let d = self.cur_depth_bias - 1;
+                self.f.br(d);
+            } else if m > self.cur {
+                let d = self.cur_depth_bias + (m - self.cur - 1) as u32;
+                self.f.br(d);
+            } else {
+                self.f.i32_const(target_off as i32);
+                self.f.local_set(self.off);
+                let d = self.depth(true);
+                self.f.br(d);
+            }
         } else if self.chains && !(0..PAGE as i64).contains(&target_off) {
             // Another virtual page: continue in its unit if there is one (`$chain`).
             let d = self.depth(true) + 1;
@@ -994,8 +1006,17 @@ impl Emitter<'_> {
         false
     }
 
-    /// The code of unit block `k`.
+    /// The code of unit block `k`: a loop (so the block can branch to its own start) around its
+    /// checks and ops, which always leave by a branch.
     fn block(&mut self, k: usize, off: u16, ops: &[MicroOp]) {
+        self.f.loop_(BlockType::Empty);
+        self.cur_depth_bias += 1;
+        self.block_body(k, off, ops);
+        self.cur_depth_bias -= 1;
+        self.f.end();
+    }
+
+    fn block_body(&mut self, k: usize, off: u16, ops: &[MicroOp]) {
         self.cur = k;
         // Ops compiled: up to the first one with no transcription.
         let n = ops.iter().take_while(|op| unit_compiles(&op.instr)).count();
@@ -1418,6 +1439,14 @@ pub fn compile_page(
     }
     if chosen.is_empty() || chosen.len() > usize::from(u16::MAX) {
         return None;
+    }
+    // E4-T40c7: unit blocks in page order, so a transfer to a later address is a direct branch.
+    let mut order: Vec<usize> = (0..chosen.len()).collect();
+    order.sort_by_key(|&k| chosen[k].phys_start);
+    let chosen: Vec<&DecodedBlock> = order.iter().map(|&k| chosen[k]).collect();
+    let sources: Vec<usize> = order.iter().map(|&k| sources[k]).collect();
+    for (k, b) in chosen.iter().enumerate() {
+        index_of[((b.phys_start & (PAGE - 1)) as usize) >> 1] = Some(k as u16);
     }
     // Once to learn the registers the code uses and writes, then with them loaded and stored.
     let (_, used, written) = run_function(frame, &chosen, index_of.clone(), layout, 0, 0);

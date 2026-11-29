@@ -310,7 +310,7 @@ impl Machine {
             } else {
                 0
             };
-            PageUnits {
+            Box::new(PageUnits {
                 host,
                 threshold: threshold.max(1),
                 base,
@@ -322,7 +322,7 @@ impl Machine {
                 epoch: 0,
                 key: None,
                 stats: PageUnitStats::default(),
-            }
+            })
         });
     }
 

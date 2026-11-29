@@ -34,3 +34,22 @@ CACHE-INDEPENDENT; and in the browser (E4-T40c4's host, same bundle, interleaved
 than without by a stated margin — which unblocks E4-T40c4.
 
 ## Verification log
+
+### 2026-11-29 — worker — progress (not a claim)
+
+Two changes, both with every E4-T40c2/c3/c5/c6 suite passing natively, and neither moved the browser number:
+the turbo loop's page-unit state is boxed (it was moved out of and back into the machine around every call),
+and in-page transfers to the same block or a later one are direct branches (blocks in page order, each block's
+code a loop), so only backward transfers use the dispatch. Clicks with units: about 250 ms at click 20 against
+about 195 ms without (same bundle, interleaved runs).
+
+Steady state after 20 warm-up clicks, worker CPU over 8 profiled clicks (named build; the same window and load
+with and without units): units on — busy 2,945 ms for 357.5 M guest instructions (units 1,746 ms for 332.7 M:
+190 MIPS inside; turbo loop 385 ms, its unit call site 178 ms, the call 166 ms for 2.9 M calls); units off —
+busy 2,861 ms for 363.3 M (`evidence/e4-t40c7/profile-units-steady-named-top.txt`,
+`profile-interpreter-steady-named-top.txt`). So at steady state the compiled tier does not save CPU: 190 MIPS
+inside units against about 127 MIPS for the interpreter while busy, and the overhead around units (the turbo
+loop's remaining interpretation and bookkeeping, about 1 s here) cancels the difference. A clear win needs
+code inside units several times faster (per-block budget/horizon/first checks hoisted to runs of blocks, the
+dispatch for back-edges replaced by structured loops over the page's block graph) and the turbo loop out of the
+way for most calls — a larger redesign than this task's boundary; to be split before more work.
