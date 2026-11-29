@@ -708,7 +708,7 @@ pub struct Machine {
     /// ended a unit call because it may have hit cached code. Boxed so its address does not move
     /// with the machine.
     #[cfg(not(feature = "zicsr-stub"))]
-    turbo_unit_exit: alloc::boxed::Box<core::cell::Cell<u64>>,
+    turbo_unit_exit: alloc::boxed::Box<[core::cell::Cell<u64>; 3]>,
     /// E4-T40c3: the compiled tier's host and per-page state (`turbo_units`); `None` = off.
     #[cfg(not(feature = "zicsr-stub"))]
     page_units: Option<turbo_units::PageUnits>,
@@ -1169,7 +1169,9 @@ impl Machine {
             #[cfg(not(feature = "zicsr-stub"))]
             turbo_stats: turbo::TurboStats::default(),
             #[cfg(not(feature = "zicsr-stub"))]
-            turbo_unit_exit: alloc::boxed::Box::new(core::cell::Cell::new(0)),
+            turbo_unit_exit: alloc::boxed::Box::new(core::array::from_fn(|_| {
+                core::cell::Cell::new(0)
+            })),
             #[cfg(not(feature = "zicsr-stub"))]
             page_units: None,
             #[cfg(all(test, not(feature = "zicsr-stub")))]

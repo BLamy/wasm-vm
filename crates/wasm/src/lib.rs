@@ -4229,6 +4229,8 @@ impl WasmLinux {
             ("exitBail", s.exit_bail),
             ("exitCodeWrite", s.exit_code_write),
             ("empty", s.empty),
+            ("chains", s.chains),
+            ("resets", s.resets),
         ] {
             let _ = js_sys::Reflect::set(
                 &obj,

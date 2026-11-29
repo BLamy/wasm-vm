@@ -1018,7 +1018,10 @@ pub fn boot(a: BootArgs) -> ExitCode {
                         eprintln!("wasm-vm: --page-units: the machine is not in the unit arena");
                         return ExitCode::from(2);
                     }
-                    m.set_page_unit_host(Some(Box::new(host)), threshold, base);
+                    // In the arena: units read the machine's frame → unit table (E4-T40c6).
+                    jit_runtime::page_units::in_arena(|| {
+                        m.set_page_unit_host(Some(Box::new(host)), threshold, base)
+                    });
                 }
                 Err(e) => {
                     eprintln!("wasm-vm: --page-units: {e}");
@@ -1248,7 +1251,7 @@ pub fn boot(a: BootArgs) -> ExitCode {
             );
             if let Some(u) = m.page_unit_stats() {
                 eprintln!(
-                    "page units: compiled={} declined={} invalidated={} calls={} retired={} share={:.1}% exits: boundary={} bail={} code_write={} empty={}",
+                    "page units: compiled={} declined={} invalidated={} calls={} retired={} share={:.1}% chains={} resets={} exits: boundary={} bail={} code_write={} empty={}",
                     u.compiled,
                     u.declined,
                     u.invalidated,
@@ -1259,6 +1262,8 @@ pub fn boot(a: BootArgs) -> ExitCode {
                     } else {
                         100.0 * u.retired as f64 / retired as f64
                     },
+                    u.chains,
+                    u.resets,
                     u.exit_boundary,
                     u.exit_bail,
                     u.exit_code_write,

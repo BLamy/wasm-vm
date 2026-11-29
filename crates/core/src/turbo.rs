@@ -320,6 +320,8 @@ impl Machine {
         let stats = &mut units.stats;
         stats.calls += 1;
         stats.retired += retired;
+        // E4-T40c6: continuations into other pages' units during the call.
+        stats.chains += self.turbo_unit_exit[2].replace(0);
         match exit.status {
             UNIT_BOUNDARY => stats.exit_boundary += 1,
             UNIT_BAIL => stats.exit_bail += 1,
@@ -346,10 +348,12 @@ impl Machine {
             }
             UNIT_BAIL | UNIT_CODE_WRITE => {
                 let at = usize::from(exit.op);
+                // The unit the call ended in (E4-T40c6: possibly another page's, after continuing).
+                let frame = self.turbo_unit_exit[1].get();
                 let current = self
                     .page_units
                     .as_ref()
-                    .and_then(|u| u.block(block.page_frame, usize::from(exit.block)));
+                    .and_then(|u| u.block(frame, usize::from(exit.block)));
                 let Some(current) = current else {
                     debug_assert!(false, "a unit exit named a block it does not have");
                     // Account for what retired before handing back (unreachable by contract).
@@ -369,7 +373,7 @@ impl Machine {
                         idx: at,
                         next_va: self.hart.regs.pc,
                     });
-                    let frame = self.turbo_unit_exit.get();
+                    let frame = self.turbo_unit_exit[0].get();
                     self.bus.code_write_log_mut().push(frame);
                     self.drain_code_writes_slow();
                     if self.block_cursor.is_none() {

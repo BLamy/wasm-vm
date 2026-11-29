@@ -36,6 +36,11 @@
 //!
 //! `retired` counts every instruction retired by the call. All register writes are in memory on
 //! return.
+//!
+//! E4-T40c6: with a frame → unit table (`TurboLayout::unit_table`), a unit leaving its page may
+//! continue in the unit of the page it transfers to (see `jit_translate::page_unit`); the call then
+//! ends in another unit, whose physical frame is in exit cell 1 — `block` and `op` of a bail or code
+//! write refer to that unit — and exit cell 2 counts the continuations.
 
 use crate::Machine;
 use crate::dispatch::DecodedBlock;
@@ -120,8 +125,22 @@ pub struct TurboLayout {
     /// The code-page filter's bit words and bucket mask, or `None` while RAM stores are not
     /// tracked for code invalidation (no store can then hit cached code).
     pub code_filter: Option<(u32, u64)>,
-    /// The unit exit cell: the frame of a [`UNIT_CODE_WRITE`] store.
+    /// The unit exit cells (three `u64`): the frame of a [`UNIT_CODE_WRITE`] store, the physical
+    /// frame of the unit the call ended in (E4-T40c6: a call may continue in other pages' units),
+    /// and a count of such continuations.
     pub exit_cell: u32,
+    /// E4-T40c6: the machine's frame → unit table, when units may continue in each other.
+    pub unit_table: Option<UnitTable>,
+}
+
+/// E4-T40c6: where a unit finds the unit of another physical page: `u32` entries, one per RAM
+/// frame from `base_frame`, holding `table index + 1` of the frame's unit's `run` (0: none) in the
+/// function table units call through (`env.table`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnitTable {
+    pub addr: u32,
+    pub frames: u32,
+    pub base_frame: u64,
 }
 
 /// The per-call inputs of a unit: the turbo loop's inline data context and the fetch context.
@@ -182,6 +201,7 @@ impl Machine {
             dirty,
             code_filter,
             exit_cell: rebase(self.turbo_unit_exit.as_ptr() as usize, base)?,
+            unit_table: None,
         })
     }
 
@@ -243,7 +263,7 @@ impl Machine {
 
     /// The frame recorded by the last [`UNIT_CODE_WRITE`] exit.
     pub fn turbo_unit_exit_frame(&self) -> u64 {
-        self.turbo_unit_exit.get()
+        self.turbo_unit_exit[0].get()
     }
 
     /// A unit wrote registers in place; account for it as register writes are accounted.

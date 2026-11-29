@@ -232,6 +232,14 @@ impl FuncBuilder {
         self.u32imm(table_idx);
     }
 
+    /// `return_call_indirect type_idx table_idx` (tail-call proposal): call through the table and
+    /// return its results, replacing this frame.
+    pub fn return_call_indirect(&mut self, type_idx: u32, table_idx: u32) {
+        self.op(0x13);
+        self.u32imm(type_idx);
+        self.u32imm(table_idx);
+    }
+
     /// Consume the builder, returning the function-body bytes for the code section: the
     /// run-length-compressed locals declaration, the instruction stream, and the terminating `end`.
     /// Panics if any control frame is still open (the balance guard).
