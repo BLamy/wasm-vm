@@ -102,12 +102,16 @@ enum Slot {
     },
 }
 
-/// The parts of a [`TurboLayout`] that can change while units exist: RAM's buffer (a restore),
-/// the dirty bitmap (a dirty epoch replaces it; tracking on or off), and code-write tracking. Every
-/// other address is fixed for the machine's life or changes only with the block cache, whose
-/// replacement drops every unit. Compared on every call instead of the whole layout.
+/// The parts of a [`TurboLayout`] that can change while units exist: where the machine itself is
+/// (the registers, the PC and the TLB's inline stamps, PMP revision and hit counter move with it;
+/// the register array's address stands for them all), RAM's buffer (a restore), the dirty bitmap (a
+/// dirty epoch replaces it; tracking on or off), and code-write tracking. Every other address a unit
+/// bakes in is a heap allocation fixed for the machine's life (the fast-TLB entry array, the exit
+/// cell) or changes only with the block cache, whose replacement drops every unit. Compared on
+/// every call instead of the whole layout.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct LayoutKey {
+    machine: usize,
     ram: usize,
     dirty: Option<usize>,
     tracks_code_writes: bool,
@@ -326,6 +330,7 @@ impl Machine {
     fn unit_layout_key(&self) -> LayoutKey {
         let (ram, _, _, dirty) = self.bus.ram().turbo_jit_addrs();
         LayoutKey {
+            machine: self.hart.regs.turbo_jit_addrs().0,
             ram,
             dirty,
             tracks_code_writes: self.bus.tracks_code_writes(),

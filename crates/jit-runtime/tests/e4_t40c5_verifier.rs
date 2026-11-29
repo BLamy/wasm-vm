@@ -185,7 +185,6 @@ fn work_setup(calls: u64) -> impl Fn(&mut Machine) {
 }
 
 #[test]
-#[ignore = "E4-T40c5 refutation repro: fails while LayoutKey omits the Machine's own address"]
 fn a_machine_moved_mid_run_runs_the_same_with_units() {
     if !wasm_vm_core::turbo_jit::COMPILED_TIER {
         return;
