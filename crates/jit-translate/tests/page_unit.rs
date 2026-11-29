@@ -421,6 +421,22 @@ fn gen_op(rng: &mut Rng, a: &mut Asm, f: &Features) {
         return;
     }
     if roll < 30 {
+        // E4-T40c9: an AMO (word or doubleword) at a data-page base, any of the nine ops.
+        if rng.chance(20) {
+            let funct5 =
+                [0x00, 0x01, 0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C][rng.below(9) as usize];
+            let f3 = if rng.chance(50) { 2 } else { 3 };
+            let ordering = rng.below(4) as u32; // aq/rl
+            let base = DATA_BASE[rng.below(4) as usize];
+            a.w((funct5 << 27)
+                | (ordering << 25)
+                | (rs(rng) << 20)
+                | (base << 15)
+                | (f3 << 12)
+                | (rd(rng) << 7)
+                | 0x2F);
+            return;
+        }
         // Loads and stores, mostly aligned, into the data pages (or the code page's data area).
         let store = rng.chance(45);
         let (width, f3) = [(8, 3), (4, 2), (2, 1), (1, 0)][rng.below(4) as usize];
